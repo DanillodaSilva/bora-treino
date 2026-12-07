@@ -15,7 +15,8 @@
     "typecheck": "tsc -b --noEmit",
     "contraste": "node scripts/contraste.mjs",
     "fixtures": "node scripts/gerar-fixtures-pdf.mjs",
-    "icones": "capacitor-assets generate --android --iconBackgroundColor \"#f97316\" --iconBackgroundColorDark \"#f97316\" --splashBackgroundColor \"#0e0e11\" --splashBackgroundColorDark \"#0e0e11\""
+    "icones": "capacitor-assets generate --android --iconBackgroundColor \"#f97316\" --iconBackgroundColorDark \"#f97316\" --splashBackgroundColor \"#0e0e11\" --splashBackgroundColorDark \"#0e0e11\"",
+    "apk": "npm run build && npx cap sync android && cd android && .\\gradlew.bat assembleDebug && cd .. && node scripts/copiar-apk.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
