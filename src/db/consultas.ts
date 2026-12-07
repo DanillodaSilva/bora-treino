@@ -1,6 +1,6 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { db } from './banco'
 import { empacotar, lerPacote } from './pacotes'
@@ -131,22 +131,42 @@ export interface HistoricoChave {
   anteriores: Serie[]
 }
 
+async function lerHistoricoChaves(
+  sessaoId: string,
+  lista: string,
+): Promise<Record<string, HistoricoChave>> {
+  const resultado: Record<string, HistoricoChave> = {}
+  for (const chave of lista ? lista.split('|') : []) {
+    resultado[chave] = {
+      ultima: await ultimasSeriesDaChave(chave, sessaoId),
+      anteriores: await seriesAnterioresDaChave(chave, sessaoId),
+    }
+  }
+  return resultado
+}
+
 export function useHistoricoChaves(
   sessaoId: string | undefined,
   chaves: string[],
 ): Record<string, HistoricoChave> | undefined {
   const lista = [...new Set(chaves)].sort().join('|')
-  return useLiveQuery(async () => {
-    if (!sessaoId) return {}
-    const resultado: Record<string, HistoricoChave> = {}
-    for (const chave of lista ? lista.split('|') : []) {
-      resultado[chave] = {
-        ultima: await ultimasSeriesDaChave(chave, sessaoId),
-        anteriores: await seriesAnterioresDaChave(chave, sessaoId),
-      }
+  const [lido, setLido] = useState<{
+    sessaoId: string
+    lista: string
+    valor: Record<string, HistoricoChave>
+  }>()
+  useEffect(() => {
+    if (!sessaoId) return
+    let vivo = true
+    void lerHistoricoChaves(sessaoId, lista).then((valor) => {
+      if (vivo) setLido({ sessaoId, lista, valor })
+    })
+    return () => {
+      vivo = false
     }
-    return resultado
   }, [sessaoId, lista])
+  if (!sessaoId) return {}
+  return lido?.sessaoId === sessaoId && lido.lista === lista ? lido.valor : undefined
 }
 
 export function usePesagens(): Pesagem[] | undefined {
