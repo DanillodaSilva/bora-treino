@@ -25,47 +25,10 @@ import { agora, hojeISO } from '@/dominio/datas'
 import { baixarModelo } from '@/importacao/baixarModelo'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
+import { esquemaPerfil, esquemaPeso, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { cn } from '@/lib/utils'
-import type { Experiencia, Objetivo } from '@/tipos'
 
-const OBJETIVOS: { valor: Objetivo; titulo: string; texto: string }[] = [
-  { valor: 'hipertrofia', titulo: 'Hipertrofia', texto: 'Ganhar músculo' },
-  { valor: 'forca', titulo: 'Força', texto: 'Levantar mais peso' },
-  { valor: 'emagrecimento', titulo: 'Emagrecimento', texto: 'Perder gordura' },
-  { valor: 'condicionamento', titulo: 'Condicionamento', texto: 'Mais fôlego e energia' },
-  { valor: 'saude', titulo: 'Saúde', texto: 'Me mexer e me sentir bem' },
-]
-
-const EXPERIENCIAS: { valor: Experiencia; titulo: string }[] = [
-  { valor: 'iniciante', titulo: 'Iniciante' },
-  { valor: 'intermediario', titulo: 'Intermediário' },
-  { valor: 'avancado', titulo: 'Avançado' },
-]
-
-const esquema = z.object({
-  nome: z.string().trim().min(1, 'Como você se chama?').max(40, 'Use até 40 letras'),
-  nascimento: z
-    .string()
-    .refine(
-      (v) => v === '' || (v >= '1920-01-01' && v <= hojeISO()),
-      'Confira a data de nascimento',
-    ),
-  alturaCm: z
-    .number({ error: 'Informe sua altura' })
-    .min(120, 'Entre 120 e 230 cm')
-    .max(230, 'Entre 120 e 230 cm'),
-  pesoKg: z
-    .number({ error: 'Informe seu peso' })
-    .min(30, 'Entre 30 e 300 kg')
-    .max(300, 'Entre 30 e 300 kg'),
-  pesoMetaKg: z.number().min(30, 'Entre 30 e 300 kg').max(300, 'Entre 30 e 300 kg').nullable(),
-  objetivo: z.enum(['hipertrofia', 'forca', 'emagrecimento', 'condicionamento', 'saude'], {
-    error: 'Escolha um objetivo',
-  }),
-  diasPorSemana: z.number().int().min(1).max(7),
-  experiencia: z.enum(['iniciante', 'intermediario', 'avancado']),
-  nomeMascote: z.string().trim().min(1, 'Dê um nome para a mascote').max(20, 'Use até 20 letras'),
-})
+const esquema = esquemaPerfil.extend({ pesoKg: esquemaPeso })
 
 type Dados = z.infer<typeof esquema>
 

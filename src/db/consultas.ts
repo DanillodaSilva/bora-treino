@@ -89,3 +89,10 @@ export function useHistoricoChaves(
 export function usePesagens(): Pesagem[] | undefined {
   return useLiveQuery(() => db.pesagens.orderBy('data').toArray(), [])
 }
+
+export function useFichas(): Ficha[] | undefined {
+  return useLiveQuery(async () => {
+    const fichas = await db.fichas.toArray()
+    return fichas.sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
+  }, [])
+}
