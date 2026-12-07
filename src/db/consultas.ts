@@ -85,3 +85,7 @@ export function useHistoricoChaves(
     return resultado
   }, [sessaoId, lista])
 }
+
+export function usePesagens(): Pesagem[] | undefined {
+  return useLiveQuery(() => db.pesagens.orderBy('data').toArray(), [])
+}

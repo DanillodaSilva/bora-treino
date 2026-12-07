@@ -31,6 +31,7 @@
   --p-ouro-400: #facc15;
   --p-ouro-700: #a16207;
   --p-azul-400: #38bdf8;
+  --p-azul-500: #0ea5e9;
   --p-azul-700: #0369a1;
   --p-vermelho-400: #f87171;
   --p-vermelho-700: #b91c1c;
@@ -49,6 +50,8 @@
   --sucesso: var(--p-verde-700);
   --recorde: var(--p-ouro-700);
   --info: var(--p-azul-700);
+  --grafico-1: var(--p-laranja-700);
+  --grafico-2: var(--p-azul-700);
   --perigo: var(--p-vermelho-700);
   --sombra-cartao: 0 1px 3px rgb(0 0 0 / 0.06);
   --borda-cartao: transparent;
@@ -93,6 +96,8 @@
   --sucesso: var(--p-verde-400);
   --recorde: var(--p-ouro-400);
   --info: var(--p-azul-400);
+  --grafico-1: var(--p-laranja-600);
+  --grafico-2: var(--p-azul-500);
   --perigo: var(--p-vermelho-400);
   --sombra-cartao: none;
   --borda-cartao: var(--p-zinco-800);
@@ -131,6 +136,8 @@
   --color-recorde: var(--recorde);
   --color-capi-ouro: var(--capi-ouro);
   --color-info: var(--info);
+  --color-grafico-1: var(--grafico-1);
+  --color-grafico-2: var(--grafico-2);
   --color-perigo: var(--perigo);
   --color-xp-trilho: var(--xp-trilho);
   --color-dia-feito: var(--dia-feito);

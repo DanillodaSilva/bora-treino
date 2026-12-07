@@ -2,6 +2,7 @@ import {
   aderencia,
   aderenciaDe,
   contarNaSemana,
+  destaquesCargas,
   diasTreinados,
   estadoDoDia,
   frequenciaSemanal,
@@ -197,5 +198,31 @@ describe('dias antes do início', () => {
     expect(
       resumoDoMes(sessoes, [{ dias: [1, 3, 5] }], '2026-12-01', '2026-12-07', '2026-12-04'),
     ).toEqual({ treinos: 1, aderencia: 50 })
+  })
+})
+
+describe('destaquesCargas', () => {
+  it('treinos por dia, volume de 4 semanas e recordes do mês', () => {
+    const sessoes = [
+      { data: '2026-11-01', status: 'concluida' as const },
+      { data: '2026-11-20', status: 'concluida' as const },
+      { data: '2026-11-20', status: 'concluida' as const },
+      { data: '2026-12-03', status: 'concluida' as const },
+    ]
+    const datas = new Map([
+      ['a', '2026-11-01'],
+      ['b', '2026-11-20'],
+      ['c', '2026-12-03'],
+    ])
+    const series = [
+      { sessaoId: 'a', cargaKg: 100, reps: 10, feita: true },
+      { sessaoId: 'b', cargaKg: 40, reps: 10, feita: true },
+      { sessaoId: 'b', cargaKg: 40, reps: 10, feita: false },
+      { sessaoId: 'c', cargaKg: 62.5, reps: 8, feita: true },
+      { sessaoId: 'c', cargaKg: null, reps: 15, feita: true },
+    ]
+    expect(
+      destaquesCargas(sessoes, series, datas, ['2026-11-20', '2026-12-03'], '2026-12-07'),
+    ).toEqual({ treinos: 3, volume4s: 900, recordesMes: 1 })
   })
 })

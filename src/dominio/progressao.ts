@@ -1,4 +1,5 @@
-import { fmtCarga } from './formatos'
+import { somarDias, somarMeses } from './datas'
+import { fmtCarga, numeroCarga } from './formatos'
 
 export interface SerieBase {
   cargaKg: number | null
@@ -124,4 +125,99 @@ export function textoUltima(series: SerieBase[]): string | null {
   const carga = series[0].cargaKg
   const reps = series.map((s) => s.reps ?? '–').join(', ')
   return carga !== null && carga > 0 ? `${fmtCarga(carga)} × ${reps}` : `${reps} reps`
+}
+
+export interface SerieHistorico extends SerieFeita {
+  sessaoId: string
+  chave: string
+  ordem: number
+}
+
+export interface SessaoHistorico {
+  id: string
+  data: string
+  status: string
+  inicio: string | null
+}
+
+export interface PontoExercicio {
+  sessaoId: string
+  data: string
+  e1rm: number | null
+  cargaKg: number | null
+  volumeKg: number
+  series: SerieBase[]
+  recorde: SerieBase | null
+}
+
+export function historicoPorChave(
+  sessoes: SessaoHistorico[],
+  series: SerieHistorico[],
+): Map<string, PontoExercicio[]> {
+  const porSessao = new Map<string, SerieHistorico[]>()
+  for (const s of series) {
+    if (!s.feita) continue
+    const lista = porSessao.get(s.sessaoId) ?? []
+    lista.push(s)
+    porSessao.set(s.sessaoId, lista)
+  }
+  const ordenadas = sessoes
+    .filter((s) => s.status === 'concluida' && porSessao.has(s.id))
+    .sort((a, b) => a.data.localeCompare(b.data) || (a.inicio ?? '').localeCompare(b.inicio ?? ''))
+  const anteriores = new Map<string, SerieBase[]>()
+  const resultado = new Map<string, PontoExercicio[]>()
+  for (const sessao of ordenadas) {
+    const porChave = new Map<string, SerieHistorico[]>()
+    for (const s of porSessao.get(sessao.id)!) {
+      const lista = porChave.get(s.chave) ?? []
+      lista.push(s)
+      porChave.set(s.chave, lista)
+    }
+    for (const [chave, lista] of porChave) {
+      const ordenada = [...lista].sort((a, b) => a.ordem - b.ordem)
+      const melhor = melhorSerie(ordenada)
+      const antes = anteriores.get(chave) ?? []
+      const recorde = melhorSerie(ordenada.filter((s) => ehRecorde(s, antes)))
+      const ponto: PontoExercicio = {
+        sessaoId: sessao.id,
+        data: sessao.data,
+        e1rm: melhor ? e1rm(melhor.cargaKg, melhor.reps) : null,
+        cargaKg: melhor?.cargaKg ?? null,
+        volumeKg: volume(ordenada).volumeKg,
+        series: ordenada.map((s) => ({ cargaKg: s.cargaKg, reps: s.reps })),
+        recorde: recorde ? { cargaKg: recorde.cargaKg, reps: recorde.reps } : null,
+      }
+      resultado.set(chave, [...(resultado.get(chave) ?? []), ponto])
+      anteriores.set(chave, [...antes, ...ordenada])
+    }
+  }
+  return resultado
+}
+
+export function variacaoPct(pontos: PontoExercicio[]): number | null {
+  const comE1rm = pontos.filter((p) => p.e1rm !== null)
+  if (comE1rm.length < 2) return null
+  const primeiro = comE1rm[0].e1rm!
+  const ultimo = comE1rm[comE1rm.length - 1].e1rm!
+  return Math.round(((ultimo - primeiro) / primeiro) * 100)
+}
+
+export type Periodo = '4s' | '12s' | '6m' | 'tudo'
+
+export function desdeDoPeriodo(periodo: Periodo, hoje: string): string | null {
+  if (periodo === '4s') return somarDias(hoje, -27)
+  if (periodo === '12s') return somarDias(hoje, -83)
+  if (periodo === '6m') return somarMeses(hoje, -6)
+  return null
+}
+
+export function noPeriodo(pontos: PontoExercicio[], periodo: Periodo, hoje: string) {
+  const desde = desdeDoPeriodo(periodo, hoje)
+  return desde ? pontos.filter((p) => p.data >= desde && p.data <= hoje) : pontos
+}
+
+export function textoSeries(series: SerieBase[]): string {
+  return series
+    .map((s) => `${s.cargaKg === null ? '–' : numeroCarga(s.cargaKg)}×${s.reps ?? '–'}`)
+    .join(', ')
 }

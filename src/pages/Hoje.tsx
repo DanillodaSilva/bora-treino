@@ -13,10 +13,9 @@ import { Confirmar } from '@/components/shared/Confirmar'
 import { FaixaSemana } from '@/components/shared/FaixaSemana'
 import { Folha } from '@/components/shared/Folha'
 import { FolhaDia } from '@/components/shared/FolhaDia'
+import { FolhaPesagem } from '@/components/shared/FolhaPesagem'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { novoId } from '@/db/banco'
 import {
   useFichaAtiva,
   useHistorico,
@@ -29,7 +28,6 @@ import {
   iniciarSessao,
   registrarCheckin,
   salvarFichaCompleta,
-  salvarPesagem,
 } from '@/db/repositorios'
 import {
   dataPorExtenso,
@@ -510,55 +508,5 @@ function EstadoFeito(props: {
         perigo
       />
     </div>
-  )
-}
-
-function FolhaPesagem({
-  aberta,
-  hoje,
-  aoFechar,
-}: {
-  aberta: boolean
-  hoje: DataISO
-  aoFechar: () => void
-}) {
-  const [texto, setTexto] = useState('')
-  const valor = Number(texto.replace(',', '.'))
-  const valido = texto !== '' && valor >= 30 && valor <= 300
-  return (
-    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Registrar peso" descricao="Pesagem de hoje">
-      <form
-        className="flex flex-col gap-3 pb-2"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (!valido) return
-          await salvarPesagem({
-            id: novoId(),
-            data: hoje,
-            pesoKg: Math.round(valor * 10) / 10,
-            cinturaCm: null,
-            nota: null,
-          })
-          toast.success('Peso registrado')
-          setTexto('')
-          aoFechar()
-        }}
-      >
-        <label className="flex flex-col gap-1.5">
-          <span className="text-label">Peso (kg)</span>
-          <Input
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="82,4"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value.replace(/[^\d.,]/g, ''))}
-            className="h-12 rounded-campo border-input text-heading"
-          />
-        </label>
-        <Button type="submit" disabled={!valido}>
-          Salvar
-        </Button>
-      </form>
-    </Folha>
   )
 }

@@ -136,13 +136,14 @@ export function mapaConstancia(
   treinos: Pick<Treino, 'dias'>[],
   hoje: DataISO,
   semanas = 16,
+  desde?: DataISO,
 ): { data: DataISO; estado: EstadoDia }[] {
   const treinados = diasTreinados(sessoes)
   const planejados = diasPlanejados(treinos)
   const inicio = somarDias(inicioSemana(hoje), -7 * (semanas - 1))
   return Array.from({ length: semanas * 7 }, (_, i) => {
     const data = somarDias(inicio, i)
-    return { data, estado: estadoDoDia(data, hoje, treinados, planejados) }
+    return { data, estado: estadoDoDia(data, hoje, treinados, planejados, desde) }
   })
 }
 
@@ -167,4 +168,26 @@ export function resumoDoMes(
     if (treinados.has(d)) treinadosAteHoje++
   }
   return { treinos: feitos, aderencia: aderenciaDe(treinadosAteHoje, planejados) }
+}
+
+export function destaquesCargas(
+  sessoes: SessaoBase[],
+  series: { sessaoId: string; cargaKg: number | null; reps: number | null; feita: boolean }[],
+  sessaoData: Map<string, DataISO>,
+  datasRecorde: DataISO[],
+  hoje: DataISO,
+): { treinos: number; volume4s: number; recordesMes: number } {
+  const desde = somarDias(hoje, -27)
+  let volume4s = 0
+  for (const s of series) {
+    if (!s.feita || s.cargaKg === null || s.cargaKg <= 0 || !s.reps) continue
+    const data = sessaoData.get(s.sessaoId)
+    if (data && data >= desde && data <= hoje) volume4s += s.cargaKg * s.reps
+  }
+  const mes = hoje.slice(0, 7)
+  return {
+    treinos: diasTreinados(sessoes).size,
+    volume4s: Math.round(volume4s),
+    recordesMes: datasRecorde.filter((d) => d.startsWith(mes)).length,
+  }
 }
