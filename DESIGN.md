@@ -22,7 +22,7 @@ Primitiva (--p-*)  →  Semântica (--primary, --card…)  →  Componente (--xp
 | `--p-zinco-*`    | 0 `#FFFFFF` · 50 `#FAFAFA` · 100 `#F4F4F5` · 200 `#E4E4E7` · 400 `#A1A1AA` · 450 `#8A8A93` · 500 `#6B6B76` · 600 `#52525B` · 800 `#2A2A33` · 850 `#202027` · 900 `#17171C` · 950 `#0E0E11` |
 | `--p-verde-*`    | 400 `#4ADE80` · 700 `#15803D`                                                                                                                                                              |
 | `--p-ouro-*`     | 400 `#FACC15` · 700 `#A16207`                                                                                                                                                              |
-| `--p-azul-*`     | 400 `#38BDF8` · 700 `#0369A1`                                                                                                                                                              |
+| `--p-azul-*`     | 400 `#38BDF8` · 500 `#0EA5E9` · 700 `#0369A1`                                                                                                                                              |
 | `--p-vermelho-*` | 400 `#F87171` · 700 `#B91C1C`                                                                                                                                                              |
 
 ### 1.2 Semânticas
@@ -42,7 +42,9 @@ Primitiva (--p-*)  →  Semântica (--primary, --card…)  →  Componente (--xp
 | `--ring`               | laranja-600  | laranja-400  | Foco                                     |
 | `--sucesso`            | verde-700    | verde-400    | Treino feito, série marcada              |
 | `--recorde`            | ouro-700     | ouro-400     | Recorde                                  |
-| `--info`               | azul-700     | azul-400     | 2ª série dos gráficos                    |
+| `--info`               | azul-700     | azul-400     | Informação                               |
+| `--grafico-1`          | laranja-700  | laranja-600  | 1ª série dos gráficos                    |
+| `--grafico-2`          | azul-700     | azul-500     | 2ª série dos gráficos                    |
 | `--perigo`             | vermelho-700 | vermelho-400 | Apagar, erros                            |
 
 ### 1.3 Componentes
@@ -142,7 +144,23 @@ Regras: só `transform` e `opacity` (exceções: `stroke-dashoffset` do anel e d
 
 ---
 
-## 5. A Capi
+## 5. Gráficos
+
+Recharts 3, envolvido em `src/components/graficos` (`Linha`, `Barras`, `Mini`, `MapaConstancia`) com o tema em `tema.ts`. Nenhum gráfico escolhe cor sozinho.
+
+- **Cores por função:** série principal `--grafico-1`, secundária `--grafico-2`. O par foi conferido para daltonismo e contraste contra `--card` nos dois temas (validador da skill `dataviz`). Status (`--sucesso`, `--recorde`) nunca vira série.
+- **Um eixo só.** Medidas de escala diferente vão em gráficos separados (1RM e carga dividem o mesmo eixo em kg; volume tem gráfico próprio).
+- **Marcas finas:** linha de 2 px, pontos de 8 px com anel de 2 px da superfície, barras com ponta arredondada de 4 px e 2 px de folga.
+- **Grade e eixos recessivos:** `--border` e texto `--muted-foreground` em 11 px; marcas do eixo em passos limpos (`marcasLimpas`: 1, 2, 2,5, 5 × 10ⁿ).
+- **Meta** tracejada em `--muted-foreground`, rótulo dentro do gráfico, embaixo à esquerda.
+- **Legenda** sempre que houver 2 séries ou mais; dica ao tocar em cada ponto ou barra; tabela oculta (`TabelaOculta`) para leitor de tela.
+- **Sparkline** (`Mini`): SVG puro, sem eixo, último ponto marcado; aparece na lista de exercícios.
+- **Mapa de constância:** 16 semanas × 7 dias; treinou `--dia-feito`, não feito tracejado, descanso `--card-2`. Dias antes do cadastro contam como descanso.
+- Desenho da linha só na primeira exibição (600 ms); com movimento reduzido, aparece pronta.
+
+---
+
+## 6. A Capi
 
 Personagem original em SVG (`viewBox 0 0 200 200`): capivara de corpo em barril, focinho largo e quadrado, orelhinhas redondas, olhos pequenos e brilhantes com reflexo, bochechas rosadas, patinhas curtas. Partes em `<g>` separados: corpo, cabeça, orelhas, olhos, pálpebras, focinho, boca, braço esquerdo, braço direito, pernas, acessórios.
 
@@ -172,9 +190,15 @@ Braços escalam de 1,0 (estágio 0) a 1,6 (estágio 9); ombros alargam a partir 
 
 Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a cada 3–6 s, toque = flexão de 400 ms + fala nova, segurar 600 ms = corações e "Valeu! 💪". Tamanhos: 160 (Hoje), 96 (cartões e galeria), 240 (subida de nível), 120 (abertura); legível a 48 px.
 
+### Ícone e abertura do Android
+
+- `assets/icon.svg`: só o rosto da Capi no estágio 2 sobre laranja-500, recortado do mesmo SVG do app. A faixa da testa vira **branca** no ícone porque a laranja some sobre o fundo laranja.
+- `assets/icon.png` (1024 px) e `assets/splash.png` (2732 px, Capi inteira sobre zinco-950) são capturas de uma página local; `splash-dark.png` é a mesma imagem, porque a abertura já é escura.
+- `npm run icones` gera os recursos em `android/app/src/main/res` (ícone adaptativo com fundo laranja-500).
+
 ---
 
-## 6. Padrões das telas
+## 7. Padrões das telas
 
 - **Navegação inferior** com 4 abas (Hoje, Calendário, Progresso, Perfil), fundo `--card` translúcido com desfoque, pílula ativa em `--primary` 12%, ícones do `lucide-react`. Some com o teclado aberto.
 - **Telas empilhadas** sem navegação inferior: barra superior com "voltar" (48 px) e título `text-title`.
@@ -183,5 +207,7 @@ Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a c
 - **Estado de sucesso**: cartão com tinta `--sucesso` 10% e ícone de check em `--sucesso`.
 - **Números**: sempre `tabular`; o número grande em `text-display` ou `text-title`, a unidade em `text-label` `--muted-foreground`.
 - **Listas**: linhas de 56 px, divisórias `--border` de 1 px, cascata só na primeira montagem.
-- **Folhas (bottom sheets)**: raio de 20 px no topo, alça de 36 × 4 px, fundo escurecido a 40%.
+- **Folhas (bottom sheets)**: raio de 20 px no topo, alça de 36 × 4 px, fundo escurecido a 40%. As que aparecem em mais de uma tela são compartilhadas: `FolhaDia` (Hoje e Calendário) e `FolhaPesagem` (Hoje, Corpo e Progresso).
+- **Voltar do Android**: fecha a folha ou o diálogo aberto; depois volta a rota; nas abas raiz, minimiza o app. No treino em andamento, pergunta antes de sair.
+- **Ações destrutivas**: diálogo com o botão em `--perigo`; apagar tudo pede para digitar APAGAR; apagar um item mostra "Desfazer" no aviso.
 - **Textos**: curtos, diretos, amigáveis, em segunda pessoa, em pt-BR.

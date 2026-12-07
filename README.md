@@ -1,32 +1,124 @@
-# React + TypeScript + Vite
+# Bora
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+[![CI](https://github.com/DanillodaSilva/bora-treino/actions/workflows/ci.yml/badge.svg)](https://github.com/DanillodaSilva/bora-treino/actions/workflows/ci.yml)
 
-Currently, two official plugins are available:
+App Android de treino de academia com a **Capi**, uma capivara que cresce conforme você treina.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Importe a ficha do personal em PDF, registre cada série com carga e repetições, receba a sugestão de carga do próximo treino e acompanhe a evolução em gráficos. Tudo funciona **offline**: os dados ficam só no celular e o app não faz nenhuma chamada de rede.
 
-## React Compiler
+## O que o app faz
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Ficha por PDF:** lê o modelo do Bora (preenchido ou impresso), a sintaxe de texto (abaixo) ou um PDF livre, e sempre mostra uma revisão antes de salvar.
+- **Treino do dia:** séries com carga e repetições, cronômetro de descanso, vibração ao marcar série e aviso de recorde.
+- **Progressão de carga:** sugestão para o próximo treino a partir da última sessão e da faixa de repetições da ficha.
+- **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
+- **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
+- **Capi:** 10 estágios de evolução por XP e 6 humores que reagem à sua rotina.
+- **Backup:** exporta e importa todos os dados em JSON.
+- Tema claro, escuro ou do sistema.
 
-## Expanding the Oxlint configuration
+## Tecnologia
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Motion, Dexie (IndexedDB), Zustand, React Hook Form + Zod, pdf-lib, pdfjs-dist, Recharts e Capacitor 8. Testes com Vitest e Testing Library.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+O sistema visual está em [`DESIGN.md`](DESIGN.md).
+
+## Rodar no navegador
+
+O navegador serve para desenvolver e testar; o produto é o APK.
+
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
+
+| Script                 | O que faz                                               |
+| ---------------------- | ------------------------------------------------------- |
+| `npm run dev`          | Servidor de desenvolvimento                             |
+| `npm test`             | Testes (Vitest)                                         |
+| `npm run lint`         | ESLint                                                  |
+| `npm run typecheck`    | Checagem de tipos                                       |
+| `npm run build`        | Build de produção em `dist/`                            |
+| `npm run format:check` | Prettier                                                |
+| `npm run contraste`    | Confere o contraste dos tokens de cor                   |
+| `npm run fixtures`     | Regera os PDFs de teste em `tests/fixtures`             |
+| `npm run icones`       | Gera ícone e abertura do Android a partir de `assets/`  |
+| `npm run apk`          | Build, sincroniza o Capacitor e gera o APK de depuração |
+
+## Gerar o APK
+
+Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
+
+1. Crie `android/local.properties` (ignorado pelo Git) apontando para o SDK:
+
+   ```properties
+   sdk.dir=C\:\\Users\\<você>\\AppData\\Local\\Android\\Sdk
+   ```
+
+2. Com o `JAVA_HOME` no JDK 21, rode:
+
+   ```bash
+   npm run apk
+   ```
+
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.0.0-debug.apk`**.
+
+3. Para conferir:
+
+   ```bash
+   aapt2 dump badging apk/Bora-1.0.0-debug.apk
+   apksigner verify apk/Bora-1.0.0-debug.apk
+   ```
+
+Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
+
+## Onde ficam os arquivos no celular
+
+Tudo o que o app salva vai para **Documentos/Bora** e, logo em seguida, abre o menu de compartilhar:
+
+| Arquivo                       | De onde vem                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `bora-modelo-ficha.pdf`       | Importar ficha → "Baixar modelo em branco" (ou Perfil → "Baixar modelo")    |
+| `bora-exemplo-ficha.pdf`      | Importar ficha → "Baixar exemplo preenchido" (ou Perfil → "Baixar exemplo") |
+| `bora-backup-AAAA-MM-DD.json` | Perfil → Backup → "Exportar backup"                                         |
+
+Para restaurar, use Perfil → Backup → "Importar backup" e escolha o JSON. A importação substitui todos os dados atuais.
+
+## Sintaxe da ficha em texto
+
+Para escrever a ficha no Word ou no Google Docs e exportar em PDF:
+
+```text
+FICHA: Hipertrofia dezembro
+INÍCIO: 01/12/2026
+TREINO A: Peito, ombros e tríceps
+DIAS: SEG, QUI
+1. Supino reto com barra | 4 | 8-10 | 90 | 40 | descer controlando
+2. Supino inclinado com halteres | 3 | 10-12 | 90 | 16
+TREINO B: Costas e bíceps
+DIAS: TER, SEX
+1. Puxada frontal | 4 | 8-10 | 90 | 45
+```
+
+- Colunas da linha de exercício: `nome | séries | repetições | descanso | carga | observação`. Do descanso em diante é opcional.
+- Maiúsculas, minúsculas e acentos não importam nas palavras-chave (`INICIO`, `Início`, `treino a:`).
+- Descanso em segundos e carga em kg.
+
+## Estrutura
+
+```text
+src/
+  app/          rotas, providers e molas de animação
+  components/   ui (shadcn), capi, graficos e shared
+  db/           banco Dexie, consultas e repositórios
+  dominio/      regras puras: datas, progressão, XP, humor, estatísticas
+  importacao/   leitura dos PDFs, modelo e revisão
+  nativo/       Capacitor: voltar, vibração, barra de status, teclado, arquivos
+  pages/        telas
+  store/        estado de interface (Zustand)
+tests/          Vitest, com PDFs gerados em tests/fixtures
+android/        projeto nativo do Capacitor
+assets/         fontes do ícone e da abertura
+```
