@@ -1,5 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import type { ExercicioPlano, Ficha, Id, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import { invalidarPacotes } from './invalidarPacotes'
+
+export interface Pacote {
+  sessaoId: Id
+  versao: string
+  series: string
+}
 
 export class BancoBora extends Dexie {
   perfil!: EntityTable<Perfil, 'id'>
@@ -9,6 +16,7 @@ export class BancoBora extends Dexie {
   sessoes!: EntityTable<Sessao, 'id'>
   series!: EntityTable<Serie, 'id'>
   pesagens!: EntityTable<Pesagem, 'id'>
+  pacotes!: EntityTable<Pacote, 'sessaoId'>
 
   constructor() {
     super('bora-db')
@@ -21,6 +29,8 @@ export class BancoBora extends Dexie {
       series: 'id, sessaoId, chave, [chave+sessaoId]',
       pesagens: 'id, data',
     })
+    this.version(2).stores({ pacotes: 'sessaoId' })
+    this.use(invalidarPacotes)
   }
 }
 

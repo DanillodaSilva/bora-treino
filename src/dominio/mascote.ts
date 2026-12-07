@@ -1,7 +1,7 @@
 import type { DataISO, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
 import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
 import { diasPlanejados } from './plano'
-import { e1rm, ehRecorde, type SerieBase } from './progressao'
+import { e1rm, ehRecordeSobre, somarMaximos, type Maximos, type SerieBase } from './progressao'
 
 export const LIMITES = [0, 30, 80, 160, 280, 450, 700, 1000, 1400, 2000]
 
@@ -55,17 +55,13 @@ export function sessoesComRecorde(sessoes: SessaoBase[], series: SerieBaseXp[]):
     lista.push(s)
     porSessao.set(s.sessaoId, lista)
   }
-  const historico = new Map<string, SerieBase[]>()
+  const maximos = new Map<string, Maximos>()
   const comRecorde = new Set<string>()
   const concluidas = sessoes.filter((s) => s.status === 'concluida').sort(ordemSessao)
   for (const sessao of concluidas) {
     const feitas = porSessao.get(sessao.id) ?? []
-    if (feitas.some((s) => ehRecorde(s, historico.get(s.chave) ?? []))) comRecorde.add(sessao.id)
-    for (const s of feitas) {
-      const lista = historico.get(s.chave) ?? []
-      lista.push(s)
-      historico.set(s.chave, lista)
-    }
+    if (feitas.some((s) => ehRecordeSobre(s, maximos.get(s.chave)))) comRecorde.add(sessao.id)
+    for (const s of feitas) maximos.set(s.chave, somarMaximos(maximos.get(s.chave), s))
   }
   return comRecorde
 }
@@ -78,11 +74,35 @@ export function registroCompleto(sessao: SessaoBase, series: SerieBaseXp[]): boo
   return preenchidas.length / daSessao.length >= 0.8
 }
 
+const memoGanhos = new WeakMap<object, WeakMap<object, Map<number, GanhoDia[]>>>()
+
 export function ganhosPorDia(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>): GanhoDia[] {
+  let porSessoes = memoGanhos.get(entrada.series)
+  if (!porSessoes) memoGanhos.set(entrada.series, (porSessoes = new WeakMap()))
+  let porMeta = porSessoes.get(entrada.sessoes)
+  if (!porMeta) porSessoes.set(entrada.sessoes, (porMeta = new Map()))
+  const salvo = porMeta.get(entrada.diasPorSemana)
+  if (salvo) return salvo
+  const ganhos = calcularGanhos(entrada)
+  porMeta.set(entrada.diasPorSemana, ganhos)
+  return ganhos
+}
+
+function calcularGanhos(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>): GanhoDia[] {
   const concluidas = entrada.sessoes.filter((s) => s.status === 'concluida')
   const recordes = sessoesComRecorde(concluidas, entrada.series)
+  const seriesPorSessao = new Map<string, SerieBaseXp[]>()
+  for (const s of entrada.series) {
+    const lista = seriesPorSessao.get(s.sessaoId)
+    if (lista) lista.push(s)
+    else seriesPorSessao.set(s.sessaoId, [s])
+  }
   const porDia = new Map<DataISO, SessaoBase[]>()
-  for (const s of concluidas) porDia.set(s.data, [...(porDia.get(s.data) ?? []), s])
+  for (const s of concluidas) {
+    const lista = porDia.get(s.data)
+    if (lista) lista.push(s)
+    else porDia.set(s.data, [s])
+  }
 
   const dias = [...porDia.keys()].sort()
   const contagemSemana = new Map<DataISO, number>()
@@ -94,7 +114,9 @@ export function ganhosPorDia(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>)
     const ganho = {
       data,
       treino: XP.treino,
-      registro: doDia.some((s) => registroCompleto(s, entrada.series)) ? XP.registro : 0,
+      registro: doDia.some((s) => registroCompleto(s, seriesPorSessao.get(s.id) ?? []))
+        ? XP.registro
+        : 0,
       recorde: doDia.some((s) => recordes.has(s.id)) ? XP.recorde : 0,
       meta: n === entrada.diasPorSemana ? XP.meta : 0,
     }
@@ -176,16 +198,16 @@ export function recordesDaSessao<T extends SerieBaseXp>(
       .filter((s) => s.status === 'concluida' && s.id !== sessaoId && ordemSessao(s, alvo) < 0)
       .map((s) => s.id),
   )
-  const historico = new Map<string, SerieBase[]>()
+  const maximos = new Map<string, Maximos>()
   for (const s of series) {
     if (!s.feita || !anteriores.has(s.sessaoId)) continue
-    historico.set(s.chave, [...(historico.get(s.chave) ?? []), s])
+    maximos.set(s.chave, somarMaximos(maximos.get(s.chave), s))
   }
   const resultado: T[] = []
   const melhorPorChave = new Map<string, T>()
   for (const s of series) {
     if (s.sessaoId !== sessaoId || !s.feita) continue
-    if (!ehRecorde(s, historico.get(s.chave) ?? [])) continue
+    if (!ehRecordeSobre(s, maximos.get(s.chave))) continue
     const atual = melhorPorChave.get(s.chave)
     if (!atual || (e1rmDe(s) ?? s.cargaKg ?? 0) > (e1rmDe(atual) ?? atual.cargaKg ?? 0)) {
       melhorPorChave.set(s.chave, s)

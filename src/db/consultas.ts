@@ -1,6 +1,9 @@
+import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useSyncExternalStore } from 'react'
 import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { db } from './banco'
+import { empacotar, lerPacote } from './pacotes'
 import { fichaAtiva, seriesAnterioresDaChave, ultimasSeriesDaChave } from './repositorios'
 
 export function usePerfil(): Perfil | null | undefined {
@@ -37,13 +40,73 @@ export interface Historico {
   series: Serie[]
 }
 
+let ultimoHistorico: { assinatura: string; valor: Historico } | null = null
+
+async function lerHistorico(): Promise<Historico> {
+  const sessoes = await db.sessoes.where('status').anyOf('concluida', 'em_andamento').toArray()
+  const ids = sessoes
+    .filter((s) => s.tipo === 'completa')
+    .map((s) => s.id)
+    .sort()
+  const pacotes = await db.pacotes.bulkGet(ids)
+  const faltam = ids.filter((_, i) => !pacotes[i])
+  const cruas = faltam.length ? await db.series.where('sessaoId').anyOf(faltam).toArray() : []
+  const concluidas = new Set(sessoes.filter((s) => s.status === 'concluida').map((s) => s.id))
+  const paraEmpacotar = faltam.filter((id) => concluidas.has(id))
+  if (paraEmpacotar.length) setTimeout(() => void empacotar(paraEmpacotar), 0)
+
+  const assinatura = [
+    JSON.stringify(sessoes),
+    pacotes.map((p) => p?.versao ?? '').join(','),
+    JSON.stringify(cruas),
+  ].join('|')
+  if (ultimoHistorico?.assinatura === assinatura) return ultimoHistorico.valor
+
+  const porSessao = new Map<string, Serie[]>()
+  pacotes.forEach((p) => p && porSessao.set(p.sessaoId, lerPacote(p.series)))
+  for (const s of cruas) {
+    const lista = porSessao.get(s.sessaoId)
+    if (lista) lista.push(s)
+    else porSessao.set(s.sessaoId, [s])
+  }
+  const series = ids.flatMap((id) => porSessao.get(id) ?? [])
+  ultimoHistorico = { assinatura, valor: { sessoes, series } }
+  return ultimoHistorico.valor
+}
+
+const MANTER_ABERTO_MS = 30_000
+const ouvintes = new Set<() => void>()
+let inscricao: { unsubscribe: () => void } | null = null
+let encerrar: ReturnType<typeof setTimeout> | undefined
+let atualizado = false
+
+function inscreverHistorico(avisar: () => void) {
+  ouvintes.add(avisar)
+  clearTimeout(encerrar)
+  if (!inscricao) {
+    atualizado = false
+    inscricao = liveQuery(lerHistorico).subscribe({
+      next: () => {
+        atualizado = true
+        ouvintes.forEach((f) => f())
+      },
+    })
+  }
+  return () => {
+    ouvintes.delete(avisar)
+    if (ouvintes.size) return
+    encerrar = setTimeout(() => {
+      inscricao?.unsubscribe()
+      inscricao = null
+      atualizado = false
+    }, MANTER_ABERTO_MS)
+  }
+}
+
 export function useHistorico(): Historico | undefined {
-  return useLiveQuery(async () => {
-    const sessoes = await db.sessoes.where('status').anyOf('concluida', 'em_andamento').toArray()
-    const ids = sessoes.filter((s) => s.tipo === 'completa').map((s) => s.id)
-    const series = ids.length ? await db.series.where('sessaoId').anyOf(ids).toArray() : []
-    return { sessoes, series }
-  }, [])
+  return useSyncExternalStore(inscreverHistorico, () =>
+    atualizado ? ultimoHistorico?.valor : undefined,
+  )
 }
 
 export function useSessao(id: string | undefined) {

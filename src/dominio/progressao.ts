@@ -55,20 +55,29 @@ export function volume(series: SerieFeita[]): { volumeKg: number; repsTotal: num
   return { volumeKg: Math.round(volumeKg), repsTotal }
 }
 
-export function maximosAnteriores(anteriores: SerieBase[]): { e1rm: number; carga: number } {
-  let maxE1rm = 0
-  let maxCarga = 0
-  for (const s of anteriores) {
-    const e = e1rm(s.cargaKg, s.reps)
-    if (e !== null && e > maxE1rm) maxE1rm = e
-    if (s.cargaKg !== null && s.cargaKg > maxCarga) maxCarga = s.cargaKg
+export interface Maximos {
+  e1rm: number
+  carga: number
+}
+
+export function somarMaximos(max: Maximos | undefined, s: SerieBase): Maximos {
+  const e = e1rm(s.cargaKg, s.reps)
+  return {
+    e1rm: Math.max(max?.e1rm ?? 0, e ?? 0),
+    carga: Math.max(max?.carga ?? 0, s.cargaKg ?? 0),
   }
-  return { e1rm: maxE1rm, carga: maxCarga }
+}
+
+export function maximosAnteriores(anteriores: SerieBase[]): Maximos {
+  return anteriores.reduce<Maximos>((m, s) => somarMaximos(m, s), { e1rm: 0, carga: 0 })
 }
 
 export function ehRecorde(serie: SerieBase, anteriores: SerieBase[]): boolean {
-  if (!anteriores.length) return false
-  const max = maximosAnteriores(anteriores)
+  return anteriores.length > 0 && ehRecordeSobre(serie, maximosAnteriores(anteriores))
+}
+
+export function ehRecordeSobre(serie: SerieBase, max: Maximos | undefined): boolean {
+  if (!max) return false
   const e = e1rm(serie.cargaKg, serie.reps)
   if (e !== null && e > max.e1rm) return true
   return (
@@ -150,7 +159,22 @@ export interface PontoExercicio {
   recorde: SerieBase | null
 }
 
+const memoHistorico = new WeakMap<object, WeakMap<object, Map<string, PontoExercicio[]>>>()
+
 export function historicoPorChave(
+  sessoes: SessaoHistorico[],
+  series: SerieHistorico[],
+): Map<string, PontoExercicio[]> {
+  let porSessoes = memoHistorico.get(series)
+  if (!porSessoes) memoHistorico.set(series, (porSessoes = new WeakMap()))
+  const salvo = porSessoes.get(sessoes)
+  if (salvo) return salvo
+  const resultado = calcularHistorico(sessoes, series)
+  porSessoes.set(sessoes, resultado)
+  return resultado
+}
+
+function calcularHistorico(
   sessoes: SessaoHistorico[],
   series: SerieHistorico[],
 ): Map<string, PontoExercicio[]> {
@@ -164,7 +188,7 @@ export function historicoPorChave(
   const ordenadas = sessoes
     .filter((s) => s.status === 'concluida' && porSessao.has(s.id))
     .sort((a, b) => a.data.localeCompare(b.data) || (a.inicio ?? '').localeCompare(b.inicio ?? ''))
-  const anteriores = new Map<string, SerieBase[]>()
+  const maximos = new Map<string, Maximos>()
   const resultado = new Map<string, PontoExercicio[]>()
   for (const sessao of ordenadas) {
     const porChave = new Map<string, SerieHistorico[]>()
@@ -176,8 +200,8 @@ export function historicoPorChave(
     for (const [chave, lista] of porChave) {
       const ordenada = [...lista].sort((a, b) => a.ordem - b.ordem)
       const melhor = melhorSerie(ordenada)
-      const antes = anteriores.get(chave) ?? []
-      const recorde = melhorSerie(ordenada.filter((s) => ehRecorde(s, antes)))
+      const antes = maximos.get(chave)
+      const recorde = melhorSerie(ordenada.filter((s) => ehRecordeSobre(s, antes)))
       const ponto: PontoExercicio = {
         sessaoId: sessao.id,
         data: sessao.data,
@@ -187,8 +211,10 @@ export function historicoPorChave(
         series: ordenada.map((s) => ({ cargaKg: s.cargaKg, reps: s.reps })),
         recorde: recorde ? { cargaKg: recorde.cargaKg, reps: recorde.reps } : null,
       }
-      resultado.set(chave, [...(resultado.get(chave) ?? []), ponto])
-      anteriores.set(chave, [...antes, ...ordenada])
+      const pontos = resultado.get(chave)
+      if (pontos) pontos.push(ponto)
+      else resultado.set(chave, [ponto])
+      maximos.set(chave, ordenada.reduce<Maximos | undefined>(somarMaximos, antes)!)
     }
   }
   return resultado

@@ -174,28 +174,20 @@ export async function importarBackup(json: unknown): Promise<void> {
   if (d.sessoes.filter((s) => s.status === 'em_andamento').length > 1) {
     throw new Error('Backup inválido: mais de um treino em andamento.')
   }
-  await db.transaction(
-    'rw',
-    [db.perfil, db.fichas, db.treinos, db.exercicios, db.sessoes, db.series, db.pesagens],
-    async () => {
-      await Promise.all(db.tables.map((t) => t.clear()))
-      if (d.perfil) await db.perfil.add(d.perfil)
-      await db.fichas.bulkAdd(d.fichas)
-      await db.treinos.bulkAdd(d.treinos)
-      await db.exercicios.bulkAdd(d.exercicios)
-      await db.sessoes.bulkAdd(d.sessoes)
-      await db.series.bulkAdd(d.series)
-      await db.pesagens.bulkAdd(d.pesagens)
-    },
-  )
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all(db.tables.map((t) => t.clear()))
+    if (d.perfil) await db.perfil.add(d.perfil)
+    await db.fichas.bulkAdd(d.fichas)
+    await db.treinos.bulkAdd(d.treinos)
+    await db.exercicios.bulkAdd(d.exercicios)
+    await db.sessoes.bulkAdd(d.sessoes)
+    await db.series.bulkAdd(d.series)
+    await db.pesagens.bulkAdd(d.pesagens)
+  })
 }
 
 export async function apagarTudo(): Promise<void> {
-  await db.transaction(
-    'rw',
-    [db.perfil, db.fichas, db.treinos, db.exercicios, db.sessoes, db.series, db.pesagens],
-    async () => {
-      await Promise.all(db.tables.map((t) => t.clear()))
-    },
-  )
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all(db.tables.map((t) => t.clear()))
+  })
 }
