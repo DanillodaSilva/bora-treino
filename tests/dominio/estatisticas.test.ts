@@ -7,6 +7,7 @@ import {
   frequenciaSemanal,
   maiorSequencia,
   mapaConstancia,
+  resumoDoMes,
   semanaAtual,
   semanasAnteriores,
   sequencia,
@@ -146,5 +147,55 @@ describe('seriesPorGrupo', () => {
     const resultado = seriesPorGrupo(series, '2026-11-05')
     expect(resultado[0]).toEqual({ grupo: 'peito', atual: 2, media: 0.5 })
     expect(resultado[1]).toEqual({ grupo: 'costas', atual: 0, media: 0.3 })
+  })
+})
+
+describe('resumoDoMes', () => {
+  const treinos = [{ dias: [1, 3, 5] as DiaSemana[] }]
+  const s = (data: string, status: 'concluida' | 'em_andamento' = 'concluida') => ({ data, status })
+
+  it('conta um treino por dia e a aderência até hoje', () => {
+    const sessoes = [
+      s('2026-12-01'),
+      s('2026-12-02'),
+      s('2026-12-02'),
+      s('2026-12-04'),
+      s('2026-12-07', 'em_andamento'),
+      s('2026-11-30'),
+    ]
+    expect(resumoDoMes(sessoes, treinos, '2026-12-01', '2026-12-07')).toEqual({
+      treinos: 3,
+      aderencia: 100,
+    })
+  })
+
+  it('mês sem dia planejado até hoje não tem aderência', () => {
+    expect(resumoDoMes([], treinos, '2027-01-01', '2026-12-07')).toEqual({
+      treinos: 0,
+      aderencia: null,
+    })
+  })
+
+  it('aderência parcial', () => {
+    expect(resumoDoMes([s('2026-12-02')], treinos, '2026-12-01', '2026-12-07').aderencia).toBe(33)
+  })
+})
+
+describe('dias antes do início', () => {
+  const planejados = new Set([1, 3, 5])
+  it('dia planejado antes do perfil existir fica neutro', () => {
+    expect(estadoDoDia('2026-11-30', '2026-12-07', new Set(), planejados, '2026-12-02')).toBe(
+      'descanso',
+    )
+    expect(estadoDoDia('2026-12-02', '2026-12-07', new Set(), planejados, '2026-12-02')).toBe(
+      'perdido',
+    )
+  })
+
+  it('a aderência do mês ignora os dias antes do início', () => {
+    const sessoes = [{ data: '2026-12-04', status: 'concluida' as const }]
+    expect(
+      resumoDoMes(sessoes, [{ dias: [1, 3, 5] }], '2026-12-01', '2026-12-07', '2026-12-04'),
+    ).toEqual({ treinos: 1, aderencia: 50 })
   })
 })

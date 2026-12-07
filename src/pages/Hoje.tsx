@@ -1,6 +1,7 @@
-import { CalendarHeart, Check, Dumbbell, FileUp, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
+import { Check, Dumbbell, FileUp, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useAgora } from '@/lib/useAgora'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
@@ -11,6 +12,7 @@ import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { FaixaSemana } from '@/components/shared/FaixaSemana'
 import { Folha } from '@/components/shared/Folha'
+import { FolhaDia } from '@/components/shared/FolhaDia'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +32,6 @@ import {
   salvarPesagem,
 } from '@/db/repositorios'
 import {
-  agora,
   dataPorExtenso,
   diaSemana,
   diferencaDias,
@@ -52,15 +53,6 @@ function saudacao(data: Date): string {
   if (h >= 5 && h <= 11) return 'Bom dia'
   if (h >= 12 && h <= 17) return 'Boa tarde'
   return 'Boa noite'
-}
-
-function useAgora(intervaloMs = 30000) {
-  const [t, setT] = useState(() => agora())
-  useEffect(() => {
-    const id = setInterval(() => setT(agora()), intervaloMs)
-    return () => clearInterval(id)
-  }, [intervaloMs])
-  return t
 }
 
 function minutosEntre(inicio: string | null, fim: Date | string | null): number {
@@ -240,6 +232,7 @@ export default function Hoje() {
             <FaixaSemana
               inicio={inicioSemana(hoje)}
               hoje={hoje}
+              desde={perfil ? hojeISO(new Date(perfil.criadoEm)) : undefined}
               treinados={treinados}
               treinos={treinos}
               aoSelecionar={setDiaAberto}
@@ -303,6 +296,7 @@ export default function Hoje() {
         data={diaAberto}
         hoje={hoje}
         sessoes={sessoes}
+        series={series}
         treinos={treinos}
         aoFechar={() => setDiaAberto(null)}
       />
@@ -516,50 +510,6 @@ function EstadoFeito(props: {
         perigo
       />
     </div>
-  )
-}
-
-function FolhaDia(props: {
-  data: DataISO | null
-  hoje: DataISO
-  sessoes: Sessao[]
-  treinos: Treino[]
-  aoFechar: () => void
-}) {
-  const { data } = props
-  const doDia = data ? props.sessoes.filter((s) => s.data === data && s.status === 'concluida') : []
-  const planejado = data ? treinosDoDia(props.treinos, diaSemana(data))[0] : null
-  return (
-    <Folha
-      aberta={data !== null}
-      aoFechar={props.aoFechar}
-      titulo={data ? dataPorExtenso(data) : ''}
-    >
-      <div className="flex flex-col gap-2 pb-2">
-        {doDia.length ? (
-          doDia.map((s) => (
-            <div key={s.id} className="flex items-center gap-3 rounded-campo bg-card-2 p-3">
-              <Check className="size-5 text-sucesso" aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-body font-semibold">
-                {s.nomeTreino}
-              </span>
-              <span className="text-label text-muted-foreground">
-                {s.tipo === 'checkin' ? 'Check-in' : 'Completo'}
-              </span>
-            </div>
-          ))
-        ) : (
-          <div className="flex items-center gap-3 rounded-campo bg-card-2 p-3">
-            <CalendarHeart className="size-5 text-accent-text" aria-hidden />
-            <span className="text-body">
-              {planejado
-                ? `Planejado: Treino ${planejado.letra} · ${planejado.nome}`
-                : 'Dia de descanso'}
-            </span>
-          </div>
-        )}
-      </div>
-    </Folha>
   )
 }
 

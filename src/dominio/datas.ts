@@ -1,4 +1,15 @@
-import { addDays, differenceInCalendarDays, format, getISODay, parse, startOfWeek } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  endOfMonth,
+  endOfWeek,
+  format,
+  getISODay,
+  parse,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { DataISO, DiaSemana } from '@/tipos'
 
@@ -57,6 +68,30 @@ export function dataPorExtenso(data: Date | DataISO): string {
 
 export function dataCurta(data: Date | DataISO): string {
   return format(comoData(data), 'dd/MM', { locale: ptBR })
+}
+
+export function inicioMes(data: Date | DataISO): DataISO {
+  return paraISO(startOfMonth(comoData(data)))
+}
+
+export function fimMes(data: Date | DataISO): DataISO {
+  return paraISO(endOfMonth(comoData(data)))
+}
+
+export function somarMeses(data: DataISO, meses: number): DataISO {
+  return paraISO(addMonths(deISO(data), meses))
+}
+
+export function gradeDoMes(mes: DataISO): DataISO[] {
+  const primeiro = deISO(inicioMes(mes))
+  const inicio = paraISO(startOfWeek(primeiro, { weekStartsOn: 1 }))
+  const fim = paraISO(endOfWeek(endOfMonth(primeiro), { weekStartsOn: 1 }))
+  return Array.from({ length: diferencaDias(fim, inicio) + 1 }, (_, i) => somarDias(inicio, i))
+}
+
+export function nomeMes(data: Date | DataISO): string {
+  const texto = format(comoData(data), "MMMM 'de' yyyy", { locale: ptBR })
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 export const NOMES_DIAS: Record<DiaSemana, { curto: string; longo: string }> = {

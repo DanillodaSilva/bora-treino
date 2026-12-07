@@ -6,6 +6,7 @@ import { grupoAutomatico } from '@/dominio/grupos'
 import { preencher } from '@/dominio/progressao'
 import type {
   DataISO,
+  DiaSemana,
   ExercicioPlano,
   Ficha,
   Id,
@@ -66,6 +67,23 @@ export async function ativarFicha(id: Id): Promise<void> {
   await db.transaction('rw', db.fichas, async () => {
     await desativarOutras(id)
     await db.fichas.update(id, { ativa: true })
+  })
+}
+
+export async function definirTreinoDoDia(
+  fichaId: Id,
+  dia: DiaSemana,
+  treinoId: Id | null,
+): Promise<void> {
+  await db.transaction('rw', db.treinos, async () => {
+    const treinos = await db.treinos.where('fichaId').equals(fichaId).toArray()
+    await db.treinos.bulkPut(
+      treinos.map((t) => {
+        const dias = t.dias.filter((d) => d !== dia)
+        if (t.id === treinoId) dias.push(dia)
+        return { ...t, dias: dias.sort((a, b) => a - b) }
+      }),
+    )
   })
 }
 

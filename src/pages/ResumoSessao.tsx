@@ -262,7 +262,8 @@ export default function ResumoSessao() {
           className="mt-1"
           onClick={() => {
             salvarNotas()
-            navigate('/', { replace: true })
+            if (!recemConcluida && history.length > 1) navigate(-1)
+            else navigate('/', { replace: true })
           }}
         >
           Pronto

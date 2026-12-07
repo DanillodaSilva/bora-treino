@@ -5,8 +5,13 @@ import {
   diaSemana,
   diasDaSemana,
   diferencaDias,
+  fimMes,
+  gradeDoMes,
   hojeISO,
+  inicioMes,
   inicioSemana,
+  nomeMes,
+  somarMeses,
   paraISO,
   somarDias,
 } from '@/dominio/datas'
@@ -53,5 +58,25 @@ describe('datas', () => {
     expect(dias).toHaveLength(7)
     expect(dias[0]).toBe('2026-11-30')
     expect(dias[6]).toBe('2026-12-06')
+  })
+})
+
+describe('mês', () => {
+  it('início, fim, nome e soma de meses', () => {
+    expect(inicioMes('2026-12-17')).toBe('2026-12-01')
+    expect(fimMes('2027-02-10')).toBe('2027-02-28')
+    expect(nomeMes('2026-12-07')).toBe('Dezembro de 2026')
+    expect(somarMeses('2026-12-01', 1)).toBe('2027-01-01')
+    expect(somarMeses('2026-01-31', 1)).toBe('2026-02-28')
+  })
+
+  it('grade do mês em semanas de segunda a domingo', () => {
+    const dez = gradeDoMes('2026-12-15')
+    expect(dez[0]).toBe('2026-11-30')
+    expect(dez.at(-1)).toBe('2027-01-03')
+    expect(dez).toHaveLength(35)
+    const fev = gradeDoMes('2027-02-01')
+    expect(fev[0]).toBe('2027-02-01')
+    expect(fev).toHaveLength(28)
   })
 })

@@ -9,6 +9,7 @@ import type { DataISO, Treino } from '@/tipos'
 interface Props {
   inicio: DataISO
   hoje: DataISO
+  desde?: DataISO
   treinados: Set<DataISO>
   treinos: Pick<Treino, 'letra' | 'dias' | 'ordem'>[]
   aoSelecionar?: (data: DataISO) => void
@@ -21,7 +22,7 @@ const ROTULO: Record<EstadoDia, string> = {
   descanso: 'descanso',
 }
 
-export function FaixaSemana({ inicio, hoje, treinados, treinos, aoSelecionar }: Props) {
+export function FaixaSemana({ inicio, hoje, desde, treinados, treinos, aoSelecionar }: Props) {
   const planejados = new Set(treinos.flatMap((t) => t.dias))
   return (
     <ol className="grid grid-cols-7 gap-1" aria-label="Semana de treino">
@@ -30,7 +31,7 @@ export function FaixaSemana({ inicio, hoje, treinados, treinos, aoSelecionar }: 
         const letra = [...treinos]
           .sort((a, b) => a.ordem - b.ordem)
           .find((t) => t.dias.includes(dia))?.letra
-        const estado = estadoDoDia(data, hoje, treinados, planejados)
+        const estado = estadoDoDia(data, hoje, treinados, planejados, desde)
         const ehHoje = data === hoje
         return (
           <li key={data}>

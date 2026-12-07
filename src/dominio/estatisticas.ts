@@ -1,5 +1,13 @@
 import type { DataISO, Grupo, Sessao, Treino } from '@/tipos'
-import { diaSemana, diasDaSemana, diferencaDias, inicioSemana, somarDias } from './datas'
+import {
+  diaSemana,
+  diasDaSemana,
+  diferencaDias,
+  fimMes,
+  inicioMes,
+  inicioSemana,
+  somarDias,
+} from './datas'
 import { diasPlanejados } from './plano'
 
 export type SessaoBase = Pick<Sessao, 'data' | 'status'>
@@ -115,9 +123,11 @@ export function estadoDoDia(
   hoje: DataISO,
   treinados: Set<DataISO>,
   planejados: Set<number>,
+  desde?: DataISO,
 ): EstadoDia {
   if (treinados.has(dia)) return 'treinou'
   if (!planejados.has(diaSemana(dia))) return 'descanso'
+  if (desde && diferencaDias(dia, desde) < 0) return 'descanso'
   return diferencaDias(dia, hoje) >= 0 ? 'futuro' : 'perdido'
 }
 
@@ -134,4 +144,27 @@ export function mapaConstancia(
     const data = somarDias(inicio, i)
     return { data, estado: estadoDoDia(data, hoje, treinados, planejados) }
   })
+}
+
+export function resumoDoMes(
+  sessoes: SessaoBase[],
+  treinos: Pick<Treino, 'dias'>[],
+  mes: DataISO,
+  hoje: DataISO,
+  desde?: DataISO,
+): { treinos: number; aderencia: number | null } {
+  const treinados = diasTreinados(sessoes)
+  const planejadosSemana = diasPlanejados(treinos)
+  const inicio = inicioMes(mes)
+  const fim = fimMes(mes)
+  let feitos = 0
+  let planejados = 0
+  let treinadosAteHoje = 0
+  for (let d = inicio; diferencaDias(d, fim) <= 0; d = somarDias(d, 1)) {
+    if (treinados.has(d)) feitos++
+    if (diferencaDias(d, hoje) > 0 || (desde && diferencaDias(d, desde) < 0)) continue
+    if (planejadosSemana.has(diaSemana(d))) planejados++
+    if (treinados.has(d)) treinadosAteHoje++
+  }
+  return { treinos: feitos, aderencia: aderenciaDe(treinadosAteHoje, planejados) }
 }

@@ -5,6 +5,7 @@ import {
   apagarFicha,
   ativarFicha,
   concluirSessao,
+  definirTreinoDoDia,
   fichaAtiva,
   iniciarSessao,
   marcarSerie,
@@ -135,5 +136,24 @@ describe('banco', () => {
     expect(salva?.tipo).toBe('checkin')
     expect(salva?.status).toBe('concluida')
     expect(salva?.fim).not.toBeNull()
+  })
+
+  it('definir o treino de um dia tira o dia dos outros treinos', async () => {
+    const { f, treino } = await criar(true)
+    const b: Treino = {
+      ...treino,
+      id: novoId(),
+      letra: 'B',
+      nome: 'Treino B',
+      dias: [1, 3],
+      ordem: 1,
+    }
+    await db.treinos.put(b)
+    await definirTreinoDoDia(f.id, 1, treino.id)
+    await definirTreinoDoDia(f.id, 5, b.id)
+    expect((await db.treinos.get(treino.id))?.dias).toEqual([1])
+    expect((await db.treinos.get(b.id))?.dias).toEqual([3, 5])
+    await definirTreinoDoDia(f.id, 3, null)
+    expect((await db.treinos.get(b.id))?.dias).toEqual([5])
   })
 })
