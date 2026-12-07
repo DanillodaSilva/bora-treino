@@ -198,8 +198,7 @@ export default function Sessao() {
     await concluirSessao(sessao.id)
     encerrarDescanso()
     vibrar.sucesso()
-    toast.success('Treino concluído')
-    navigate('/', { replace: true })
+    navigate(`/sessao/${sessao.id}/resumo`, { replace: true, state: { concluida: true } })
   }
 
   async function pular(ordem: number) {

@@ -8,6 +8,7 @@ import {
   humorDa,
   registroCompleto,
   sessoesComRecorde,
+  xpDaSessao,
   type EntradaMascote,
 } from '@/dominio/mascote'
 import type { DiaSemana } from '@/tipos'
@@ -244,5 +245,24 @@ describe('humor', () => {
       sessoes: [sessao('h', '2026-11-02')],
     }
     expect(humorDa(entrada)).toBe('descanso')
+  })
+})
+
+describe('xpDaSessao', () => {
+  it('sexta com recorde e meta vale 40 e mantém o estágio', () => {
+    const r = xpDaSessao(fixture(), 'c')
+    expect(r.ganho).toBe(40)
+    expect(r.antes.xp).toBe(50)
+    expect(r.depois.xp).toBe(90)
+    expect(r.depois.estagio).toBe(2)
+    expect(r.antes.estagio).toBe(1)
+  })
+  it('segunda sessão do mesmo dia não soma xp', () => {
+    const base = fixture()
+    const entrada = {
+      ...base,
+      sessoes: [...base.sessoes, sessao('z', '2026-11-10', { inicio: '2026-11-10T18:00:00' })],
+    }
+    expect(xpDaSessao(entrada, 'z').ganho).toBe(0)
   })
 })

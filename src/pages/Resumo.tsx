@@ -1,0 +1,281 @@
+import { Angry, Frown, Laugh, Meh, Smile, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { useMemo, useState } from 'react'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { mola, molaSuave } from '@/app/movimento'
+import { Capi } from '@/components/capi/Capi'
+import { falaAleatoria } from '@/components/capi/falas'
+import { BarraXp } from '@/components/shared/BarraXp'
+import { CartaoNumero } from '@/components/shared/CartaoNumero'
+import { ComemoracaoNivel } from '@/components/shared/ComemoracaoNivel'
+import { NumeroContando } from '@/components/shared/NumeroContando'
+import { Vazio } from '@/components/shared/Vazio'
+import { Button } from '@/components/ui/button'
+import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consultas'
+import { atualizarSessao } from '@/db/repositorios'
+import { agora } from '@/dominio/datas'
+import { fmtCarga, fmtInteiro, fmtVolume } from '@/dominio/formatos'
+import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
+import { e1rm, volume } from '@/dominio/progressao'
+import { cn } from '@/lib/utils'
+import type { Sessao } from '@/tipos'
+
+const SENSACOES: { valor: NonNullable<Sessao['sensacao']>; rotulo: string; Icone: LucideIcon }[] = [
+  { valor: 1, rotulo: 'Péssimo', Icone: Angry },
+  { valor: 2, rotulo: 'Pesado', Icone: Frown },
+  { valor: 3, rotulo: 'Normal', Icone: Meh },
+  { valor: 4, rotulo: 'Bom', Icone: Smile },
+  { valor: 5, rotulo: 'Ótimo', Icone: Laugh },
+]
+
+function minutos(sessao: Sessao): number {
+  if (!sessao.inicio || !sessao.fim) return 0
+  return Math.max(
+    0,
+    Math.round((new Date(sessao.fim).getTime() - new Date(sessao.inicio).getTime()) / 60000),
+  )
+}
+
+const fmtMin = (n: number) => `${Math.round(n)} min`
+const fmtKg = (n: number) => fmtVolume(n)
+const fmtXp = (n: number) => `+${Math.round(n)} XP`
+
+export default function Resumo() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const reduzido = useReducedMotion()
+  const dados = useSessao(id)
+  const historico = useHistorico()
+  const perfil = usePerfil()
+  const ficha = useFichaAtiva()
+  const recemConcluida = (location.state as { concluida?: boolean } | null)?.concluida === true
+  const [comemorou, setComemorou] = useState(false)
+  const [notas, setNotas] = useState<string | null>(null)
+
+  const calculo = useMemo(() => {
+    if (!dados || !historico || !id) return null
+    const xp = xpDaSessao(
+      {
+        sessoes: historico.sessoes,
+        series: historico.series,
+        diasPorSemana: perfil?.diasPorSemana ?? 3,
+      },
+      id,
+    )
+    const recordes = recordesDaSessao(id, historico.sessoes, historico.series)
+    const humor = humorDa({
+      sessoes: historico.sessoes,
+      series: historico.series,
+      diasPorSemana: perfil?.diasPorSemana ?? 3,
+      treinos: ficha?.treinos ?? [],
+      agora: agora(),
+    })
+    return { xp, recordes, humor, fala: falaAleatoria(humor) }
+  }, [dados, historico, perfil, ficha, id])
+
+  if (dados === undefined || historico === undefined || perfil === undefined) {
+    return <main className="min-h-dvh bg-background" aria-busy="true" />
+  }
+  if (dados === null) {
+    return (
+      <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-background px-4">
+        <Vazio titulo="Treino não encontrado" texto="Ele pode ter sido desfeito.">
+          <Button onClick={() => navigate('/', { replace: true })}>Voltar para o início</Button>
+        </Vazio>
+      </main>
+    )
+  }
+  if (dados.sessao.status !== 'concluida')
+    return <Navigate to={`/sessao/${dados.sessao.id}`} replace />
+  if (!calculo) return <main className="min-h-dvh bg-background" aria-busy="true" />
+
+  const { sessao, series } = dados
+  const { xp, recordes, humor, fala } = calculo
+  const feitas = series.filter((s) => s.feita).length
+  const vol = volume(series).volumeKg
+  const subiu = xp.depois.estagio > xp.antes.estagio
+  const checkin = sessao.tipo === 'checkin'
+  const nomeMascote = perfil?.nomeMascote ?? 'Capi'
+  const textoNotas = notas ?? sessao.notas ?? ''
+
+  function salvarNotas() {
+    if (notas === null) return
+    void atualizarSessao(sessao.id, { notas: notas.trim() || null })
+  }
+
+  const entrada = (i: number) => ({
+    initial: reduzido ? { opacity: 0 } : { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0 },
+    transition: { ...molaSuave, delay: i * 0.04 },
+  })
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+      <header className="mb-4">
+        <p className="text-label text-sucesso">Treino concluído</p>
+        <h1 className="text-title">{sessao.nomeTreino}</h1>
+      </header>
+
+      <div className="flex flex-col gap-3">
+        {!checkin && (
+          <motion.section
+            {...entrada(0)}
+            className="cartao grid grid-cols-2 gap-2 p-3"
+            aria-label="Números do treino"
+          >
+            <CartaoNumero
+              rotulo="Duração"
+              valor={<NumeroContando valor={minutos(sessao)} formatar={fmtMin} />}
+            />
+            <CartaoNumero
+              rotulo="Séries"
+              valor={
+                <>
+                  <NumeroContando valor={feitas} />
+                  <span className="text-muted-foreground"> / {series.length}</span>
+                </>
+              }
+            />
+            <CartaoNumero rotulo="Volume" valor={<NumeroContando valor={vol} formatar={fmtKg} />} />
+            <CartaoNumero
+              rotulo="Recordes"
+              destaque={recordes.length > 0 ? 'recorde' : undefined}
+              valor={
+                <span className="inline-flex items-center gap-1">
+                  {recordes.length > 0 && <Sparkles className="size-4" aria-hidden />}
+                  <NumeroContando valor={recordes.length} />
+                </span>
+              }
+            />
+          </motion.section>
+        )}
+
+        {recordes.length > 0 && (
+          <motion.section {...entrada(1)} className="cartao p-4" aria-labelledby="titulo-recordes">
+            <h2 id="titulo-recordes" className="mb-2 flex items-center gap-2 text-heading">
+              <Trophy className="size-5 text-recorde" aria-hidden /> Recordes
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {recordes.map((r) => {
+                const est = e1rm(r.cargaKg, r.reps)
+                return (
+                  <li key={r.id} className="rounded-campo bg-card-2 px-3 py-2.5">
+                    <p className="truncate text-body font-semibold">{r.nomeExercicio}</p>
+                    <p className="tabular text-label text-muted-foreground">
+                      {r.cargaKg !== null ? fmtCarga(r.cargaKg) : '–'} × {r.reps ?? '–'}
+                      {est !== null && ` · 1RM est. ${fmtInteiro(est)} kg`}
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
+          </motion.section>
+        )}
+
+        <motion.section {...entrada(2)} className="cartao p-4" aria-labelledby="titulo-xp">
+          <h2 id="titulo-xp" className="sr-only">
+            Experiência ganha
+          </h2>
+          <div className="flex items-center gap-3">
+            <Capi
+              estagio={xp.depois.estagio}
+              humor={humor}
+              tamanho={96}
+              nome={nomeMascote}
+              className="-my-2 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <motion.p
+                className="tabular text-title text-accent-text"
+                initial={reduzido ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={reduzido ? { duration: 0.15 } : { ...mola, delay: 0.3 }}
+                aria-label={`Mais ${xp.ganho} de experiência`}
+              >
+                <NumeroContando valor={xp.ganho} formatar={fmtXp} />
+              </motion.p>
+              <p className="text-body text-muted-foreground">
+                {xp.ganho > 0 ? fala : 'Hoje já tinha contado. Treino extra é bônus de saúde!'}
+              </p>
+            </div>
+          </div>
+          <BarraXp
+            className="mt-3"
+            atual={xp.depois.xpNoEstagio}
+            total={xp.depois.tamanhoEstagio}
+            animarDe={subiu ? 0 : xp.antes.xpNoEstagio}
+          />
+        </motion.section>
+
+        <motion.section {...entrada(3)} className="cartao p-4" aria-labelledby="titulo-sensacao">
+          <h2 id="titulo-sensacao" className="text-heading">
+            Como foi o treino?
+          </h2>
+          <p className="mb-3 text-label text-muted-foreground">Opcional</p>
+          <div
+            className="grid grid-cols-5 gap-1"
+            role="radiogroup"
+            aria-labelledby="titulo-sensacao"
+          >
+            {SENSACOES.map(({ valor, rotulo, Icone }) => {
+              const ativo = sessao.sensacao === valor
+              return (
+                <motion.button
+                  key={valor}
+                  type="button"
+                  role="radio"
+                  aria-checked={ativo}
+                  aria-label={rotulo}
+                  whileTap={{ scale: 0.92 }}
+                  transition={mola}
+                  onClick={() =>
+                    void atualizarSessao(sessao.id, { sensacao: ativo ? null : valor })
+                  }
+                  className={cn(
+                    'flex min-h-16 flex-col items-center justify-center gap-1 rounded-campo text-micro transition-colors',
+                    ativo ? 'bg-primary/14 text-accent-text' : 'text-muted-foreground',
+                  )}
+                >
+                  <Icone className="size-7" strokeWidth={ativo ? 2.25 : 1.75} aria-hidden />
+                  {rotulo}
+                </motion.button>
+              )
+            })}
+          </div>
+          <label className="mt-3 flex flex-col gap-1.5">
+            <span className="text-label">Notas</span>
+            <textarea
+              value={textoNotas}
+              maxLength={500}
+              rows={3}
+              onChange={(e) => setNotas(e.target.value)}
+              onBlur={salvarNotas}
+              placeholder="Algo para lembrar na próxima?"
+              className="rounded-campo border border-input bg-transparent px-3 py-2.5 text-body outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+          </label>
+        </motion.section>
+
+        <Button
+          size="lg"
+          className="mt-1"
+          onClick={() => {
+            salvarNotas()
+            navigate('/', { replace: true })
+          }}
+        >
+          Pronto
+        </Button>
+      </div>
+
+      <ComemoracaoNivel
+        aberta={recemConcluida && subiu && !comemorou}
+        de={xp.antes.estagio}
+        para={xp.depois.estagio}
+        nome={nomeMascote}
+        aoFechar={() => setComemorou(true)}
+      />
+    </main>
+  )
+}

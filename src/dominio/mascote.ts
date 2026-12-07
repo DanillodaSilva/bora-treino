@@ -198,3 +198,15 @@ export function recordesDaSessao<T extends SerieBaseXp>(
 function e1rmDe(s: SerieBase): number | null {
   return e1rm(s.cargaKg, s.reps)
 }
+
+export function xpDaSessao(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>, sessaoId: string) {
+  const total = (e: Omit<EntradaMascote, 'agora' | 'treinos'>) =>
+    ganhosPorDia(e).reduce((s, g) => s + g.total, 0)
+  const depois = total(entrada)
+  const antes = total({
+    ...entrada,
+    sessoes: entrada.sessoes.filter((s) => s.id !== sessaoId),
+    series: entrada.series.filter((s) => s.sessaoId !== sessaoId),
+  })
+  return { antes: estadoDoXp(antes), depois: estadoDoXp(depois), ganho: depois - antes }
+}

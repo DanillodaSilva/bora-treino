@@ -3,7 +3,7 @@ import type { ExercicioPlano, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { db, novoId } from './banco'
 import { apagarTudo } from './backup'
 
-export type CenarioDemo = 'treino' | 'feito' | 'descanso' | 'andamento' | 'vazio'
+export type CenarioDemo = 'treino' | 'feito' | 'descanso' | 'andamento' | 'nivel' | 'vazio'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -97,7 +97,14 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       ),
     )
   }
-  if (cenario === 'andamento') {
+  if (cenario === 'nivel') {
+    blocos.unshift(
+      sessaoDemo(b, exB, '2026-11-16', '07:00', '07:50', {}),
+      sessaoDemo(c, exC, '2026-11-18', '07:00', '07:52', {}),
+      sessaoDemo(a, exA, '2026-11-20', '07:00', '07:55', REPS_A),
+    )
+  }
+  if (cenario === 'andamento' || cenario === 'nivel') {
     blocos.push(sessaoDemo(a, exA, '2026-12-07', '09:16', null, REPS_A, {}, 2))
   }
 
