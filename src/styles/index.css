@@ -2,3 +2,236 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --p-laranja-50: #fff4ed;
+  --p-laranja-100: #ffe6d5;
+  --p-laranja-300: #fdac74;
+  --p-laranja-400: #fb8a3c;
+  --p-laranja-500: #f97316;
+  --p-laranja-600: #ea580c;
+  --p-laranja-700: #c2410c;
+  --p-laranja-900: #7c2d12;
+
+  --p-zinco-0: #ffffff;
+  --p-zinco-50: #fafafa;
+  --p-zinco-100: #f4f4f5;
+  --p-zinco-200: #e4e4e7;
+  --p-zinco-400: #a1a1aa;
+  --p-zinco-450: #8a8a93;
+  --p-zinco-500: #6b6b76;
+  --p-zinco-600: #52525b;
+  --p-zinco-800: #2a2a33;
+  --p-zinco-850: #202027;
+  --p-zinco-900: #17171c;
+  --p-zinco-950: #0e0e11;
+
+  --p-verde-400: #4ade80;
+  --p-verde-700: #15803d;
+  --p-ouro-400: #facc15;
+  --p-ouro-700: #a16207;
+  --p-azul-400: #38bdf8;
+  --p-azul-700: #0369a1;
+  --p-vermelho-400: #f87171;
+  --p-vermelho-700: #b91c1c;
+
+  --background: var(--p-zinco-50);
+  --card: var(--p-zinco-0);
+  --card-2: var(--p-zinco-100);
+  --foreground: #18181b;
+  --muted-foreground: var(--p-zinco-600);
+  --border: var(--p-zinco-200);
+  --input: var(--p-zinco-450);
+  --primary: var(--p-laranja-500);
+  --primary-foreground: #1c0a00;
+  --accent-text: var(--p-laranja-700);
+  --ring: var(--p-laranja-600);
+  --sucesso: var(--p-verde-700);
+  --recorde: var(--p-ouro-700);
+  --info: var(--p-azul-700);
+  --perigo: var(--p-vermelho-700);
+  --sombra-cartao: 0 1px 3px rgb(0 0 0 / 0.06);
+  --borda-cartao: transparent;
+
+  --xp-trilho: var(--card-2);
+  --xp-barra: linear-gradient(90deg, var(--p-laranja-400), var(--p-laranja-500));
+  --dia-feito: var(--primary);
+  --dia-planejado: var(--p-zinco-450);
+  --dia-perdido: var(--p-zinco-200);
+  --dia-descanso: var(--p-zinco-400);
+
+  --capi-pelo: #a8754e;
+  --capi-pelo-escuro: #7a5236;
+  --capi-barriga: #c99a72;
+  --capi-focinho: #5e3e2a;
+  --capi-nariz: #3b2619;
+  --capi-olho: #1a1210;
+  --capi-bochecha: #f2a08b;
+  --capi-acessorio: var(--p-laranja-500);
+  --capi-ouro: var(--p-ouro-400);
+
+  --dur-rapida: 150ms;
+  --dur-base: 240ms;
+  --dur-lenta: 400ms;
+  --ease-saida: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: var(--p-zinco-950);
+  --card: var(--p-zinco-900);
+  --card-2: var(--p-zinco-850);
+  --foreground: var(--p-zinco-100);
+  --muted-foreground: var(--p-zinco-400);
+  --border: var(--p-zinco-800);
+  --input: var(--p-zinco-500);
+  --primary: var(--p-laranja-500);
+  --primary-foreground: #1c0a00;
+  --accent-text: var(--p-laranja-400);
+  --ring: var(--p-laranja-400);
+  --sucesso: var(--p-verde-400);
+  --recorde: var(--p-ouro-400);
+  --info: var(--p-azul-400);
+  --perigo: var(--p-vermelho-400);
+  --sombra-cartao: none;
+  --borda-cartao: var(--p-zinco-800);
+
+  --dia-planejado: var(--p-zinco-500);
+  --dia-perdido: var(--p-zinco-800);
+  --dia-descanso: var(--p-zinco-600);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-card-2: var(--card-2);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--card-2);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--card-2);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--card-2);
+  --color-accent-foreground: var(--foreground);
+  --color-accent-text: var(--accent-text);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--perigo);
+  --color-sucesso: var(--sucesso);
+  --color-recorde: var(--recorde);
+  --color-info: var(--info);
+  --color-perigo: var(--perigo);
+  --color-xp-trilho: var(--xp-trilho);
+  --color-dia-feito: var(--dia-feito);
+  --color-dia-planejado: var(--dia-planejado);
+  --color-dia-perdido: var(--dia-perdido);
+  --color-dia-descanso: var(--dia-descanso);
+
+  --radius-card: 20px;
+  --radius-botao: 14px;
+  --radius-campo: 12px;
+  --radius: 14px;
+
+  --ease-saida: var(--ease-saida);
+}
+
+@theme {
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--font-weight: 700;
+  --text-heading--letter-spacing: -0.01em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-body--font-weight: 400;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-label--font-weight: 600;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-micro--font-weight: 600;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  button,
+  [role='button'],
+  nav {
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility cartao {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--sombra-cartao);
+  border: 1px solid var(--borda-cartao);
+}
+
+@utility area-segura {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 150ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+  }
+}

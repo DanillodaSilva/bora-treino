@@ -1,0 +1,187 @@
+# Bora — Sistema visual
+
+Direção: **moderno, amigável e energético, sem virar desenho infantil.** Fundo neutro, cartões arredondados, números grandes e legíveis. A Capi traz a personalidade; o laranja traz a energia. Claro e escuro, seguindo o sistema por padrão.
+
+Referência de hierarquia (não de marca): interfaces premium que deixam o conteúdo falar. Uma cor de ação só, superfícies quietas, bordas finas, títulos com tracking levemente negativo, muito ar em volta dos números importantes.
+
+Fonte única da verdade: [`src/styles/index.css`](src/styles/index.css) (tokens) e [`src/app/movimento.ts`](src/app/movimento.ts) (molas). Componentes nunca usam hex direto: sempre um token.
+
+---
+
+## 1. Cores em três camadas
+
+```
+Primitiva (--p-*)  →  Semântica (--primary, --card…)  →  Componente (--xp-barra, --dia-*, --capi-*)
+```
+
+### 1.1 Primitivas
+
+| Família          | Valores                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--p-laranja-*`  | 50 `#FFF4ED` · 100 `#FFE6D5` · 300 `#FDAC74` · 400 `#FB8A3C` · 500 `#F97316` · 600 `#EA580C` · 700 `#C2410C` · 900 `#7C2D12`                                                               |
+| `--p-zinco-*`    | 0 `#FFFFFF` · 50 `#FAFAFA` · 100 `#F4F4F5` · 200 `#E4E4E7` · 400 `#A1A1AA` · 450 `#8A8A93` · 500 `#6B6B76` · 600 `#52525B` · 800 `#2A2A33` · 850 `#202027` · 900 `#17171C` · 950 `#0E0E11` |
+| `--p-verde-*`    | 400 `#4ADE80` · 700 `#15803D`                                                                                                                                                              |
+| `--p-ouro-*`     | 400 `#FACC15` · 700 `#A16207`                                                                                                                                                              |
+| `--p-azul-*`     | 400 `#38BDF8` · 700 `#0369A1`                                                                                                                                                              |
+| `--p-vermelho-*` | 400 `#F87171` · 700 `#B91C1C`                                                                                                                                                              |
+
+### 1.2 Semânticas
+
+| Token                  | Claro        | Escuro       | Uso                                      |
+| ---------------------- | ------------ | ------------ | ---------------------------------------- |
+| `--background`         | zinco-50     | zinco-950    | Fundo das telas                          |
+| `--card`               | zinco-0      | zinco-900    | Cartões                                  |
+| `--card-2`             | zinco-100    | zinco-850    | Campos, trilhos, cartão dentro de cartão |
+| `--foreground`         | `#18181B`    | zinco-100    | Texto                                    |
+| `--muted-foreground`   | zinco-600    | zinco-400    | Texto secundário                         |
+| `--border`             | zinco-200    | zinco-800    | Divisórias                               |
+| `--input`              | zinco-450    | zinco-500    | Borda de campo                           |
+| `--primary`            | laranja-500  | laranja-500  | Botão principal                          |
+| `--primary-foreground` | `#1C0A00`    | `#1C0A00`    | Texto sobre o laranja                    |
+| `--accent-text`        | laranja-700  | laranja-400  | Texto e ícone de destaque                |
+| `--ring`               | laranja-600  | laranja-400  | Foco                                     |
+| `--sucesso`            | verde-700    | verde-400    | Treino feito, série marcada              |
+| `--recorde`            | ouro-700     | ouro-400     | Recorde                                  |
+| `--info`               | azul-700     | azul-400     | 2ª série dos gráficos                    |
+| `--perigo`             | vermelho-700 | vermelho-400 | Apagar, erros                            |
+
+### 1.3 Componentes
+
+| Token                                                                                                         | Valor                                                       |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `--xp-trilho` / `--xp-barra`                                                                                  | `--card-2` / gradiente laranja-400 → laranja-500            |
+| `--dia-feito` · `--dia-planejado` · `--dia-perdido` · `--dia-descanso`                                        | laranja-500 · zinco-450/500 · zinco-200/800 · zinco-400/600 |
+| `--capi-pelo` `#A8754E` · `--capi-pelo-escuro` `#7A5236` · `--capi-barriga` `#C99A72`                         | Corpo                                                       |
+| `--capi-focinho` `#5E3E2A` · `--capi-nariz` `#3B2619` · `--capi-olho` `#1A1210` · `--capi-bochecha` `#F2A08B` | Rosto                                                       |
+| `--capi-acessorio` (laranja-500) · `--capi-ouro` (ouro-400)                                                   | Acessórios                                                  |
+
+### 1.4 Contraste
+
+Conferido por `npm run contraste` (lê o CSS; sai com código 1 se falhar). Mínimos: **4,5:1** para texto e **3:1** para bordas de campo e ícones.
+
+| Par                               | Alvo |
+| --------------------------------- | ---- |
+| texto escuro sobre laranja-500    | 6,86 |
+| escuro: muted sobre card          | 6,97 |
+| claro: laranja-700 sobre card     | 5,18 |
+| claro: sucesso sobre card         | 5,02 |
+| claro: recorde sobre card         | 4,92 |
+| claro: borda de campo sobre card  | 3,42 |
+| escuro: borda de campo sobre card | ≥ 3  |
+| escuro: laranja-400 sobre fundo   | 8,08 |
+
+---
+
+## 2. Tipografia
+
+**Plus Jakarta Sans Variable**, auto-hospedada (`@fontsource-variable`), importada uma vez no `main.tsx`. Números sempre com `tabular-nums` (classe `tabular`).
+
+| Classe         | Tamanho / altura     | Peso | Tracking | Uso                         |
+| -------------- | -------------------- | ---- | -------- | --------------------------- |
+| `text-display` | 2.5rem / 2.75rem     | 800  | −0,02em  | XP ganho, números do resumo |
+| `text-title`   | 1.5rem / 2rem        | 700  | −0,015em | Título das telas            |
+| `text-heading` | 1.0625rem / 1.5rem   | 700  | −0,01em  | Título de cartão            |
+| `text-body`    | 0.9375rem / 1.375rem | 400  | 0        | Corpo                       |
+| `text-label`   | 0.8125rem / 1.125rem | 600  | 0        | Rótulos                     |
+| `text-micro`   | 0.6875rem / 1rem     | 600  | 0        | Navegação e chips           |
+
+Campos de texto usam 1rem para o WebView não dar zoom ao focar.
+
+## 3. Espaço e forma
+
+- Base de **4 px**. Margem lateral **16 px**, **12 px** entre cartões, **16 px** de respiro dentro do cartão.
+- Raios: cartão `rounded-card` 20 px · botão `rounded-botao` 14 px · campo `rounded-campo` 12 px · chip e pílula `rounded-full`.
+- Toque: área mínima de **48 px**. Steppers com botões de 48 × 48.
+- Elevação: claro `0 1px 3px rgb(0 0 0 / 0.06)`; escuro sem sombra, com borda de 1 px (`cartao`).
+- Barra de status do Android acompanha `--background`.
+- Telas usam `100dvh` e respeitam a área segura (`area-segura`).
+
+### Estados de componente
+
+| Propriedade      | Padrão                                   | Pressionado         | Foco               | Desabilitado  |
+| ---------------- | ---------------------------------------- | ------------------- | ------------------ | ------------- |
+| Botão principal  | `bg-primary` + `text-primary-foreground` | `scale 0.97` (mola) | anel `--ring` 2 px | opacidade 50% |
+| Botão secundário | `bg-card-2` + `text-foreground`          | `scale 0.97`        | anel `--ring`      | opacidade 50% |
+| Cartão tocável   | `cartao`                                 | `scale 0.98`        | anel `--ring`      | —             |
+| Série marcada    | linha com tinta `--sucesso` 10%          | —                   | —                  | —             |
+| Chip de dia      | contorno `--dia-*`                       | `scale 0.97`        | anel               | —             |
+
+---
+
+## 4. Movimento
+
+| Token          | Valor                                             | Uso                    |
+| -------------- | ------------------------------------------------- | ---------------------- |
+| `mola`         | `{ type: 'spring', stiffness: 420, damping: 32 }` | Toques, chips, check   |
+| `molaSuave`    | `{ type: 'spring', stiffness: 260, damping: 26 }` | Folhas, cartões, Capi  |
+| `--dur-rapida` | 150 ms                                            | Hover e press          |
+| `--dur-base`   | 240 ms                                            | Telas e diálogos       |
+| `--dur-lenta`  | 400 ms                                            | Gráficos e barra de XP |
+| `--ease-saida` | `cubic-bezier(0.22, 1, 0.36, 1)`                  | Entradas               |
+
+Regras: só `transform` e `opacity` (exceções: `stroke-dashoffset` do anel e do check, `pathLength` do Motion); tudo interrompível; com `useReducedMotion()` deslocamentos e escalas viram fade de 150 ms, sem partículas, Capi parada piscando; nada pisca mais de 3 vezes por segundo.
+
+| #   | Animação         | Como                                                                         |
+| --- | ---------------- | ---------------------------------------------------------------------------- |
+| 1   | Troca de aba     | Fade + 8 px; pílula ativa desliza com `layoutId` (`mola`)                    |
+| 2   | Telas empilhadas | Entram da direita (`x: 24 → 0` + fade, 240 ms)                               |
+| 3   | Listas           | Cascata de 40 ms nos 8 primeiros itens, só na primeira montagem              |
+| 4   | Toque            | Botões `scale 0.97`; cartões `scale 0.98`                                    |
+| 5   | Check da série   | Círculo enche, check desenha (`pathLength`, 200 ms), linha ganha tinta verde |
+| 6   | Steppers         | Número desliza `y: ±8` com `AnimatePresence`                                 |
+| 7   | Descanso         | Pílula sobe (`molaSuave`), anel por `stroke-dashoffset`, pulso 1 → 1,06 → 1  |
+| 8   | Recorde          | Selo `scale 0.6 → 1` + 12 partículas douradas (600 ms)                       |
+| 9   | Resumo           | Números contam (500 ms), "+XP" sobe 12 px, barra enche por `scaleX`          |
+| 10  | Subida de nível  | Fundo escurece, raios giram (8 s), Capi antiga encolhe e a nova cresce       |
+| 11  | Folhas           | Sobem com `molaSuave`; fecham passando de 30% ou > 500 px/s; 1:1 com o dedo  |
+| 12  | Calendário       | Arrastar com encaixe; mês novo entra do lado certo                           |
+| 13  | Deslizar série   | Segue o dedo; passou de 40% revela "Apagar"; antes disso volta com mola      |
+| 14  | Gráficos         | Linha desenha na primeira exibição (600 ms)                                  |
+| 15  | Abertura         | Passos deslizam conforme a direção; barra enche com mola                     |
+| 16  | Reordenar        | `Reorder` com item levantado (sombra + `scale 1.02`)                         |
+
+---
+
+## 5. A Capi
+
+Personagem original em SVG (`viewBox 0 0 200 200`): capivara de corpo em barril, focinho largo e quadrado, orelhinhas redondas, olhos pequenos e brilhantes com reflexo, bochechas rosadas, patinhas curtas. Partes em `<g>` separados: corpo, cabeça, orelhas, olhos, pálpebras, focinho, boca, braço esquerdo, braço direito, pernas, acessórios.
+
+| #   | Estágio   | XP   | Visual somado                          |
+| --- | --------- | ---- | -------------------------------------- |
+| 0   | Filhote   | 0    | Pequena e redondinha, sem acessórios   |
+| 1   | Iniciante | 30   | Halterzinho                            |
+| 2   | Animada   | 80   | Faixa laranja na testa                 |
+| 3   | Em forma  | 160  | Braços maiores, postura mais reta      |
+| 4   | Definida  | 280  | Munhequeiras e linhas nos braços       |
+| 5   | Forte     | 450  | Regata laranja e gomos na barriga      |
+| 6   | Atleta    | 700  | Cinto com fivela dourada               |
+| 7   | Fera      | 1000 | Ombros largos e tênis                  |
+| 8   | Lenda     | 1400 | Medalha de ouro                        |
+| 9   | Titã      | 2000 | Aura dourada suave e detalhes dourados |
+
+Braços escalam de 1,0 (estágio 0) a 1,6 (estágio 9); ombros alargam a partir do 3; gomos a partir do 5.
+
+| Humor         | Visual                                         |
+| ------------- | ---------------------------------------------- |
+| `feliz`       | Sorriso, respira                               |
+| `orgulhosa`   | Pose de flexão com brilhinho                   |
+| `descanso`    | Olhos semicerrados, garrafinha de água         |
+| `saudade`     | Orelhas caídas, gota de suor, olhar para baixo |
+| `dormindo`    | Olhos fechados e "z" flutuando                 |
+| `comemorando` | Pulinho, braços para cima                      |
+
+Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a cada 3–6 s, toque = flexão de 400 ms + fala nova, segurar 600 ms = corações e "Valeu! 💪". Tamanhos: 160 (Hoje), 96 (cartões e galeria), 240 (subida de nível), 120 (abertura); legível a 48 px.
+
+---
+
+## 6. Padrões das telas
+
+- **Navegação inferior** com 4 abas (Hoje, Calendário, Progresso, Perfil), fundo `--card` translúcido com desfoque, pílula ativa em `--primary` 12%, ícones do `lucide-react`. Some com o teclado aberto.
+- **Telas empilhadas** sem navegação inferior: barra superior com "voltar" (48 px) e título `text-title`.
+- **Cabeçalho de tela**: saudação em `text-title`, data em `text-label` `--muted-foreground`.
+- **Cartão de destaque** (Capi, treino de hoje): `cartao`, 16 px de respiro, título `text-heading`, ação principal em botão cheio de 52 px de altura.
+- **Estado de sucesso**: cartão com tinta `--sucesso` 10% e ícone de check em `--sucesso`.
+- **Números**: sempre `tabular`; o número grande em `text-display` ou `text-title`, a unidade em `text-label` `--muted-foreground`.
+- **Listas**: linhas de 56 px, divisórias `--border` de 1 px, cascata só na primeira montagem.
+- **Folhas (bottom sheets)**: raio de 20 px no topo, alça de 36 × 4 px, fundo escurecido a 40%.
+- **Textos**: curtos, diretos, amigáveis, em segunda pessoa, em pt-BR.
