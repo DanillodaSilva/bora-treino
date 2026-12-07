@@ -42,6 +42,8 @@ export interface CapiProps {
   silhueta?: boolean
   onToque?: () => void
   onSegurar?: () => void
+  acenando?: boolean
+  atencao?: number
   className?: string
 }
 
@@ -94,6 +96,8 @@ export function Capi({
   silhueta = false,
   onToque,
   onSegurar,
+  acenando = false,
+  atencao = 0,
   className,
 }: CapiProps) {
   const cfg = configDoEstagio(estagio)
@@ -102,6 +106,7 @@ export function Capi({
   const piscando = usePiscar(visivel && humor !== 'dormindo' && !silhueta)
   const [flexionando, setFlexionando] = useState(false)
   const [coracoes, setCoracoes] = useState(0)
+  const [piscadaExtra, setPiscadaExtra] = useState(false)
   const segurar = useRef<{ timer: ReturnType<typeof setTimeout> | null; disparou: boolean }>({
     timer: null,
     disparou: false,
@@ -112,6 +117,16 @@ export function Capi({
     const t = setTimeout(() => setFlexionando(false), 400)
     return () => clearTimeout(t)
   }, [flexionando])
+
+  useEffect(() => {
+    if (!atencao) return
+    const t1 = setTimeout(() => setPiscadaExtra(true), 0)
+    const t2 = setTimeout(() => setPiscadaExtra(false), 160)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [atencao])
 
   useEffect(() => {
     if (!coracoes) return
@@ -125,7 +140,7 @@ export function Capi({
   const flexionado = pose === 'flexao'
   const itemDir = humor === 'descanso' ? 'garrafa' : cfg.halter ? 'halter' : null
   const anguloDir = humor === 'descanso' && pose === 'repouso' ? 6 : angulo
-  const olhar = humor === 'saudade' ? 2.5 : 0
+  const olhar = humor === 'saudade' || atencao > 0 ? 2.5 : 0
   const animado = visivel && !reduzido && !silhueta
   const transicao = reduzido ? { duration: 0 } : mola
 
@@ -213,13 +228,21 @@ export function Capi({
               {(['esq', 'dir'] as const).map((lado) => {
                 const x = lado === 'esq' ? 60 - cfg.ombro : 140 + cfg.ombro
                 const graus = lado === 'esq' ? angulo : -anguloDir
+                const acena = lado === 'esq' && acenando && animado
                 return (
                   <g key={lado} transform={`translate(${x} ${124 - cfg.postura * 0.4})`}>
                     <motion.g
                       style={{ originX: 0.5, originY: 0.5 }}
                       initial={false}
-                      animate={{ rotate: graus, scale: cfg.escalaBraco }}
-                      transition={transicao}
+                      animate={{
+                        rotate: acena ? [150, 125, 150, 125, 150, 150] : graus,
+                        scale: cfg.escalaBraco,
+                      }}
+                      transition={
+                        acena
+                          ? { duration: 1.6, times: [0, 0.15, 0.3, 0.45, 0.6, 1], repeat: Infinity }
+                          : transicao
+                      }
                     >
                       <Braco
                         cfg={cfg}
@@ -248,7 +271,9 @@ export function Capi({
                       fill="var(--capi-pelo)"
                       style={{ originY: 0 }}
                       initial={false}
-                      animate={{ scaleY: piscando ? 1 : humor === 'descanso' ? 0.55 : 0 }}
+                      animate={{
+                        scaleY: piscando || piscadaExtra ? 1 : humor === 'descanso' ? 0.55 : 0,
+                      }}
                       transition={{ duration: 0.07 }}
                     />
                   ))}

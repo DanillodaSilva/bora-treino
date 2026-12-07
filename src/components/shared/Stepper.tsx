@@ -12,6 +12,7 @@ interface Props {
   min: number
   max: number
   decimal?: boolean
+  inicial?: number
   className?: string
 }
 
@@ -32,6 +33,7 @@ export function Stepper({
   min,
   max,
   decimal = false,
+  inicial,
   className,
 }: Props) {
   const id = useId()
@@ -42,7 +44,8 @@ export function Stepper({
   function mudar(delta: number) {
     setDirecao(delta > 0 ? 1 : -1)
     setRascunho(null)
-    aoMudar(limitar((valor ?? 0) + delta, min, max))
+    if (valor === null) return aoMudar(limitar(inicial ?? min, min, max))
+    aoMudar(limitar(valor + delta, min, max))
   }
 
   function confirmar(bruto: string) {
