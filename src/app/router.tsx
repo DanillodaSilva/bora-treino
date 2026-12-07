@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { usePerfil } from '@/db/consultas'
+import { useVoltarAndroid } from '@/nativo/voltar'
 import Abertura from '@/pages/Abertura'
 import Calendario from '@/pages/Calendario'
 import Corpo from '@/pages/Corpo'
@@ -16,6 +17,7 @@ import Sessao from '@/pages/Sessao'
 import { Layout, Pilha } from './Layout'
 
 function ExigePerfil() {
+  useVoltarAndroid()
   const perfil = usePerfil()
   const { pathname } = useLocation()
   if (perfil === undefined) return <main className="min-h-dvh bg-background" aria-busy="true" />

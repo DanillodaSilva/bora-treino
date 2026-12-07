@@ -2,6 +2,7 @@ import { CalendarDays, ChartLine, House, UserRound, type LucideIcon } from 'luci
 import { motion, useReducedMotion } from 'motion/react'
 import { NavLink, useLocation, useNavigationType, useOutlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
+import { useUi } from '@/store/ui'
 import { DUR_BASE, EASE_SAIDA, mola } from './movimento'
 
 const ABAS: { rota: string; rotulo: string; Icone: LucideIcon }[] = [
@@ -15,6 +16,7 @@ export function Layout() {
   const outlet = useOutlet()
   const { pathname } = useLocation()
   const reduzido = useReducedMotion()
+  const tecladoAberto = useUi((s) => s.tecladoAberto)
   return (
     <>
       <motion.div
@@ -27,6 +29,7 @@ export function Layout() {
       </motion.div>
       <nav
         aria-label="Navegação principal"
+        hidden={tecladoAberto}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
       >
         <ul className="mx-auto grid h-16 max-w-lg grid-cols-4">

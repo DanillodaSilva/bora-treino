@@ -2,6 +2,8 @@ import { MotionConfig } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import { pedirPersistencia } from '@/db/banco'
+import { aplicarBarraStatus } from '@/nativo/barraStatus'
+import { useTecladoNativo } from '@/nativo/teclado'
 import { useUi } from '@/store/ui'
 
 function useTemaAplicado() {
@@ -11,6 +13,7 @@ function useTemaAplicado() {
     const aplicar = () => {
       const escuro = tema === 'escuro' || (tema === 'sistema' && midia.matches)
       document.documentElement.classList.toggle('dark', escuro)
+      aplicarBarraStatus(escuro)
     }
     aplicar()
     midia.addEventListener('change', aplicar)
@@ -20,6 +23,7 @@ function useTemaAplicado() {
 
 export function Providers({ children }: { children: ReactNode }) {
   useTemaAplicado()
+  useTecladoNativo()
   useEffect(() => {
     void pedirPersistencia()
   }, [])

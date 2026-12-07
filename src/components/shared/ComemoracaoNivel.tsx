@@ -1,9 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
+import { useEffect } from 'react'
 import { DUR_BASE, molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
 import { Button } from '@/components/ui/button'
 import { NOMES_ESTAGIO } from '@/dominio/mascote'
+import { vibrar } from '@/nativo/vibrar'
 
 interface Props {
   aberta: boolean
@@ -17,6 +19,9 @@ const RAIOS = Array.from({ length: 12 }, (_, i) => i * 30)
 
 export function ComemoracaoNivel({ aberta, de, para, nome, aoFechar }: Props) {
   const reduzido = useReducedMotion()
+  useEffect(() => {
+    if (aberta) vibrar.sucesso()
+  }, [aberta])
   return (
     <DialogPrimitive.Root open={aberta} onOpenChange={(v) => !v && aoFechar()}>
       <AnimatePresence>

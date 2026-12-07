@@ -38,6 +38,7 @@ import { agora } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import { cn } from '@/lib/utils'
+import { useInterceptarVoltar } from '@/nativo/voltar'
 import { vibrar } from '@/nativo/vibrar'
 import { useDescanso } from '@/store/descanso'
 import type { ExercicioPlano, Serie } from '@/tipos'
@@ -126,6 +127,10 @@ export default function Sessao() {
   const [adicionando, setAdicionando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [saindo, setSaindo] = useState(false)
+  useInterceptarVoltar(() => {
+    setSaindo(true)
+    return true
+  })
 
   const blocos = useMemo<Bloco[]>(() => {
     const porOrdem = new Map<number, Serie[]>()
