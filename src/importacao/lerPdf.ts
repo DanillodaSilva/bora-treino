@@ -12,6 +12,7 @@ import {
   lerModeloAchatado,
   temCampoDoModelo,
 } from './lerFormulario'
+import { lerLivre } from './parserLivre'
 import { ehSintaxe, lerSintaxe } from './parserSintaxe'
 import type { Leitura } from './tipos'
 
@@ -30,10 +31,5 @@ export async function lerPdf(bytes: Uint8Array, pdfjs: Pdfjs): Promise<Leitura> 
   if (ehModeloAchatado(paginas)) return lerModeloAchatado(paginas)
   const linhas = linhasDoDocumento(paginas, 2)
   if (ehSintaxe(linhas)) return lerSintaxe(linhas)
-  return {
-    origem: 'livre',
-    fonte: { nome: 'Ficha importada', treinos: [] },
-    naoReconhecidas: linhas,
-    avisos: [],
-  }
+  return lerLivre(paginas)
 }

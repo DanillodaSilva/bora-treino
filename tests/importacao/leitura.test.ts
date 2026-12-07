@@ -135,3 +135,59 @@ describe('erros', () => {
     expect((erro as ErroImportacao).message).toContain('imagem')
   })
 })
+
+const TEXTO_LIVRE = [
+  'TREINO A - PEITO E TRÍCEPS',
+  'Supino reto 4x10',
+  'Supino inclinado halteres 3 x 12 - 20kg',
+  'Crucifixo máquina 3x12-15',
+  'Tríceps corda 4x12 descanso 60s',
+  'Segunda e Quinta',
+  'TREINO B – COSTAS',
+  'Puxada frente 4x10',
+  'Remada baixa 4 x 8 a 10',
+  'Observação: beber água',
+]
+
+describe('caminho D: PDF livre', () => {
+  it('lê o texto da 6.7 como esperado', async () => {
+    const l = await lerPdf(await pdfDeTexto(TEXTO_LIVRE), pdfjsNode)
+    expect(l.origem).toBe('livre')
+    const [a, b] = l.fonte.treinos
+    expect(l.fonte.treinos).toHaveLength(2)
+    expect(a).toMatchObject({ nome: 'Peito e tríceps', dias: [1, 4] })
+    expect(
+      a.exercicios.map((e) => [e.nome, e.series, e.repsMin, e.repsMax, e.cargaKg, e.descansoSeg]),
+    ).toEqual([
+      ['Supino reto', 4, 10, 10, null, null],
+      ['Supino inclinado halteres', 3, 12, 12, 20, null],
+      ['Crucifixo máquina', 3, 12, 15, null, null],
+      ['Tríceps corda', 4, 12, 12, null, 60],
+    ])
+    expect(a.exercicios.every((e) => e.confianca === 'alta')).toBe(true)
+    expect(b).toMatchObject({ nome: 'Costas', dias: [] })
+    expect(b.exercicios.map((e) => [e.nome, e.series, e.repsMin, e.repsMax])).toEqual([
+      ['Puxada frente', 4, 10, 10],
+      ['Remada baixa', 4, 8, 10],
+    ])
+    expect(l.naoReconhecidas).toEqual(['Observação: beber água'])
+  })
+
+  it('junta nome e linha de números com confiança média', async () => {
+    const l = await lerPdf(await pdfDeTexto(['Leg press', '4 10 60', 'Abdominal 3 20']), pdfjsNode)
+    const [t] = l.fonte.treinos
+    expect(t.nome).toBe('Treino A')
+    expect(t.exercicios).toMatchObject([
+      { nome: 'Leg press', series: 4, repsMax: 10, descansoSeg: 60, confianca: 'media' },
+      { nome: 'Abdominal', series: 3, repsMax: 20, confianca: 'media' },
+    ])
+  })
+
+  it('dia da semana sozinho vira cabeçalho com aquele dia', async () => {
+    const l = await lerPdf(
+      await pdfDeTexto(['Segunda', 'Supino 4x10', 'Quarta-feira', 'Agachamento 4x8']),
+      pdfjsNode,
+    )
+    expect(l.fonte.treinos.map((t) => t.dias)).toEqual([[1], [3]])
+  })
+})
