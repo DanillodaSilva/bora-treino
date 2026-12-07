@@ -30,3 +30,6 @@ shots/
 .playwright-cli/
 apk/
 RELATORIO.md
+
+# Ferramentas locais
+.claude/
