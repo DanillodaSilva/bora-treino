@@ -42,8 +42,8 @@ const esquema = z.object({
     ),
   alturaCm: z
     .number({ error: 'Informe sua altura' })
-    .min(100, 'Entre 100 e 250 cm')
-    .max(250, 'Entre 100 e 250 cm'),
+    .min(120, 'Entre 120 e 230 cm')
+    .max(230, 'Entre 120 e 230 cm'),
   pesoKg: z
     .number({ error: 'Informe seu peso' })
     .min(30, 'Entre 30 e 300 kg')
@@ -267,8 +267,8 @@ export default function Abertura() {
                         valor={field.value ?? null}
                         aoMudar={(v) => field.onChange(v ?? undefined)}
                         passo={1}
-                        min={100}
-                        max={250}
+                        min={120}
+                        max={230}
                       />
                     </Campo>
                   )}
