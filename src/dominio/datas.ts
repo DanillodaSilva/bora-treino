@@ -1,0 +1,60 @@
+import { addDays, differenceInCalendarDays, format, getISODay, parse, startOfWeek } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import type { DataISO, DiaSemana } from '@/tipos'
+
+const FORMATO = 'yyyy-MM-dd'
+
+export function paraISO(data: Date): DataISO {
+  return format(data, FORMATO)
+}
+
+export function deISO(data: DataISO): Date {
+  return parse(data, FORMATO, new Date(2000, 0, 1))
+}
+
+function comoData(data: Date | DataISO): Date {
+  return typeof data === 'string' ? deISO(data) : data
+}
+
+export function hojeISO(agora: Date = new Date()): DataISO {
+  return paraISO(agora)
+}
+
+export function diaSemana(data: Date | DataISO): DiaSemana {
+  return getISODay(comoData(data)) as DiaSemana
+}
+
+export function inicioSemana(data: Date | DataISO): DataISO {
+  return paraISO(startOfWeek(comoData(data), { weekStartsOn: 1 }))
+}
+
+export function somarDias(data: DataISO, dias: number): DataISO {
+  return paraISO(addDays(deISO(data), dias))
+}
+
+export function diferencaDias(a: DataISO, b: DataISO): number {
+  return differenceInCalendarDays(deISO(a), deISO(b))
+}
+
+export function diasDaSemana(inicio: DataISO): DataISO[] {
+  return Array.from({ length: 7 }, (_, i) => somarDias(inicio, i))
+}
+
+export function dataPorExtenso(data: Date | DataISO): string {
+  const texto = format(comoData(data), "EEEE, d 'de' MMMM", { locale: ptBR })
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+export function dataCurta(data: Date | DataISO): string {
+  return format(comoData(data), 'dd/MM', { locale: ptBR })
+}
+
+export const NOMES_DIAS: Record<DiaSemana, { curto: string; longo: string }> = {
+  1: { curto: 'Seg', longo: 'Segunda' },
+  2: { curto: 'Ter', longo: 'Terça' },
+  3: { curto: 'Qua', longo: 'Quarta' },
+  4: { curto: 'Qui', longo: 'Quinta' },
+  5: { curto: 'Sex', longo: 'Sexta' },
+  6: { curto: 'Sáb', longo: 'Sábado' },
+  7: { curto: 'Dom', longo: 'Domingo' },
+}
