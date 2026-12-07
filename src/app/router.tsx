@@ -8,6 +8,7 @@ import Hoje from '@/pages/Hoje'
 import Importar from '@/pages/Importar'
 import Perfil from '@/pages/Perfil'
 import Progresso from '@/pages/Progresso'
+import RevisaoImportacao from '@/pages/RevisaoImportacao'
 import ResumoSessao from '@/pages/ResumoSessao'
 import Sessao from '@/pages/Sessao'
 import { Layout, Pilha } from './Layout'
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
           { path: '/ficha', element: <Ficha /> },
           { path: '/ficha/editar', element: <FichaEditar /> },
           { path: '/importar', element: <Importar /> },
+          { path: '/importar/revisao', element: <RevisaoImportacao /> },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
