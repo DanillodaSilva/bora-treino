@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { db } from './banco'
-import { fichaAtiva } from './repositorios'
+import { fichaAtiva, seriesAnterioresDaChave, ultimasSeriesDaChave } from './repositorios'
 
 export function usePerfil(): Perfil | null | undefined {
   return useLiveQuery(async () => (await db.perfil.get('perfil')) ?? null, [])
@@ -61,4 +61,27 @@ export function useSessao(id: string | undefined) {
 
 export function useUltimaPesagem(): Pesagem | null | undefined {
   return useLiveQuery(async () => (await db.pesagens.orderBy('data').last()) ?? null, [])
+}
+
+export interface HistoricoChave {
+  ultima: Serie[]
+  anteriores: Serie[]
+}
+
+export function useHistoricoChaves(
+  sessaoId: string | undefined,
+  chaves: string[],
+): Record<string, HistoricoChave> | undefined {
+  const lista = [...new Set(chaves)].sort().join('|')
+  return useLiveQuery(async () => {
+    if (!sessaoId) return {}
+    const resultado: Record<string, HistoricoChave> = {}
+    for (const chave of lista ? lista.split('|') : []) {
+      resultado[chave] = {
+        ultima: await ultimasSeriesDaChave(chave, sessaoId),
+        anteriores: await seriesAnterioresDaChave(chave, sessaoId),
+      }
+    }
+    return resultado
+  }, [sessaoId, lista])
 }

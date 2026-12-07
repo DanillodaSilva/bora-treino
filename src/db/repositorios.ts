@@ -293,3 +293,46 @@ export async function salvarPesagem(p: Pesagem): Promise<Pesagem> {
 export async function apagarPesagem(id: Id): Promise<void> {
   await db.pesagens.delete(id)
 }
+
+export async function atualizarSessao(id: Id, parcial: Partial<Omit<Sessao, 'id'>>): Promise<void> {
+  await db.sessoes.update(id, parcial)
+}
+
+export async function pularExercicio(sessaoId: Id, ordemExercicio: number): Promise<Serie[]> {
+  return db.transaction('rw', db.series, async () => {
+    const pendentes = (await db.series.where('sessaoId').equals(sessaoId).toArray()).filter(
+      (s) => s.ordemExercicio === ordemExercicio && !s.feita,
+    )
+    await db.series.bulkDelete(pendentes.map((s) => s.id))
+    return pendentes
+  })
+}
+
+export async function restaurarSeries(series: Serie[]): Promise<void> {
+  await db.series.bulkPut(series)
+}
+
+export async function trocarExercicioNaSessao(
+  sessaoId: Id,
+  ordemExercicio: number,
+  nome: string,
+): Promise<void> {
+  const chave = normalizarNome(nome)
+  const grupo = grupoAutomatico(nome)
+  const ultimas = await ultimasSeriesDaChave(chave, sessaoId)
+  await db.transaction('rw', db.series, async () => {
+    const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
+      .filter((s) => s.ordemExercicio === ordemExercicio)
+      .sort((a, b) => a.ordem - b.ordem)
+    for (const [i, s] of doExercicio.entries()) {
+      const anterior = ultimas[i] ?? ultimas[ultimas.length - 1]
+      await db.series.update(s.id, {
+        nomeExercicio: nome.trim(),
+        chave,
+        grupo,
+        exercicioId: null,
+        ...(s.feita ? {} : { cargaKg: anterior?.cargaKg ?? null, reps: anterior?.reps ?? s.reps }),
+      })
+    }
+  })
+}
