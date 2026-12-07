@@ -1,0 +1,295 @@
+import { db, novoId } from '@/db/banco'
+import { ordemSessao } from '@/dominio/mascote'
+import { hojeISO } from '@/dominio/datas'
+import { normalizarNome } from '@/dominio/formatos'
+import { grupoAutomatico } from '@/dominio/grupos'
+import { preencher } from '@/dominio/progressao'
+import type {
+  DataISO,
+  ExercicioPlano,
+  Ficha,
+  Id,
+  Perfil,
+  Pesagem,
+  Serie,
+  Sessao,
+  Treino,
+} from '@/tipos'
+
+export async function obterPerfil(): Promise<Perfil | undefined> {
+  return db.perfil.get('perfil')
+}
+
+export async function salvarPerfil(p: Perfil): Promise<void> {
+  await db.perfil.put(p)
+}
+
+export async function fichaAtiva(): Promise<Ficha | undefined> {
+  const fichas = await db.fichas.toArray()
+  return fichas.find((f) => f.ativa)
+}
+
+export async function treinosDaFicha(fichaId: Id): Promise<Treino[]> {
+  const lista = await db.treinos.where('fichaId').equals(fichaId).toArray()
+  return lista.sort((a, b) => a.ordem - b.ordem)
+}
+
+export async function exerciciosDoTreino(treinoId: Id): Promise<ExercicioPlano[]> {
+  const lista = await db.exercicios.where('treinoId').equals(treinoId).toArray()
+  return lista.sort((a, b) => a.ordem - b.ordem)
+}
+
+async function desativarOutras(exceto: Id): Promise<void> {
+  const fichas = await db.fichas.toArray()
+  for (const f of fichas) {
+    if (f.ativa && f.id !== exceto) await db.fichas.update(f.id, { ativa: false })
+  }
+}
+
+export async function salvarFichaCompleta(
+  ficha: Ficha,
+  treinos: Treino[],
+  exercicios: ExercicioPlano[],
+): Promise<void> {
+  await db.transaction('rw', db.fichas, db.treinos, db.exercicios, async () => {
+    if (ficha.ativa) await desativarOutras(ficha.id)
+    const antigos = await db.treinos.where('fichaId').equals(ficha.id).primaryKeys()
+    if (antigos.length) await db.exercicios.where('treinoId').anyOf(antigos).delete()
+    await db.treinos.where('fichaId').equals(ficha.id).delete()
+    await db.fichas.put(ficha)
+    await db.treinos.bulkPut(treinos)
+    await db.exercicios.bulkPut(exercicios)
+  })
+}
+
+export async function ativarFicha(id: Id): Promise<void> {
+  await db.transaction('rw', db.fichas, async () => {
+    await desativarOutras(id)
+    await db.fichas.update(id, { ativa: true })
+  })
+}
+
+export async function apagarFicha(id: Id): Promise<void> {
+  await db.transaction('rw', db.fichas, db.treinos, db.exercicios, async () => {
+    const treinos = await db.treinos.where('fichaId').equals(id).primaryKeys()
+    if (treinos.length) await db.exercicios.where('treinoId').anyOf(treinos).delete()
+    await db.treinos.where('fichaId').equals(id).delete()
+    await db.fichas.delete(id)
+  })
+}
+
+export async function sessaoEmAndamento(): Promise<Sessao | undefined> {
+  return db.sessoes.where('status').equals('em_andamento').first()
+}
+
+async function seriesFeitasPorChave(chave: string, excluirSessaoId?: Id) {
+  const todas = await db.series.where('chave').equals(chave).toArray()
+  const feitas = todas.filter((s) => s.feita && s.sessaoId !== excluirSessaoId)
+  const ids = [...new Set(feitas.map((s) => s.sessaoId))]
+  const sessoes = (await db.sessoes.bulkGet(ids)).filter(
+    (s): s is Sessao => !!s && s.status === 'concluida',
+  )
+  return { feitas, sessoes }
+}
+
+export async function ultimasSeriesDaChave(chave: string, antesDeSessaoId?: Id): Promise<Serie[]> {
+  const { feitas, sessoes } = await seriesFeitasPorChave(chave, antesDeSessaoId)
+  let candidatas = sessoes
+  if (antesDeSessaoId) {
+    const ref = await db.sessoes.get(antesDeSessaoId)
+    if (ref) candidatas = sessoes.filter((s) => ordemSessao(s, ref) < 0)
+  }
+  if (!candidatas.length) return []
+  const ultima = [...candidatas].sort(ordemSessao)[candidatas.length - 1]
+  return feitas.filter((s) => s.sessaoId === ultima.id).sort((a, b) => a.ordem - b.ordem)
+}
+
+export async function seriesAnterioresDaChave(chave: string, sessaoId: Id): Promise<Serie[]> {
+  const ref = await db.sessoes.get(sessaoId)
+  const { feitas, sessoes } = await seriesFeitasPorChave(chave, sessaoId)
+  const anteriores = ref ? sessoes.filter((s) => ordemSessao(s, ref) < 0) : sessoes
+  const ordem = new Map([...anteriores].sort(ordemSessao).map((s, i) => [s.id, i] as const))
+  return feitas
+    .filter((s) => ordem.has(s.sessaoId))
+    .sort((a, b) => ordem.get(a.sessaoId)! - ordem.get(b.sessaoId)! || a.ordem - b.ordem)
+}
+
+export async function iniciarSessao(
+  treino: Treino,
+  exercicios: ExercicioPlano[],
+  data: DataISO = hojeISO(),
+): Promise<Sessao> {
+  const ultimas = new Map<string, Serie[]>()
+  for (const ex of exercicios) ultimas.set(ex.id, await ultimasSeriesDaChave(ex.chave))
+  return db.transaction('rw', db.sessoes, db.series, async () => {
+    if (await sessaoEmAndamento()) throw new Error('Já existe um treino em andamento.')
+    const sessao: Sessao = {
+      id: novoId(),
+      data,
+      treinoId: treino.id,
+      nomeTreino: treino.nome,
+      tipo: 'completa',
+      status: 'em_andamento',
+      inicio: new Date().toISOString(),
+      fim: null,
+      sensacao: null,
+      notas: null,
+    }
+    const linhas: Serie[] = []
+    const ordenados = [...exercicios].sort((a, b) => a.ordem - b.ordem)
+    ordenados.forEach((ex, idx) => {
+      const base = preencher(ex, ultimas.get(ex.id) ?? [])
+      base.forEach((b, i) => {
+        linhas.push({
+          id: novoId(),
+          sessaoId: sessao.id,
+          exercicioId: ex.id,
+          nomeExercicio: ex.nome,
+          chave: ex.chave,
+          grupo: ex.grupo,
+          ordemExercicio: idx,
+          ordem: i,
+          cargaKg: b.cargaKg,
+          reps: b.reps,
+          feita: false,
+          feitaEm: null,
+        })
+      })
+    })
+    await db.sessoes.add(sessao)
+    await db.series.bulkAdd(linhas)
+    return sessao
+  })
+}
+
+export async function registrarCheckin(data: DataISO, treino: Treino | null): Promise<Sessao> {
+  const agora = new Date().toISOString()
+  const sessao: Sessao = {
+    id: novoId(),
+    data,
+    treinoId: treino?.id ?? null,
+    nomeTreino: treino?.nome ?? 'Treino livre',
+    tipo: 'checkin',
+    status: 'concluida',
+    inicio: agora,
+    fim: agora,
+    sensacao: null,
+    notas: null,
+  }
+  await db.sessoes.add(sessao)
+  return sessao
+}
+
+export async function concluirSessao(id: Id): Promise<void> {
+  await db.transaction('rw', db.sessoes, db.series, async () => {
+    const feitas = await db.series
+      .where('sessaoId')
+      .equals(id)
+      .filter((s) => s.feita)
+      .count()
+    await db.sessoes.update(id, {
+      fim: new Date().toISOString(),
+      status: 'concluida',
+      ...(feitas === 0 ? { tipo: 'checkin' as const } : {}),
+    })
+  })
+}
+
+export async function desfazerSessao(id: Id): Promise<void> {
+  await db.transaction('rw', db.sessoes, db.series, async () => {
+    await db.series.where('sessaoId').equals(id).delete()
+    await db.sessoes.delete(id)
+  })
+}
+
+export async function atualizarSerie(id: Id, parcial: Partial<Omit<Serie, 'id'>>): Promise<void> {
+  await db.series.update(id, parcial)
+}
+
+export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
+  await db.series.update(id, { feita, feitaEm: feita ? new Date().toISOString() : null })
+}
+
+export async function adicionarSerie(sessaoId: Id, base: Serie): Promise<Serie> {
+  return db.transaction('rw', db.series, async () => {
+    const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
+      .filter((s) => s.ordemExercicio === base.ordemExercicio && s.chave === base.chave)
+      .sort((a, b) => a.ordem - b.ordem)
+    const ultima = doExercicio[doExercicio.length - 1] ?? base
+    const nova: Serie = {
+      ...base,
+      id: novoId(),
+      sessaoId,
+      ordem: ultima.ordem + 1,
+      cargaKg: ultima.cargaKg,
+      reps: ultima.reps,
+      feita: false,
+      feitaEm: null,
+    }
+    await db.series.add(nova)
+    return nova
+  })
+}
+
+export async function apagarSerie(id: Id): Promise<void> {
+  await db.series.delete(id)
+}
+
+export async function adicionarExercicioNaSessao(
+  sessaoId: Id,
+  nome: string,
+  series = 3,
+): Promise<Serie[]> {
+  return db.transaction('rw', db.series, async () => {
+    const existentes = await db.series.where('sessaoId').equals(sessaoId).toArray()
+    const ordemExercicio = existentes.reduce((m, s) => Math.max(m, s.ordemExercicio + 1), 0)
+    const chave = normalizarNome(nome)
+    const grupo = grupoAutomatico(nome)
+    const linhas: Serie[] = Array.from({ length: series }, (_, i) => ({
+      id: novoId(),
+      sessaoId,
+      exercicioId: null,
+      nomeExercicio: nome.trim(),
+      chave,
+      grupo,
+      ordemExercicio,
+      ordem: i,
+      cargaKg: null,
+      reps: null,
+      feita: false,
+      feitaEm: null,
+    }))
+    await db.series.bulkAdd(linhas)
+    return linhas
+  })
+}
+
+export async function sessoesEntre(de: DataISO, ate: DataISO): Promise<Sessao[]> {
+  return db.sessoes.where('data').between(de, ate, true, true).toArray()
+}
+
+export async function seriesDaSessao(sessaoId: Id): Promise<Serie[]> {
+  const lista = await db.series.where('sessaoId').equals(sessaoId).toArray()
+  return lista.sort((a, b) => a.ordemExercicio - b.ordemExercicio || a.ordem - b.ordem)
+}
+
+export async function listarPesagens(): Promise<Pesagem[]> {
+  return db.pesagens.orderBy('data').toArray()
+}
+
+export async function pesagemDaData(data: DataISO): Promise<Pesagem | undefined> {
+  return db.pesagens.where('data').equals(data).first()
+}
+
+export async function salvarPesagem(p: Pesagem): Promise<Pesagem> {
+  return db.transaction('rw', db.pesagens, async () => {
+    const existente = await db.pesagens.where('data').equals(p.data).first()
+    const final = existente ? { ...p, id: existente.id } : p
+    await db.pesagens.put(final)
+    return final
+  })
+}
+
+export async function apagarPesagem(id: Id): Promise<void> {
+  await db.pesagens.delete(id)
+}

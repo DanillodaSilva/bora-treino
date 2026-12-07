@@ -1,0 +1,139 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { apagarTudo, exportarBackup, importarBackup } from '@/db/backup'
+import { db, novoId } from '@/db/banco'
+import {
+  apagarFicha,
+  ativarFicha,
+  concluirSessao,
+  fichaAtiva,
+  iniciarSessao,
+  marcarSerie,
+  salvarFichaCompleta,
+  seriesDaSessao,
+} from '@/db/repositorios'
+import type { ExercicioPlano, Ficha, Treino } from '@/tipos'
+
+function ficha(ativa: boolean): Ficha {
+  return {
+    id: novoId(),
+    nome: 'Ficha',
+    inicio: '2026-01-01',
+    ativa,
+    origem: 'manual',
+    observacoes: null,
+    criadaEm: '2026-01-01T10:00:00.000Z',
+  }
+}
+
+function montar(f: Ficha) {
+  const treino: Treino = {
+    id: novoId(),
+    fichaId: f.id,
+    letra: 'A',
+    nome: 'Treino A',
+    dias: [1],
+    ordem: 0,
+  }
+  const ex: ExercicioPlano = {
+    id: novoId(),
+    treinoId: treino.id,
+    ordem: 0,
+    nome: 'Supino reto',
+    chave: 'supino reto',
+    grupo: 'peito',
+    series: 3,
+    repsMin: 8,
+    repsMax: 12,
+    repsTexto: null,
+    descansoSeg: 90,
+    cargaInicialKg: 20,
+    incrementoKg: 2.5,
+    observacao: null,
+  }
+  return { treino, ex }
+}
+
+async function criar(ativa: boolean) {
+  const f = ficha(ativa)
+  const { treino, ex } = montar(f)
+  await salvarFichaCompleta(f, [treino], [ex])
+  return { f, treino, ex }
+}
+
+beforeEach(async () => {
+  await apagarTudo()
+})
+
+describe('banco', () => {
+  it('ativar ficha desativa a anterior', async () => {
+    const a = await criar(true)
+    const b = await criar(false)
+    await ativarFicha(b.f.id)
+    expect((await fichaAtiva())?.id).toBe(b.f.id)
+    expect((await db.fichas.get(a.f.id))?.ativa).toBe(false)
+    expect((await db.fichas.toArray()).filter((f) => f.ativa)).toHaveLength(1)
+  })
+
+  it('apagar ficha mantém sessões e séries', async () => {
+    const a = await criar(true)
+    const sessao = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    await apagarFicha(a.f.id)
+    expect(await db.fichas.count()).toBe(0)
+    expect(await db.treinos.count()).toBe(0)
+    expect(await db.exercicios.count()).toBe(0)
+    expect(await db.sessoes.get(sessao.id)).toBeDefined()
+    expect(await db.series.count()).toBe(3)
+  })
+
+  it('backup exporta e importa idêntico', async () => {
+    const a = await criar(true)
+    const sessao = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    const series = await seriesDaSessao(sessao.id)
+    await marcarSerie(series[0].id, true)
+    await concluirSessao(sessao.id)
+    await db.pesagens.add({
+      id: novoId(),
+      data: '2026-02-01',
+      pesoKg: 70,
+      cinturaCm: null,
+      nota: null,
+    })
+    const antes = await exportarBackup()
+    const json = JSON.parse(JSON.stringify(antes))
+    await apagarTudo()
+    await importarBackup(json)
+    const depois = await exportarBackup()
+    expect({ ...depois, exportadoEm: '' }).toEqual({ ...antes, exportadoEm: '' })
+  })
+
+  it('só uma sessão em andamento', async () => {
+    const a = await criar(true)
+    await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    await expect(iniciarSessao(a.treino, [a.ex], '2026-02-02')).rejects.toThrow()
+    expect(await db.sessoes.count()).toBe(1)
+  })
+
+  it('iniciarSessao pré-preenche com a última sessão', async () => {
+    const a = await criar(true)
+    const s1 = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    for (const s of await seriesDaSessao(s1.id)) {
+      await db.series.update(s.id, { cargaKg: 40, reps: 10 })
+      await marcarSerie(s.id, true)
+    }
+    await concluirSessao(s1.id)
+    const s2 = await iniciarSessao(a.treino, [a.ex], '2026-02-08')
+    const series = await seriesDaSessao(s2.id)
+    expect(series).toHaveLength(3)
+    expect(series.every((s) => s.cargaKg === 40 && s.reps === 10 && !s.feita)).toBe(true)
+  })
+
+  it('concluir sem série feita vira checkin', async () => {
+    const a = await criar(true)
+    const s = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    await concluirSessao(s.id)
+    const salva = await db.sessoes.get(s.id)
+    expect(salva?.tipo).toBe('checkin')
+    expect(salva?.status).toBe('concluida')
+    expect(salva?.fim).not.toBeNull()
+  })
+})

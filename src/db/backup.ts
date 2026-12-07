@@ -1,0 +1,201 @@
+import { z } from 'zod'
+import { db } from '@/db/banco'
+import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+
+export interface DadosBackup {
+  app: 'bora'
+  versao: 1
+  exportadoEm: string
+  perfil: Perfil | null
+  fichas: Ficha[]
+  treinos: Treino[]
+  exercicios: ExercicioPlano[]
+  sessoes: Sessao[]
+  series: Serie[]
+  pesagens: Pesagem[]
+}
+
+const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const id = z.string().min(1)
+const grupo = z.enum([
+  'peito',
+  'costas',
+  'ombros',
+  'biceps',
+  'triceps',
+  'antebraco',
+  'quadriceps',
+  'posterior',
+  'gluteos',
+  'panturrilha',
+  'abdomen',
+  'cardio',
+  'outro',
+])
+const numNulo = z.number().nullable()
+const textoNulo = z.string().nullable()
+
+const perfil = z.object({
+  id: z.literal('perfil'),
+  nome: z.string(),
+  nascimento: data.nullable(),
+  alturaCm: z.number(),
+  pesoMetaKg: numNulo,
+  objetivo: z.enum(['hipertrofia', 'forca', 'emagrecimento', 'condicionamento', 'saude']),
+  diasPorSemana: z.number(),
+  experiencia: z.enum(['iniciante', 'intermediario', 'avancado']),
+  nomeMascote: z.string(),
+  criadoEm: z.string(),
+})
+
+const ficha = z.object({
+  id,
+  nome: z.string(),
+  inicio: data,
+  ativa: z.boolean(),
+  origem: z.enum(['modelo', 'sintaxe', 'livre', 'manual', 'exemplo']),
+  observacoes: textoNulo,
+  criadaEm: z.string(),
+})
+
+const treino = z.object({
+  id,
+  fichaId: id,
+  letra: z.string(),
+  nome: z.string(),
+  dias: z.array(
+    z.union([
+      z.literal(1),
+      z.literal(2),
+      z.literal(3),
+      z.literal(4),
+      z.literal(5),
+      z.literal(6),
+      z.literal(7),
+    ]),
+  ),
+  ordem: z.number(),
+})
+
+const exercicio = z.object({
+  id,
+  treinoId: id,
+  ordem: z.number(),
+  nome: z.string(),
+  chave: z.string(),
+  grupo,
+  series: z.number(),
+  repsMin: numNulo,
+  repsMax: numNulo,
+  repsTexto: textoNulo,
+  descansoSeg: numNulo,
+  cargaInicialKg: numNulo,
+  incrementoKg: z.number(),
+  observacao: textoNulo,
+})
+
+const sessao = z.object({
+  id,
+  data,
+  treinoId: id.nullable(),
+  nomeTreino: z.string(),
+  tipo: z.enum(['completa', 'checkin']),
+  status: z.enum(['em_andamento', 'concluida']),
+  inicio: textoNulo,
+  fim: textoNulo,
+  sensacao: z
+    .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
+    .nullable(),
+  notas: textoNulo,
+})
+
+const serie = z.object({
+  id,
+  sessaoId: id,
+  exercicioId: id.nullable(),
+  nomeExercicio: z.string(),
+  chave: z.string(),
+  grupo,
+  ordemExercicio: z.number(),
+  ordem: z.number(),
+  cargaKg: numNulo,
+  reps: numNulo,
+  feita: z.boolean(),
+  feitaEm: textoNulo,
+})
+
+const pesagem = z.object({
+  id,
+  data,
+  pesoKg: z.number(),
+  cinturaCm: numNulo,
+  nota: textoNulo,
+})
+
+export const esquemaBackup = z.object({
+  app: z.literal('bora'),
+  versao: z.literal(1),
+  exportadoEm: z.string(),
+  perfil: perfil.nullable(),
+  fichas: z.array(ficha),
+  treinos: z.array(treino),
+  exercicios: z.array(exercicio),
+  sessoes: z.array(sessao),
+  series: z.array(serie),
+  pesagens: z.array(pesagem),
+})
+
+export async function exportarBackup(): Promise<DadosBackup> {
+  return db.transaction(
+    'r',
+    [db.perfil, db.fichas, db.treinos, db.exercicios, db.sessoes, db.series, db.pesagens],
+    async () => ({
+      app: 'bora' as const,
+      versao: 1 as const,
+      exportadoEm: new Date().toISOString(),
+      perfil: (await db.perfil.get('perfil')) ?? null,
+      fichas: await db.fichas.toArray(),
+      treinos: await db.treinos.toArray(),
+      exercicios: await db.exercicios.toArray(),
+      sessoes: await db.sessoes.toArray(),
+      series: await db.series.toArray(),
+      pesagens: await db.pesagens.toArray(),
+    }),
+  )
+}
+
+export async function importarBackup(json: unknown): Promise<void> {
+  const resultado = esquemaBackup.safeParse(json)
+  if (!resultado.success) throw new Error('Arquivo de backup inválido.')
+  const d = resultado.data
+  if (d.fichas.filter((f) => f.ativa).length > 1) {
+    throw new Error('Backup inválido: mais de uma ficha ativa.')
+  }
+  if (d.sessoes.filter((s) => s.status === 'em_andamento').length > 1) {
+    throw new Error('Backup inválido: mais de um treino em andamento.')
+  }
+  await db.transaction(
+    'rw',
+    [db.perfil, db.fichas, db.treinos, db.exercicios, db.sessoes, db.series, db.pesagens],
+    async () => {
+      await Promise.all(db.tables.map((t) => t.clear()))
+      if (d.perfil) await db.perfil.add(d.perfil)
+      await db.fichas.bulkAdd(d.fichas)
+      await db.treinos.bulkAdd(d.treinos)
+      await db.exercicios.bulkAdd(d.exercicios)
+      await db.sessoes.bulkAdd(d.sessoes)
+      await db.series.bulkAdd(d.series)
+      await db.pesagens.bulkAdd(d.pesagens)
+    },
+  )
+}
+
+export async function apagarTudo(): Promise<void> {
+  await db.transaction(
+    'rw',
+    [db.perfil, db.fichas, db.treinos, db.exercicios, db.sessoes, db.series, db.pesagens],
+    async () => {
+      await Promise.all(db.tables.map((t) => t.clear()))
+    },
+  )
+}

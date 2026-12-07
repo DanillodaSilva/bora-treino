@@ -1,0 +1,122 @@
+export type Id = string
+export type DataISO = string
+export type DiaSemana = 1 | 2 | 3 | 4 | 5 | 6 | 7
+
+export type Grupo =
+  | 'peito'
+  | 'costas'
+  | 'ombros'
+  | 'biceps'
+  | 'triceps'
+  | 'antebraco'
+  | 'quadriceps'
+  | 'posterior'
+  | 'gluteos'
+  | 'panturrilha'
+  | 'abdomen'
+  | 'cardio'
+  | 'outro'
+
+export type Objetivo = 'hipertrofia' | 'forca' | 'emagrecimento' | 'condicionamento' | 'saude'
+export type Experiencia = 'iniciante' | 'intermediario' | 'avancado'
+export type OrigemFicha = 'modelo' | 'sintaxe' | 'livre' | 'manual' | 'exemplo'
+
+export interface Perfil {
+  id: 'perfil'
+  nome: string
+  nascimento: DataISO | null
+  alturaCm: number
+  pesoMetaKg: number | null
+  objetivo: Objetivo
+  diasPorSemana: number
+  experiencia: Experiencia
+  nomeMascote: string
+  criadoEm: string
+}
+
+export interface Ficha {
+  id: Id
+  nome: string
+  inicio: DataISO
+  ativa: boolean
+  origem: OrigemFicha
+  observacoes: string | null
+  criadaEm: string
+}
+
+export interface Treino {
+  id: Id
+  fichaId: Id
+  letra: string
+  nome: string
+  dias: DiaSemana[]
+  ordem: number
+}
+
+export interface ExercicioPlano {
+  id: Id
+  treinoId: Id
+  ordem: number
+  nome: string
+  chave: string
+  grupo: Grupo
+  series: number
+  repsMin: number | null
+  repsMax: number | null
+  repsTexto: string | null
+  descansoSeg: number | null
+  cargaInicialKg: number | null
+  incrementoKg: number
+  observacao: string | null
+}
+
+export type TipoSessao = 'completa' | 'checkin'
+export type StatusSessao = 'em_andamento' | 'concluida'
+
+export interface Sessao {
+  id: Id
+  data: DataISO
+  treinoId: Id | null
+  nomeTreino: string
+  tipo: TipoSessao
+  status: StatusSessao
+  inicio: string | null
+  fim: string | null
+  sensacao: 1 | 2 | 3 | 4 | 5 | null
+  notas: string | null
+}
+
+export interface Serie {
+  id: Id
+  sessaoId: Id
+  exercicioId: Id | null
+  nomeExercicio: string
+  chave: string
+  grupo: Grupo
+  ordemExercicio: number
+  ordem: number
+  cargaKg: number | null
+  reps: number | null
+  feita: boolean
+  feitaEm: string | null
+}
+
+export interface Pesagem {
+  id: Id
+  data: DataISO
+  pesoKg: number
+  cinturaCm: number | null
+  nota: string | null
+}
+
+export type Humor = 'comemorando' | 'dormindo' | 'orgulhosa' | 'saudade' | 'descanso' | 'feliz'
+
+export interface EstadoMascote {
+  xp: number
+  estagio: number
+  nomeEstagio: string
+  xpNoEstagio: number
+  xpParaProximo: number | null
+  humor: Humor
+  ultimoGanho: number
+}
