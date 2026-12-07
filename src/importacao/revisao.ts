@@ -35,14 +35,15 @@ export function avisosDoRascunho(r: RascunhoFicha): string[] {
     if (letras.length > 1)
       avisos.push(`${NOMES_DIAS[d].longo} tem ${letras.length} treinos (${lista(letras)})`)
   }
-
-  const usados = new Set(comExercicios.flatMap((t) => t.dias))
-  if (usados.size > 0) {
-    const livres = DIAS.filter((d) => !usados.has(d))
-    if (livres.length && livres.length < 7)
-      avisos.push(`Sem treino: ${lista(livres.map((d) => NOMES_DIAS[d].curto.toLowerCase()))}`)
-  }
   return avisos
+}
+
+export function diasDeDescanso(r: RascunhoFicha): string | null {
+  const usados = new Set(r.treinos.filter((t) => t.exercicios.length > 0).flatMap((t) => t.dias))
+  if (!usados.size) return null
+  const livres = DIAS.filter((d) => !usados.has(d))
+  if (!livres.length) return null
+  return `Descanso: ${lista(livres.map((d) => NOMES_DIAS[d].curto.toLowerCase()))}`
 }
 
 export function virarExercicio(r: RascunhoFicha, linha: string): RascunhoFicha {

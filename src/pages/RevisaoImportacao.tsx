@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, Plus } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, Moon, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -10,7 +10,12 @@ import { Input } from '@/components/ui/input'
 import { useFichaAtiva } from '@/db/consultas'
 import { salvarFichaCompleta } from '@/db/repositorios'
 import { hojeISO } from '@/dominio/datas'
-import { avisosDoRascunho, rotuloOrigem, virarExercicio } from '@/importacao/revisao'
+import {
+  avisosDoRascunho,
+  diasDeDescanso,
+  rotuloOrigem,
+  virarExercicio,
+} from '@/importacao/revisao'
 import {
   esquemaRascunho,
   fichaDoRascunho,
@@ -48,6 +53,7 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
     () => [...leitura.avisos, ...avisosDoRascunho(rascunho)],
     [leitura.avisos, rascunho],
   )
+  const descanso = diasDeDescanso(rascunho)
   const valido = esquemaRascunho.safeParse(rascunho)
   const livre = leitura.origem === 'livre'
 
@@ -74,7 +80,7 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-28">
       <TopoPilha
         titulo="Revisar ficha"
-        subtitulo={rotuloOrigem(leitura.origem, leitura.avisos.length > 0)}
+        subtitulo={rotuloOrigem(leitura.origem, avisos.length > 0)}
         aoVoltar={() => navigate('/importar', { replace: true })}
       />
 
@@ -96,6 +102,11 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
                 />
               </label>
               <Origem origem={leitura.origem} avisos={avisos} destaque={livre} />
+              {descanso && (
+                <p className="flex items-center gap-2 px-1 text-label text-muted-foreground">
+                  <Moon className="size-4 shrink-0" aria-hidden /> {descanso}
+                </p>
+              )}
               {linhas.length > 0 && (
                 <LinhasSoltas
                   linhas={linhas}

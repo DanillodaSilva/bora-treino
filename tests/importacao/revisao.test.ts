@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { avisosDoRascunho, rotuloOrigem, virarExercicio } from '@/importacao/revisao'
+import {
+  avisosDoRascunho,
+  diasDeDescanso,
+  rotuloOrigem,
+  virarExercicio,
+} from '@/importacao/revisao'
 import { exercicioVazio, rascunhoVazio, treinoVazio, type RascunhoFicha } from '@/importacao/tipos'
 
 function ficha(dias: number[][]): RascunhoFicha {
@@ -20,12 +25,24 @@ describe('revisão da importação', () => {
     expect(rotuloOrigem('livre', false)).toBe('Leitura aproximada — confira tudo')
   })
 
-  it('avisa treino sem dia, dia com dois treinos e dias sem treino', () => {
+  it('avisa treino sem dia e dia com dois treinos', () => {
     expect(avisosDoRascunho(ficha([[1, 4], [1], []]))).toEqual([
       'Treino C sem dia marcado',
       'Segunda tem 2 treinos (A e B)',
-      'Sem treino: ter, qua, sex, sáb e dom',
     ])
+  })
+
+  it('lista os dias de descanso sem contar como aviso', () => {
+    expect(diasDeDescanso(ficha([[1, 4], [1], []]))).toBe('Descanso: ter, qua, sex, sáb e dom')
+    expect(
+      diasDeDescanso(
+        ficha([
+          [1, 3, 5, 7],
+          [2, 4, 6],
+        ]),
+      ),
+    ).toBeNull()
+    expect(diasDeDescanso(ficha([[], []]))).toBeNull()
   })
 
   it('não avisa quando a semana está toda coberta', () => {

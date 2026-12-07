@@ -67,7 +67,7 @@ describe('RevisaoImportacao', () => {
     expect(screen.getByText('Confiança alta')).toBeInTheDocument()
     expect(screen.getByText('Confiança média')).toBeInTheDocument()
     expect(screen.getByText(/séries "15" fora de 1–10/)).toBeInTheDocument()
-    expect(screen.getByText('Sem treino: ter, qua, qui, sex, sáb e dom')).toBeInTheDocument()
+    expect(screen.getByText('Descanso: ter, qua, qui, sex, sáb e dom')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Salvar ficha' })).toBeEnabled()
   })
 

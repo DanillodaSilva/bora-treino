@@ -6,10 +6,11 @@ import {
   FileUp,
   PencilLine,
   Sparkles,
+  Upload,
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch, type FieldPath } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -19,6 +20,7 @@ import { Capi } from '@/components/capi/Capi'
 import { Stepper } from '@/components/shared/Stepper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { importarBackup } from '@/db/backup'
 import { novoId } from '@/db/banco'
 import { salvarFichaCompleta, salvarPerfil, salvarPesagem } from '@/db/repositorios'
 import { agora, hojeISO } from '@/dominio/datas'
@@ -442,8 +444,56 @@ export default function Abertura() {
             )}
           </Button>
         )}
+        {passo === 0 && <RestaurarBackup />}
       </form>
     </main>
+  )
+}
+
+function RestaurarBackup() {
+  const navigate = useNavigate()
+  const entrada = useRef<HTMLInputElement>(null)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function restaurar(arquivo: File) {
+    setOcupado(true)
+    try {
+      const json: unknown = JSON.parse(await arquivo.text())
+      await importarBackup(json)
+      toast.success('Backup importado')
+      navigate('/', { replace: true })
+    } catch {
+      toast.error('Esse arquivo não é um backup do Bora.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="mt-2 w-full"
+        disabled={ocupado}
+        onClick={() => entrada.current?.click()}
+      >
+        <Upload aria-hidden /> Já tenho um backup
+      </Button>
+      <input
+        ref={entrada}
+        type="file"
+        accept="application/json,.json"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Arquivo de backup"
+        onChange={(e) => {
+          const arquivo = e.target.files?.[0]
+          e.target.value = ''
+          if (arquivo) void restaurar(arquivo)
+        }}
+      />
+    </>
   )
 }
 
