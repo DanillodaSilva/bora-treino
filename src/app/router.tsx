@@ -1,9 +1,13 @@
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { usePerfil } from '@/db/consultas'
 import Abertura from '@/pages/Abertura'
+import Calendario from '@/pages/Calendario'
 import Hoje from '@/pages/Hoje'
-import Resumo from '@/pages/Resumo'
+import Perfil from '@/pages/Perfil'
+import Progresso from '@/pages/Progresso'
+import ResumoSessao from '@/pages/ResumoSessao'
 import Sessao from '@/pages/Sessao'
+import { Layout, Pilha } from './Layout'
 
 function ExigePerfil() {
   const perfil = usePerfil()
@@ -18,10 +22,23 @@ export const router = createBrowserRouter([
   {
     element: <ExigePerfil />,
     children: [
-      { path: '/abertura', element: <Abertura /> },
-      { path: '/', element: <Hoje /> },
-      { path: '/sessao/:id', element: <Sessao /> },
-      { path: '/sessao/:id/resumo', element: <Resumo /> },
+      {
+        element: <Layout />,
+        children: [
+          { path: '/', element: <Hoje /> },
+          { path: '/calendario', element: <Calendario /> },
+          { path: '/progresso', element: <Progresso /> },
+          { path: '/perfil', element: <Perfil /> },
+        ],
+      },
+      {
+        element: <Pilha />,
+        children: [
+          { path: '/abertura', element: <Abertura /> },
+          { path: '/sessao/:id', element: <Sessao /> },
+          { path: '/sessao/:id/resumo', element: <ResumoSessao /> },
+        ],
+      },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

@@ -40,7 +40,7 @@ const fmtMin = (n: number) => `${Math.round(n)} min`
 const fmtKg = (n: number) => fmtVolume(n)
 const fmtXp = (n: number) => `+${Math.round(n)} XP`
 
-export default function Resumo() {
+export default function ResumoSessao() {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
