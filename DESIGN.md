@@ -52,7 +52,7 @@ Primitiva (--p-*)  →  Semântica (--primary, --card…)  →  Componente (--xp
 | Token                                                                                                         | Valor                                                       |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `--xp-trilho` / `--xp-barra`                                                                                  | `--card-2` / gradiente laranja-400 → laranja-500            |
-| `--dia-feito` · `--dia-planejado` · `--dia-perdido` · `--dia-descanso`                                        | laranja-500 · zinco-450/500 · zinco-200/800 · zinco-400/600 |
+| `--dia-feito` · `--dia-planejado` · `--dia-perdido` · `--dia-descanso`                                        | laranja-500 · zinco-450/500 · zinco-450/500 tracejado · zinco-400/600 |
 | `--capi-pelo` `#A8754E` · `--capi-pelo-escuro` `#7A5236` · `--capi-barriga` `#C99A72`                         | Corpo                                                       |
 | `--capi-focinho` `#5E3E2A` · `--capi-nariz` `#3B2619` · `--capi-olho` `#1A1210` · `--capi-bochecha` `#F2A08B` | Rosto                                                       |
 | `--capi-acessorio` (laranja-500) · `--capi-ouro` (ouro-400)                                                   | Acessórios                                                  |

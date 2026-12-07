@@ -37,7 +37,7 @@ import { Input } from '@/components/ui/input'
 import { apagarTudo, esquemaBackup, exportarBackup, importarBackup } from '@/db/backup'
 import { useFichaAtiva, useFichas, useHistorico, usePerfil } from '@/db/consultas'
 import { apagarFicha, ativarFicha, salvarPerfil } from '@/db/repositorios'
-import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
+import { dataCurta, hojeISO } from '@/dominio/datas'
 import { fmtInteiro, fmtPeso } from '@/dominio/formatos'
 import { calcularMascote, estadoDoXp, LIMITES, NOMES_ESTAGIO } from '@/dominio/mascote'
 import { baixarModelo, type TipoModelo } from '@/importacao/baixarModelo'
@@ -105,7 +105,7 @@ export default function Perfil() {
               {perfil.nomeMascote}
             </h2>
             <p className="text-label text-muted-foreground">
-              Nível {mascote.estagio + 1} — {mascote.nomeEstagio} · {fmtInteiro(mascote.xp)} XP
+              Nível {mascote.estagio} — {mascote.nomeEstagio} · {fmtInteiro(mascote.xp)} XP
             </p>
           </div>
         </div>
@@ -119,7 +119,7 @@ export default function Perfil() {
         <Dado rotulo="Nome" valor={perfil.nome} />
         <Dado
           rotulo="Nascimento"
-          valor={perfil.nascimento ? dataPorExtenso(perfil.nascimento) : '—'}
+          valor={perfil.nascimento ? perfil.nascimento.split('-').reverse().join('/') : '—'}
         />
         <Dado rotulo="Altura" valor={`${perfil.alturaCm} cm`} />
         <Dado
@@ -393,7 +393,7 @@ function FolhaEvolucao({
                 'flex flex-col items-center gap-1 rounded-campo bg-card-2 px-2 pt-1 pb-3 text-center',
                 i === estagio && 'ring-2 ring-primary',
               )}
-              aria-label={`Nível ${i + 1}, ${nomeEstagio}: ${alcancado ? 'alcançado' : `${fmtInteiro(LIMITES[i])} XP`}`}
+              aria-label={`Nível ${i}, ${nomeEstagio}: ${alcancado ? 'alcançado' : `${fmtInteiro(LIMITES[i])} XP`}`}
             >
               <Capi
                 estagio={i}
@@ -402,7 +402,7 @@ function FolhaEvolucao({
                 silhueta={!alcancado}
               />
               <span className="text-label font-semibold">
-                {i + 1}. {nomeEstagio}
+                Nível {i} · {nomeEstagio}
               </span>
               <span className="tabular text-micro text-muted-foreground">
                 {alcancado
@@ -474,7 +474,7 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
               <li key={f.id} className="flex items-center gap-1 border-t border-border py-1 pl-2.5">
                 <span className="min-w-0 flex-1 py-1">
                   <span className="block truncate text-body font-semibold">{f.nome}</span>
-                  <span className="block truncate text-label text-muted-foreground">
+                  <span className="block text-label text-muted-foreground">
                     {ORIGENS[f.origem]} · desde {dataCurta(f.inicio)}
                   </span>
                 </span>
@@ -482,6 +482,7 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
                   variant="ghost"
                   size="sm"
                   className="text-accent-text"
+                  aria-label={`Reativar ${f.nome}`}
                   onClick={() =>
                     void ativarFicha(f.id).then(() => toast.success(`${f.nome} reativada`))
                   }

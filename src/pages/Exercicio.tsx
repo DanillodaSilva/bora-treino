@@ -160,7 +160,7 @@ export default function Exercicio() {
               {dados.sugestao
                 ? `${dados.sugestao.texto} no próximo treino.`
                 : dados.temPlano
-                  ? 'Repita a carga até bater as repetições máximas em todas as séries.'
+                  ? 'Use a mesma carga em todas as séries até bater as repetições máximas.'
                   : 'Este exercício não está na ficha ativa.'}
             </p>
           </section>

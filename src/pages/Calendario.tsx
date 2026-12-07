@@ -115,7 +115,10 @@ export default function Calendario() {
         </div>
       </section>
 
-      <section className="mt-3 grid grid-cols-3 gap-2" aria-label="Resumo do mês">
+      <section
+        className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2"
+        aria-label="Resumo do mês"
+      >
         <CartaoNumero rotulo="Treinos no mês" valor={doMes.treinos} />
         <CartaoNumero
           rotulo="Aderência"

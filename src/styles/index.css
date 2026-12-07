@@ -60,7 +60,7 @@
   --xp-barra: linear-gradient(90deg, var(--p-laranja-400), var(--p-laranja-500));
   --dia-feito: var(--primary);
   --dia-planejado: var(--p-zinco-450);
-  --dia-perdido: var(--p-zinco-200);
+  --dia-perdido: var(--p-zinco-450);
   --dia-descanso: var(--p-zinco-400);
 
   --capi-pelo: #a8754e;
@@ -103,7 +103,7 @@
   --borda-cartao: var(--p-zinco-800);
 
   --dia-planejado: var(--p-zinco-500);
-  --dia-perdido: var(--p-zinco-800);
+  --dia-perdido: var(--p-zinco-500);
   --dia-descanso: var(--p-zinco-600);
 
   color-scheme: dark;

@@ -14,10 +14,10 @@ export function CartaoNumero({ rotulo, valor, unidade, destaque, className }: Pr
     <div
       className={cn('flex min-w-0 flex-col gap-0.5 rounded-campo bg-card-2 px-3 py-2.5', className)}
     >
-      <span className="truncate text-micro text-muted-foreground">{rotulo}</span>
+      <span className="text-micro break-words text-muted-foreground">{rotulo}</span>
       <span
         className={cn(
-          'tabular truncate text-heading',
+          'tabular break-words text-heading',
           destaque === 'recorde' && 'text-recorde',
           destaque === 'sucesso' && 'text-sucesso',
         )}

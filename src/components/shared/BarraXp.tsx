@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { DUR_LENTA, EASE_SAIDA } from '@/app/movimento'
+import { fmtInteiro } from '@/dominio/formatos'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -31,7 +32,7 @@ export function BarraXp({ atual, total, className, animarDe }: Props) {
         />
       </div>
       <span className="tabular text-label text-muted-foreground">
-        {total ? `${atual} / ${total} XP` : `${atual} XP · nível máximo`}
+        {total ? `${fmtInteiro(atual)} / ${fmtInteiro(total)} XP` : 'Nível máximo alcançado'}
       </span>
     </div>
   )

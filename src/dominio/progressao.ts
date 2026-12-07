@@ -131,9 +131,19 @@ export function preencher(
 
 export function textoUltima(series: SerieBase[]): string | null {
   if (!series.length) return null
-  const carga = series[0].cargaKg
-  const reps = series.map((s) => s.reps ?? '–').join(', ')
-  return carga !== null && carga > 0 ? `${fmtCarga(carga)} × ${reps}` : `${reps} reps`
+  const grupos: SerieBase[][] = []
+  for (const s of series) {
+    const atual = grupos.at(-1)
+    if (atual && atual[0].cargaKg === s.cargaKg) atual.push(s)
+    else grupos.push([s])
+  }
+  return grupos
+    .map((g) => {
+      const carga = g[0].cargaKg
+      const reps = g.map((s) => s.reps ?? '–').join(', ')
+      return carga !== null && carga > 0 ? `${fmtCarga(carga)} × ${reps}` : `${reps} reps`
+    })
+    .join(' · ')
 }
 
 export interface SerieHistorico extends SerieFeita {

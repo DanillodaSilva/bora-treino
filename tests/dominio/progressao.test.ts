@@ -190,6 +190,16 @@ describe('textoUltima', () => {
   it('retorna null sem séries', () => {
     expect(textoUltima([])).toBeNull()
   })
+
+  it('separa as cargas diferentes', () => {
+    expect(
+      textoUltima([
+        { cargaKg: 42.5, reps: 10 },
+        { cargaKg: 40, reps: 10 },
+        { cargaKg: 40, reps: 9 },
+      ]),
+    ).toBe('42,5 kg × 10 · 40 kg × 10, 9')
+  })
 })
 
 describe('histórico por exercício', () => {

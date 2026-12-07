@@ -34,3 +34,8 @@ export function marcasLimpas(maximo: number, alvo = 4): number[] {
     (_, i) => Math.round(i * passo * 100) / 100,
   )
 }
+
+export function larguraEixo(rotulos: string[]): number {
+  const maior = Math.max(0, ...rotulos.map((r) => r.length))
+  return Math.max(32, Math.ceil(maior * 6.6) + 10)
+}

@@ -80,7 +80,7 @@ export function CalendarioMes({
           >
             {gradeDoMes(atual).map((data) => {
               const doMes = inicioMes(data) === atual
-              if (!doMes) return <li key={data} aria-hidden className="h-12" />
+              if (!doMes) return <li key={data} aria-hidden />
               const estado = estadoDoDia(data, hoje, treinados, planejados, desde)
               const ehHoje = data === hoje
               const letra = treinoDoDia(treinos, diaSemana(data))?.letra
@@ -93,7 +93,7 @@ export function CalendarioMes({
                     aria-label={`${dataPorExtenso(data)}${ehHoje ? ', hoje' : ''}: ${ROTULO[estado]}${letra && estado !== 'descanso' ? `, treino ${letra}` : ''}`}
                     aria-current={ehHoje ? 'date' : undefined}
                     className={cn(
-                      'tabular grid size-11 place-items-center rounded-full text-label transition-colors',
+                      'tabular grid aspect-square w-full max-w-11 place-items-center rounded-full text-label transition-colors',
                       estado === 'treinou' && 'bg-dia-feito font-semibold text-primary-foreground',
                       estado === 'futuro' && 'border-[1.5px] border-dia-planejado text-foreground',
                       estado === 'perdido' &&

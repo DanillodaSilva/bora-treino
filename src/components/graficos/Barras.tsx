@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Dica, Legenda, TabelaOculta } from './Legenda'
-import { COR, DURACAO_DESENHO, EIXO, marcasLimpas, type SerieGrafico } from './tema'
+import { COR, DURACAO_DESENHO, EIXO, larguraEixo, marcasLimpas, type SerieGrafico } from './tema'
 
 export type Item = { rotulo: string } & Record<string, number | string>
 
@@ -81,7 +81,7 @@ export function Barras({
                 <YAxis
                   {...EIXO}
                   axisLine={false}
-                  width={44}
+                  width={larguraEixo(marcas.map(formatar))}
                   domain={dominio}
                   ticks={marcas}
                   tickFormatter={formatar}

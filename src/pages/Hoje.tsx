@@ -46,6 +46,10 @@ import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
 import type { DataISO, Serie, Sessao, Treino } from '@/tipos'
 
+function primeiroNome(nome: string): string {
+  return nome.trim().split(/\s+/)[0] ?? nome
+}
+
 function saudacao(data: Date): string {
   const h = data.getHours()
   if (h >= 5 && h <= 11) return 'Bom dia'
@@ -123,11 +127,11 @@ export default function Hoje() {
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
       <header className="mb-4">
-        <h1 className="text-title">
+        <h1 className="text-title break-words">
           {saudacao(instante)}
-          {perfil?.nome ? `, ${perfil.nome}` : ''}
+          {perfil?.nome ? `, ${primeiroNome(perfil.nome)}` : ''}
         </h1>
-        <p className="text-label text-muted-foreground">{dataPorExtenso(instante)}</p>
+        <p className="mt-0.5 text-label text-muted-foreground">{dataPorExtenso(instante)}</p>
       </header>
 
       <div className="flex flex-col gap-3">
@@ -323,7 +327,7 @@ function CartaoCapi(props: {
   const [fala, setFala] = useState(() => falaAleatoria(props.humor))
   return (
     <section className="cartao overflow-hidden p-4" aria-label={`${props.nome}, sua mascote`}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <Capi
           estagio={props.estagio}
           humor={props.humor}
@@ -334,7 +338,7 @@ function CartaoCapi(props: {
           onToque={() => setFala((f) => falaAleatoria(props.humor, f))}
           onSegurar={() => setFala(FALA_CARINHO)}
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-32 flex-1 basis-32 flex-col gap-3">
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={fala}

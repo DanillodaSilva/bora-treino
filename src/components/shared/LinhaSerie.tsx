@@ -182,7 +182,7 @@ export function LinhaSerie({
               transition={reduzido ? { duration: 0.15 } : molaSuave}
               className="overflow-hidden"
             >
-              <div className="grid grid-cols-2 gap-2 px-1 pt-1 pb-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 px-1 pt-1 pb-2">
                 <Stepper
                   rotulo="Carga (kg)"
                   valor={serie.cargaKg}

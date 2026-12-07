@@ -1,4 +1,5 @@
 import { useReducedMotion } from 'motion/react'
+import { useMemo } from 'react'
 import {
   CartesianGrid,
   Line,
@@ -11,7 +12,7 @@ import {
 } from 'recharts'
 import { dataCurta } from '@/dominio/datas'
 import { Dica, Legenda, TabelaOculta } from './Legenda'
-import { COR, DURACAO_DESENHO, EIXO, type SerieGrafico } from './tema'
+import { COR, DURACAO_DESENHO, EIXO, larguraEixo, marcasLimpas, type SerieGrafico } from './tema'
 
 export type Ponto = { data: string } & Record<string, number | string | null>
 
@@ -30,26 +31,53 @@ interface ConteudoDica {
   payload?: readonly { dataKey?: unknown; value?: unknown }[]
 }
 
+const DIA_MS = 86_400_000
+
+const paraTempo = (data: string) => Date.parse(`${data}T00:00:00Z`)
+const paraData = (t: number) => new Date(t).toISOString().slice(0, 10)
+
+function marcasDeTempo(tempos: number[], alvo = 4): number[] {
+  if (tempos.length <= alvo) return tempos
+  const passo = (tempos.length - 1) / (alvo - 1)
+  return Array.from({ length: alvo }, (_, i) => tempos[Math.round(i * passo)])
+}
+
 export function Linha({ titulo, dados, series, formatar, meta, altura = 200 }: Props) {
   const reduzido = useReducedMotion()
   const comPontos = dados.length <= 24
+  const denso = dados.length > 60
+  const comTempo = useMemo(() => dados.map((d) => ({ ...d, t: paraTempo(d.data) })), [dados])
+  const tempos = comTempo.map((d) => d.t)
+  const inicio = tempos.length ? Math.min(...tempos) : 0
+  const fim = tempos.length ? Math.max(...tempos) : 0
+  const folga = fim === inicio ? DIA_MS : 0
+  const valores = dados.flatMap((d) =>
+    series.flatMap((s) => (typeof d[s.chave] === 'number' ? [d[s.chave] as number] : [])),
+  )
+  if (meta) valores.push(meta.valor)
+  const topo = marcasLimpas(Math.max(0, ...valores)).at(-1) ?? 0
+  const largura = larguraEixo([topo, ...valores].map((v) => formatar(v)))
   return (
     <figure className="flex flex-col gap-2" aria-label={titulo}>
       <Legenda series={series} />
       <div style={{ height: altura }} aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={dados} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <LineChart data={comTempo} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke={COR.grade} />
             <XAxis
-              dataKey="data"
+              dataKey="t"
+              type="number"
+              scale="time"
+              domain={[inicio - folga, fim + folga]}
+              ticks={marcasDeTempo(tempos)}
               {...EIXO}
-              tickFormatter={(d: string) => dataCurta(d)}
+              tickFormatter={(t: number) => dataCurta(paraData(t))}
               minTickGap={24}
             />
             <YAxis
               {...EIXO}
               axisLine={false}
-              width={44}
+              width={largura}
               domain={['auto', 'auto']}
               tickFormatter={(v: number) => formatar(v)}
             />
@@ -72,7 +100,7 @@ export function Linha({ titulo, dados, series, formatar, meta, altura = 200 }: P
               content={(p: ConteudoDica) =>
                 p.active && p.payload?.length ? (
                   <Dica
-                    titulo={dataCurta(String(p.label))}
+                    titulo={dataCurta(paraData(Number(p.label)))}
                     linhas={series.flatMap((s) => {
                       const item = p.payload!.find((x) => x.dataKey === s.chave)
                       return typeof item?.value === 'number'
@@ -96,7 +124,9 @@ export function Linha({ titulo, dados, series, formatar, meta, altura = 200 }: P
                 connectNulls
                 dot={
                   (s.pontos ?? (s.linha !== false && comPontos))
-                    ? { r: 4, fill: s.cor, stroke: COR.superficie, strokeWidth: 2 }
+                    ? denso
+                      ? { r: 1.5, fill: s.cor, stroke: 'none' }
+                      : { r: 4, fill: s.cor, stroke: COR.superficie, strokeWidth: 2 }
                     : false
                 }
                 activeDot={{ r: 6, fill: s.cor, stroke: COR.superficie, strokeWidth: 2 }}

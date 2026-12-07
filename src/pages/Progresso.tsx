@@ -50,13 +50,13 @@ export default function Progresso() {
       <h1 className="mb-3 text-title">Progresso</h1>
       <Tabs value={aba} onValueChange={(v) => setBusca({ aba: v }, { replace: true })}>
         <TabsList className="grid h-12 w-full grid-cols-3 rounded-botao bg-card-2 p-1">
-          <TabsTrigger value="cargas" className="h-full rounded-campo text-label">
+          <TabsTrigger value="cargas" className="h-full min-w-0 rounded-campo px-1 text-label">
             Cargas
           </TabsTrigger>
-          <TabsTrigger value="corpo" className="h-full rounded-campo text-label">
+          <TabsTrigger value="corpo" className="h-full min-w-0 rounded-campo px-1 text-label">
             Corpo
           </TabsTrigger>
-          <TabsTrigger value="constancia" className="h-full rounded-campo text-label">
+          <TabsTrigger value="constancia" className="h-full min-w-0 rounded-campo px-1 text-label">
             Constância
           </TabsTrigger>
         </TabsList>
@@ -166,8 +166,8 @@ function Cargas({
                   className="flex min-h-16 w-full items-center gap-3 rounded-campo px-2.5 py-2 text-left"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-semibold">{it.nome}</span>
-                    <span className="tabular block truncate text-label text-muted-foreground">
+                    <span className="line-clamp-2 text-body font-semibold">{it.nome}</span>
+                    <span className="tabular block text-label text-muted-foreground">
                       {it.variacao !== null ? (
                         <span className={it.variacao > 0 ? 'text-sucesso' : undefined}>
                           {it.variacao > 0 ? '+' : ''}
