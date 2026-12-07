@@ -41,7 +41,15 @@ export function Folha({ aberta, aoFechar, titulo, descricao, children, className
                 transition={{ duration: DUR_RAPIDA }}
               />
             </DialogPrimitive.Overlay>
-            <DialogPrimitive.Content asChild forceMount aria-describedby={undefined}>
+            <DialogPrimitive.Content
+              asChild
+              forceMount
+              aria-describedby={undefined}
+              onOpenAutoFocus={(e) => {
+                e.preventDefault()
+                ;(e.currentTarget as HTMLElement | null)?.focus()
+              }}
+            >
               <motion.div
                 className={cn(
                   'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-card bg-card pb-[max(16px,env(safe-area-inset-bottom))] outline-none',

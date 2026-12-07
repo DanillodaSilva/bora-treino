@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router
 import { usePerfil } from '@/db/consultas'
 import Abertura from '@/pages/Abertura'
 import Calendario from '@/pages/Calendario'
+import Ficha from '@/pages/Ficha'
+import FichaEditar from '@/pages/FichaEditar'
 import Hoje from '@/pages/Hoje'
 import Perfil from '@/pages/Perfil'
 import Progresso from '@/pages/Progresso'
@@ -37,6 +39,8 @@ export const router = createBrowserRouter([
           { path: '/abertura', element: <Abertura /> },
           { path: '/sessao/:id', element: <Sessao /> },
           { path: '/sessao/:id/resumo', element: <ResumoSessao /> },
+          { path: '/ficha', element: <Ficha /> },
+          { path: '/ficha/editar', element: <FichaEditar /> },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
