@@ -1,0 +1,165 @@
+import type { DataISO, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
+import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
+import { diasPlanejados } from './plano'
+import { ehRecorde, type SerieBase } from './progressao'
+
+export const LIMITES = [0, 30, 80, 160, 280, 450, 700, 1000, 1400, 2000]
+
+export const NOMES_ESTAGIO = [
+  'Filhote',
+  'Iniciante',
+  'Animada',
+  'Em forma',
+  'Definida',
+  'Forte',
+  'Atleta',
+  'Fera',
+  'Lenda',
+  'Titã',
+]
+
+export const XP = { treino: 10, registro: 5, recorde: 5, meta: 20 }
+export const JANELA_COMEMORACAO_MIN = 30
+
+type SessaoBase = Pick<Sessao, 'id' | 'data' | 'tipo' | 'status' | 'inicio' | 'fim'>
+type SerieBaseXp = Pick<Serie, 'sessaoId' | 'chave' | 'cargaKg' | 'reps' | 'feita'>
+
+export interface EntradaMascote {
+  sessoes: SessaoBase[]
+  series: SerieBaseXp[]
+  diasPorSemana: number
+  treinos: Pick<Treino, 'dias'>[]
+  agora: Date
+}
+
+export interface GanhoDia {
+  data: DataISO
+  total: number
+  treino: number
+  registro: number
+  recorde: number
+  meta: number
+}
+
+export function ordemSessao(a: SessaoBase, b: SessaoBase): number {
+  return (
+    a.data.localeCompare(b.data) || (a.inicio ?? a.fim ?? '').localeCompare(b.inicio ?? b.fim ?? '')
+  )
+}
+
+export function sessoesComRecorde(sessoes: SessaoBase[], series: SerieBaseXp[]): Set<string> {
+  const porSessao = new Map<string, SerieBaseXp[]>()
+  for (const s of series) {
+    if (!s.feita) continue
+    const lista = porSessao.get(s.sessaoId) ?? []
+    lista.push(s)
+    porSessao.set(s.sessaoId, lista)
+  }
+  const historico = new Map<string, SerieBase[]>()
+  const comRecorde = new Set<string>()
+  const concluidas = sessoes.filter((s) => s.status === 'concluida').sort(ordemSessao)
+  for (const sessao of concluidas) {
+    const feitas = porSessao.get(sessao.id) ?? []
+    if (feitas.some((s) => ehRecorde(s, historico.get(s.chave) ?? []))) comRecorde.add(sessao.id)
+    for (const s of feitas) {
+      const lista = historico.get(s.chave) ?? []
+      lista.push(s)
+      historico.set(s.chave, lista)
+    }
+  }
+  return comRecorde
+}
+
+export function registroCompleto(sessao: SessaoBase, series: SerieBaseXp[]): boolean {
+  if (sessao.tipo !== 'completa') return false
+  const daSessao = series.filter((s) => s.sessaoId === sessao.id)
+  if (!daSessao.length) return false
+  const preenchidas = daSessao.filter((s) => s.feita && (s.cargaKg !== null || s.reps !== null))
+  return preenchidas.length / daSessao.length >= 0.8
+}
+
+export function ganhosPorDia(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>): GanhoDia[] {
+  const concluidas = entrada.sessoes.filter((s) => s.status === 'concluida')
+  const recordes = sessoesComRecorde(concluidas, entrada.series)
+  const porDia = new Map<DataISO, SessaoBase[]>()
+  for (const s of concluidas) porDia.set(s.data, [...(porDia.get(s.data) ?? []), s])
+
+  const dias = [...porDia.keys()].sort()
+  const contagemSemana = new Map<DataISO, number>()
+  return dias.map((data) => {
+    const doDia = porDia.get(data)!
+    const semana = inicioSemana(data)
+    const n = (contagemSemana.get(semana) ?? 0) + 1
+    contagemSemana.set(semana, n)
+    const ganho = {
+      data,
+      treino: XP.treino,
+      registro: doDia.some((s) => registroCompleto(s, entrada.series)) ? XP.registro : 0,
+      recorde: doDia.some((s) => recordes.has(s.id)) ? XP.recorde : 0,
+      meta: n === entrada.diasPorSemana ? XP.meta : 0,
+    }
+    return { ...ganho, total: ganho.treino + ganho.registro + ganho.recorde + ganho.meta }
+  })
+}
+
+export function estagioDoXp(xp: number): number {
+  let estagio = 0
+  for (let i = 0; i < LIMITES.length; i++) if (xp >= LIMITES[i]) estagio = i
+  return estagio
+}
+
+export function humorDa(entrada: EntradaMascote): Humor {
+  const { agora } = entrada
+  const hoje = hojeISO(agora)
+  const concluidas = entrada.sessoes.filter((s) => s.status === 'concluida')
+  const ultimaFim = concluidas
+    .map((s) => s.fim)
+    .filter((f): f is string => !!f)
+    .sort()
+    .at(-1)
+  if (ultimaFim) {
+    const minutos = (agora.getTime() - new Date(ultimaFim).getTime()) / 60000
+    if (minutos >= 0 && minutos <= JANELA_COMEMORACAO_MIN) return 'comemorando'
+  }
+  const hora = agora.getHours()
+  if (hora >= 22 || hora < 6) return 'dormindo'
+  const datas = new Set(concluidas.map((s) => s.data))
+  if (datas.has(hoje)) return 'orgulhosa'
+  const planejados = diasPlanejados(entrada.treinos)
+  const ultimo = [...datas].sort().at(-1)
+  if (ultimo && diferencaDias(hoje, ultimo) >= 4) {
+    for (let d = somarDias(ultimo, 1); d < hoje; d = somarDias(d, 1)) {
+      if (planejados.has(diaSemana(d))) return 'saudade'
+    }
+  }
+  if (planejados.size && !planejados.has(diaSemana(hoje))) return 'descanso'
+  return 'feliz'
+}
+
+export function estadoDoXp(xp: number) {
+  const estagio = estagioDoXp(xp)
+  const proximo = LIMITES[estagio + 1]
+  return {
+    xp,
+    estagio,
+    nomeEstagio: NOMES_ESTAGIO[estagio],
+    xpNoEstagio: xp - LIMITES[estagio],
+    xpParaProximo: proximo === undefined ? null : proximo - xp,
+    tamanhoEstagio: proximo === undefined ? null : proximo - LIMITES[estagio],
+  }
+}
+
+export function calcularMascote(entrada: EntradaMascote): EstadoMascote {
+  const ganhos = ganhosPorDia(entrada)
+  const xp = ganhos.reduce((s, g) => s + g.total, 0)
+  const e = estadoDoXp(xp)
+  return {
+    xp,
+    estagio: e.estagio,
+    nomeEstagio: e.nomeEstagio,
+    xpNoEstagio: e.xpNoEstagio,
+    xpParaProximo: e.xpParaProximo,
+    humor: humorDa(entrada),
+    ultimoGanho: ganhos.at(-1)?.total ?? 0,
+  }
+}
