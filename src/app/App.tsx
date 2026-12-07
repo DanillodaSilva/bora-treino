@@ -1,3 +1,11 @@
+import { RouterProvider } from 'react-router-dom'
+import { Providers } from './Providers'
+import { router } from './router'
+
 export default function App() {
-  return <main className="p-4 text-title">Bora</main>
+  return (
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>
+  )
 }

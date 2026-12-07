@@ -1,6 +1,6 @@
 import { db, novoId } from '@/db/banco'
 import { ordemSessao } from '@/dominio/mascote'
-import { hojeISO } from '@/dominio/datas'
+import { agora, hojeISO } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { preencher } from '@/dominio/progressao'
@@ -130,7 +130,7 @@ export async function iniciarSessao(
       nomeTreino: treino.nome,
       tipo: 'completa',
       status: 'em_andamento',
-      inicio: new Date().toISOString(),
+      inicio: agora().toISOString(),
       fim: null,
       sensacao: null,
       notas: null,
@@ -163,7 +163,7 @@ export async function iniciarSessao(
 }
 
 export async function registrarCheckin(data: DataISO, treino: Treino | null): Promise<Sessao> {
-  const agora = new Date().toISOString()
+  const instante = agora().toISOString()
   const sessao: Sessao = {
     id: novoId(),
     data,
@@ -171,8 +171,8 @@ export async function registrarCheckin(data: DataISO, treino: Treino | null): Pr
     nomeTreino: treino?.nome ?? 'Treino livre',
     tipo: 'checkin',
     status: 'concluida',
-    inicio: agora,
-    fim: agora,
+    inicio: instante,
+    fim: instante,
     sensacao: null,
     notas: null,
   }
@@ -188,7 +188,7 @@ export async function concluirSessao(id: Id): Promise<void> {
       .filter((s) => s.feita)
       .count()
     await db.sessoes.update(id, {
-      fim: new Date().toISOString(),
+      fim: agora().toISOString(),
       status: 'concluida',
       ...(feitas === 0 ? { tipo: 'checkin' as const } : {}),
     })
@@ -207,7 +207,7 @@ export async function atualizarSerie(id: Id, parcial: Partial<Omit<Serie, 'id'>>
 }
 
 export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
-  await db.series.update(id, { feita, feitaEm: feita ? new Date().toISOString() : null })
+  await db.series.update(id, { feita, feitaEm: feita ? agora().toISOString() : null })
 }
 
 export async function adicionarSerie(sessaoId: Id, base: Serie): Promise<Serie> {

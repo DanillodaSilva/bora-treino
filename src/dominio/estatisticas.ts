@@ -117,9 +117,8 @@ export function estadoDoDia(
   planejados: Set<number>,
 ): EstadoDia {
   if (treinados.has(dia)) return 'treinou'
-  if (diferencaDias(dia, hoje) > 0) return 'futuro'
   if (!planejados.has(diaSemana(dia))) return 'descanso'
-  return dia === hoje ? 'futuro' : 'perdido'
+  return diferencaDias(dia, hoje) >= 0 ? 'futuro' : 'perdido'
 }
 
 export function mapaConstancia(

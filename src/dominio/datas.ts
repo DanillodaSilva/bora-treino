@@ -16,8 +16,18 @@ function comoData(data: Date | DataISO): Date {
   return typeof data === 'string' ? deISO(data) : data
 }
 
-export function hojeISO(agora: Date = new Date()): DataISO {
-  return paraISO(agora)
+let deslocamentoMs = 0
+
+export function definirRelogio(iso: string | null): void {
+  deslocamentoMs = iso ? new Date(iso).getTime() - Date.now() : 0
+}
+
+export function agora(): Date {
+  return new Date(Date.now() + deslocamentoMs)
+}
+
+export function hojeISO(data: Date = agora()): DataISO {
+  return paraISO(data)
 }
 
 export function diaSemana(data: Date | DataISO): DiaSemana {

@@ -121,6 +121,9 @@ describe('estadoDoDia', () => {
   it('dia passado planejado sem treino é perdido', () => {
     expect(estadoDoDia('2026-11-02', '2026-11-04', new Set(), planejados)).toBe('perdido')
   })
+  it('dia futuro sem treino planejado é descanso', () => {
+    expect(estadoDoDia('2026-11-08', '2026-11-04', new Set(), planejados)).toBe('descanso')
+  })
 })
 
 describe('aderencia', () => {

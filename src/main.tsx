@@ -3,9 +3,30 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@/styles/index.css'
 import App from '@/app/App'
+import { definirRelogio } from '@/dominio/datas'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+async function prepararDesenvolvimento() {
+  if (!import.meta.env.DEV) return
+  const url = new URL(location.href)
+  const relogio = url.searchParams.get('agora')
+  if (relogio !== null) sessionStorage.setItem('bora-relogio', relogio)
+  definirRelogio(sessionStorage.getItem('bora-relogio') || null)
+  const demo = url.searchParams.get('demo')
+  if (demo) {
+    const { carregarDemonstracao } = await import('@/db/demonstracao')
+    await carregarDemonstracao(demo as Parameters<typeof carregarDemonstracao>[0])
+  }
+  if (relogio !== null || demo) {
+    url.searchParams.delete('agora')
+    url.searchParams.delete('demo')
+    history.replaceState(null, '', url)
+  }
+}
+
+void prepararDesenvolvimento().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})

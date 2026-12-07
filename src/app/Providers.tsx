@@ -1,0 +1,32 @@
+import { MotionConfig } from 'motion/react'
+import { useEffect, type ReactNode } from 'react'
+import { Toaster } from '@/components/ui/sonner'
+import { pedirPersistencia } from '@/db/banco'
+import { useUi } from '@/store/ui'
+
+function useTemaAplicado() {
+  const tema = useUi((s) => s.tema)
+  useEffect(() => {
+    const midia = window.matchMedia('(prefers-color-scheme: dark)')
+    const aplicar = () => {
+      const escuro = tema === 'escuro' || (tema === 'sistema' && midia.matches)
+      document.documentElement.classList.toggle('dark', escuro)
+    }
+    aplicar()
+    midia.addEventListener('change', aplicar)
+    return () => midia.removeEventListener('change', aplicar)
+  }, [tema])
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  useTemaAplicado()
+  useEffect(() => {
+    void pedirPersistencia()
+  }, [])
+  return (
+    <MotionConfig reducedMotion="user">
+      {children}
+      <Toaster position="top-center" />
+    </MotionConfig>
+  )
+}

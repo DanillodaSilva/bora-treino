@@ -1,7 +1,7 @@
 import type { DataISO, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
 import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
 import { diasPlanejados } from './plano'
-import { ehRecorde, type SerieBase } from './progressao'
+import { e1rm, ehRecorde, type SerieBase } from './progressao'
 
 export const LIMITES = [0, 30, 80, 160, 280, 450, 700, 1000, 1400, 2000]
 
@@ -162,4 +162,39 @@ export function calcularMascote(entrada: EntradaMascote): EstadoMascote {
     humor: humorDa(entrada),
     ultimoGanho: ganhos.at(-1)?.total ?? 0,
   }
+}
+
+export function recordesDaSessao<T extends SerieBaseXp>(
+  sessaoId: string,
+  sessoes: SessaoBase[],
+  series: T[],
+): T[] {
+  const alvo = sessoes.find((s) => s.id === sessaoId)
+  if (!alvo) return []
+  const anteriores = new Set(
+    sessoes
+      .filter((s) => s.status === 'concluida' && s.id !== sessaoId && ordemSessao(s, alvo) < 0)
+      .map((s) => s.id),
+  )
+  const historico = new Map<string, SerieBase[]>()
+  for (const s of series) {
+    if (!s.feita || !anteriores.has(s.sessaoId)) continue
+    historico.set(s.chave, [...(historico.get(s.chave) ?? []), s])
+  }
+  const resultado: T[] = []
+  const melhorPorChave = new Map<string, T>()
+  for (const s of series) {
+    if (s.sessaoId !== sessaoId || !s.feita) continue
+    if (!ehRecorde(s, historico.get(s.chave) ?? [])) continue
+    const atual = melhorPorChave.get(s.chave)
+    if (!atual || (e1rmDe(s) ?? s.cargaKg ?? 0) > (e1rmDe(atual) ?? atual.cargaKg ?? 0)) {
+      melhorPorChave.set(s.chave, s)
+    }
+  }
+  resultado.push(...melhorPorChave.values())
+  return resultado
+}
+
+function e1rmDe(s: SerieBase): number | null {
+  return e1rm(s.cargaKg, s.reps)
 }
