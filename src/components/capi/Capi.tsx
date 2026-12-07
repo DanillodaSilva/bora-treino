@@ -1,0 +1,316 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { mola, molaSuave } from '@/app/movimento'
+import { NOMES_ESTAGIO } from '@/dominio/mascote'
+import type { Humor } from '@/tipos'
+import { configDoEstagio } from './estagios'
+import {
+  Aura,
+  Boca,
+  Braco,
+  Brilho,
+  Cabeca,
+  Coracao,
+  Corpo,
+  Gota,
+  Olhos,
+  Orelha,
+  Pernas,
+} from './partes'
+
+const NOMES_HUMOR: Record<Humor, string> = {
+  feliz: 'feliz',
+  orgulhosa: 'orgulhosa',
+  descanso: 'descansando',
+  saudade: 'com saudade',
+  dormindo: 'dormindo',
+  comemorando: 'comemorando',
+}
+
+const ANGULOS: Record<'repouso' | 'flexao' | 'alto', number> = {
+  repouso: 18,
+  flexao: 90,
+  alto: 165,
+}
+
+export interface CapiProps {
+  estagio: number
+  humor: Humor
+  tamanho?: number
+  nome?: string
+  interativa?: boolean
+  silhueta?: boolean
+  onToque?: () => void
+  onSegurar?: () => void
+  className?: string
+}
+
+function useVisivel<T extends Element>() {
+  const ref = useRef<T>(null)
+  const [visivel, setVisivel] = useState(true)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const obs = new IntersectionObserver(([e]) => setVisivel(e.isIntersecting))
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return { ref, visivel }
+}
+
+function usePiscar(ativo: boolean) {
+  const [piscando, setPiscando] = useState(false)
+  useEffect(() => {
+    if (!ativo) return
+    let t1: ReturnType<typeof setTimeout>
+    let t2: ReturnType<typeof setTimeout>
+    const agendar = () => {
+      t1 = setTimeout(
+        () => {
+          setPiscando(true)
+          t2 = setTimeout(() => {
+            setPiscando(false)
+            agendar()
+          }, 140)
+        },
+        3000 + Math.random() * 3000,
+      )
+    }
+    agendar()
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [ativo])
+  return piscando
+}
+
+export function Capi({
+  estagio,
+  humor,
+  tamanho = 160,
+  nome = 'Capi',
+  interativa = false,
+  silhueta = false,
+  onToque,
+  onSegurar,
+  className,
+}: CapiProps) {
+  const cfg = configDoEstagio(estagio)
+  const reduzido = useReducedMotion() ?? false
+  const { ref, visivel } = useVisivel<HTMLDivElement>()
+  const piscando = usePiscar(visivel && humor !== 'dormindo' && !silhueta)
+  const [flexionando, setFlexionando] = useState(false)
+  const [coracoes, setCoracoes] = useState(0)
+  const segurar = useRef<{ timer: ReturnType<typeof setTimeout> | null; disparou: boolean }>({
+    timer: null,
+    disparou: false,
+  })
+
+  useEffect(() => {
+    if (!flexionando) return
+    const t = setTimeout(() => setFlexionando(false), 400)
+    return () => clearTimeout(t)
+  }, [flexionando])
+
+  useEffect(() => {
+    if (!coracoes) return
+    const t = setTimeout(() => setCoracoes(0), 1000)
+    return () => clearTimeout(t)
+  }, [coracoes])
+
+  const pose =
+    humor === 'comemorando' ? 'alto' : humor === 'orgulhosa' || flexionando ? 'flexao' : 'repouso'
+  const angulo = ANGULOS[pose]
+  const flexionado = pose === 'flexao'
+  const itemDir = humor === 'descanso' ? 'garrafa' : cfg.halter ? 'halter' : null
+  const anguloDir = humor === 'descanso' && pose === 'repouso' ? 6 : angulo
+  const olhar = humor === 'saudade' ? 2.5 : 0
+  const animado = visivel && !reduzido && !silhueta
+  const transicao = reduzido ? { duration: 0 } : mola
+
+  function aoPressionar(e: PointerEvent) {
+    if (!interativa) return
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    segurar.current.disparou = false
+    segurar.current.timer = setTimeout(() => {
+      segurar.current.disparou = true
+      setCoracoes((n) => n + 1)
+      onSegurar?.()
+    }, 600)
+  }
+
+  function aoSoltar() {
+    if (!interativa) return
+    if (segurar.current.timer) clearTimeout(segurar.current.timer)
+    if (!segurar.current.disparou) {
+      setFlexionando(true)
+      onToque?.()
+    }
+  }
+
+  function aoCancelar() {
+    if (segurar.current.timer) clearTimeout(segurar.current.timer)
+  }
+
+  const rotulo = `${nome}, ${NOMES_ESTAGIO[cfg.halter ? Math.round(estagio) : 0] ?? ''}, ${NOMES_HUMOR[humor]}`
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={{
+        width: tamanho,
+        height: tamanho,
+        touchAction: interativa ? 'manipulation' : undefined,
+      }}
+      role={interativa ? 'button' : 'img'}
+      tabIndex={interativa ? 0 : undefined}
+      aria-label={interativa ? `${rotulo}. Toque para interagir` : rotulo}
+      onPointerDown={aoPressionar}
+      onPointerUp={aoSoltar}
+      onPointerCancel={aoCancelar}
+      onPointerLeave={aoCancelar}
+      onKeyDown={(e) => {
+        if (interativa && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          setFlexionando(true)
+          onToque?.()
+        }
+      }}
+    >
+      <svg
+        viewBox="0 0 200 200"
+        width={tamanho}
+        height={tamanho}
+        aria-hidden="true"
+        style={{
+          overflow: 'visible',
+          filter: silhueta ? 'brightness(0) opacity(0.18)' : undefined,
+        }}
+      >
+        {cfg.aura && !silhueta && <Aura />}
+        <motion.g
+          animate={humor === 'comemorando' && animado ? { y: [0, -12, 0, 0] } : { y: 0 }}
+          transition={
+            humor === 'comemorando' && animado
+              ? { duration: 1.1, times: [0, 0.3, 0.6, 1], repeat: Infinity, ease: 'easeOut' }
+              : molaSuave
+          }
+        >
+          <g transform={`translate(100 192) scale(${cfg.escalaGeral}) translate(-100 -192)`}>
+            <motion.g
+              style={{ originX: 0.5, originY: 1 }}
+              animate={animado ? { scaleY: [1, 1.02, 1] } : { scaleY: 1 }}
+              transition={
+                animado ? { duration: 3, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.15 }
+              }
+            >
+              <Pernas cfg={cfg} />
+              <g transform={`translate(0 ${-cfg.postura * 0.4})`}>
+                <Corpo cfg={cfg} />
+              </g>
+              {(['esq', 'dir'] as const).map((lado) => {
+                const x = lado === 'esq' ? 60 - cfg.ombro : 140 + cfg.ombro
+                const graus = lado === 'esq' ? angulo : -anguloDir
+                return (
+                  <g key={lado} transform={`translate(${x} ${124 - cfg.postura * 0.4})`}>
+                    <motion.g
+                      style={{ originX: 0.5, originY: 0.5 }}
+                      initial={false}
+                      animate={{ rotate: graus, scale: cfg.escalaBraco }}
+                      transition={transicao}
+                    >
+                      <Braco
+                        cfg={cfg}
+                        lado={lado}
+                        item={lado === 'dir' ? itemDir : null}
+                        flexionado={flexionado}
+                      />
+                    </motion.g>
+                  </g>
+                )
+              })}
+              <g transform={`translate(0 ${-cfg.postura})`}>
+                <Orelha lado="esq" caida={humor === 'saudade'} />
+                <Orelha lado="dir" caida={humor === 'saudade'} />
+                <Cabeca cfg={cfg} />
+                <Olhos humor={humor} olhar={olhar} />
+                {humor !== 'dormindo' &&
+                  [80, 120].map((cx) => (
+                    <motion.rect
+                      key={cx}
+                      x={cx - 7.5}
+                      y={48 + olhar}
+                      width="15"
+                      height="15"
+                      rx="6"
+                      fill="var(--capi-pelo)"
+                      style={{ originY: 0 }}
+                      initial={false}
+                      animate={{ scaleY: piscando ? 1 : humor === 'descanso' ? 0.55 : 0 }}
+                      transition={{ duration: 0.07 }}
+                    />
+                  ))}
+                <Boca humor={humor} />
+                {humor === 'saudade' && <Gota />}
+              </g>
+            </motion.g>
+          </g>
+        </motion.g>
+        {humor === 'orgulhosa' && !silhueta && (
+          <g>
+            {[
+              [36, 64, 8, 0],
+              [168, 70, 5, 0.8],
+            ].map(([x, y, r, atraso]) => (
+              <motion.g
+                key={x}
+                animate={
+                  animado ? { scale: [0.7, 1.1, 0.7], opacity: [0.6, 1, 0.6] } : { scale: 1 }
+                }
+                transition={
+                  animado ? { duration: 1.6, repeat: Infinity, delay: atraso } : { duration: 0 }
+                }
+              >
+                <Brilho x={x} y={y} r={r} />
+              </motion.g>
+            ))}
+          </g>
+        )}
+        {humor === 'dormindo' && !silhueta && (
+          <g fill="var(--muted-foreground)" fontFamily="inherit" fontWeight="800">
+            {[0, 1].map((i) => (
+              <motion.text
+                key={i}
+                x={150 + i * 14}
+                y={40 - i * 14}
+                fontSize={16 - i * 3}
+                animate={animado ? { y: [0, -10], opacity: [0, 1, 0] } : { opacity: 1 }}
+                transition={
+                  animado ? { duration: 2.4, repeat: Infinity, delay: i * 1.2 } : { duration: 0 }
+                }
+              >
+                z
+              </motion.text>
+            ))}
+          </g>
+        )}
+        <AnimatePresence>
+          {coracoes > 0 &&
+            [70, 100, 130].map((x, i) => (
+              <motion.g
+                key={`${coracoes}-${x}`}
+                initial={{ y: 0, opacity: 0 }}
+                animate={reduzido ? { opacity: [0, 1, 0] } : { y: -50, opacity: [0, 1, 0] }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.9, delay: i * 0.08 }}
+              >
+                <Coracao x={x} y={40} />
+              </motion.g>
+            ))}
+        </AnimatePresence>
+      </svg>
+    </div>
+  )
+}
