@@ -1,4 +1,5 @@
-import { FICHA_EXEMPLO, montarFicha } from '@/importacao/exemplo'
+import { FICHA_EXEMPLO } from '@/importacao/exemplo'
+import { montarFicha } from '@/importacao/tipos'
 import type { ExercicioPlano, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { db, novoId } from './banco'
 import { apagarTudo } from './backup'

@@ -1,33 +1,4 @@
-import { novoId } from '@/db/banco'
-import { agora } from '@/dominio/datas'
-import { normalizarNome } from '@/dominio/formatos'
-import { grupoAutomatico } from '@/dominio/grupos'
-import type { DataISO, DiaSemana, ExercicioPlano, Ficha, OrigemFicha, Treino } from '@/tipos'
-
-export interface ExercicioFonte {
-  nome: string
-  series: number
-  repsMin: number | null
-  repsMax: number | null
-  repsTexto?: string | null
-  descansoSeg: number | null
-  cargaKg: number | null
-  observacao?: string | null
-}
-
-export interface TreinoFonte {
-  letra: string
-  nome: string
-  dias: DiaSemana[]
-  exercicios: ExercicioFonte[]
-}
-
-export interface FichaFonte {
-  nome: string
-  inicio?: DataISO | null
-  observacoes?: string | null
-  treinos: TreinoFonte[]
-}
+import type { ExercicioFonte, FichaFonte } from './tipos'
 
 const ex = (
   nome: string,
@@ -78,52 +49,4 @@ export const FICHA_EXEMPLO: FichaFonte = {
       ],
     },
   ],
-}
-
-export function montarFicha(
-  fonte: FichaFonte,
-  origem: OrigemFicha,
-  inicio: DataISO,
-): { ficha: Ficha; treinos: Treino[]; exercicios: ExercicioPlano[] } {
-  const ficha: Ficha = {
-    id: novoId(),
-    nome: fonte.nome,
-    inicio: fonte.inicio ?? inicio,
-    ativa: true,
-    origem,
-    observacoes: fonte.observacoes ?? null,
-    criadaEm: agora().toISOString(),
-  }
-  const treinos: Treino[] = []
-  const exercicios: ExercicioPlano[] = []
-  fonte.treinos.forEach((t, ordem) => {
-    const treino: Treino = {
-      id: novoId(),
-      fichaId: ficha.id,
-      letra: t.letra,
-      nome: t.nome,
-      dias: [...t.dias].sort(),
-      ordem,
-    }
-    treinos.push(treino)
-    t.exercicios.forEach((e, i) => {
-      exercicios.push({
-        id: novoId(),
-        treinoId: treino.id,
-        ordem: i,
-        nome: e.nome,
-        chave: normalizarNome(e.nome),
-        grupo: grupoAutomatico(e.nome),
-        series: e.series,
-        repsMin: e.repsMin,
-        repsMax: e.repsMax,
-        repsTexto: e.repsTexto ?? null,
-        descansoSeg: e.descansoSeg,
-        cargaInicialKg: e.cargaKg,
-        incrementoKg: 2.5,
-        observacao: e.observacao ?? null,
-      })
-    })
-  })
-  return { ficha, treinos, exercicios }
 }

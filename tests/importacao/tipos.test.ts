@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { FICHA_EXEMPLO, montarFicha } from '@/importacao/exemplo'
+import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import {
   esquemaExercicio,
   esquemaRascunho,
   exercicioVazio,
   fichaDoRascunho,
+  montarFicha,
   rascunhoDeFicha,
   rascunhoVazio,
   renomeiaHistorico,

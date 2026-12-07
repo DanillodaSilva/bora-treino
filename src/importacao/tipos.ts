@@ -11,6 +11,39 @@ export type Confianca = 'alta' | 'media' | 'baixa'
 export const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F'] as const
 export const MAX_TREINOS = LETRAS.length
 
+export interface ExercicioFonte {
+  nome: string
+  series: number | null
+  repsMin: number | null
+  repsMax: number | null
+  repsTexto?: string | null
+  descansoSeg: number | null
+  cargaKg: number | null
+  observacao?: string | null
+  confianca?: Confianca
+}
+
+export interface TreinoFonte {
+  letra?: string
+  nome: string
+  dias: DiaSemana[]
+  exercicios: ExercicioFonte[]
+}
+
+export interface FichaFonte {
+  nome: string
+  inicio?: DataISO | null
+  observacoes?: string | null
+  treinos: TreinoFonte[]
+}
+
+export interface Leitura {
+  origem: OrigemFicha
+  fonte: FichaFonte
+  naoReconhecidas: string[]
+  avisos: string[]
+}
+
 export interface RascunhoExercicio {
   id: string
   nome: string
@@ -182,4 +215,32 @@ export function fichaDoRascunho(
 
 export function renomeiaHistorico(e: RascunhoExercicio, nome: string): boolean {
   return e.chaveOriginal !== null && normalizarNome(nome) !== e.chaveOriginal
+}
+
+export function rascunhoDeFonte(fonte: FichaFonte, inicio: DataISO): RascunhoFicha {
+  return {
+    nome: fonte.nome,
+    inicio: fonte.inicio ?? inicio,
+    observacoes: fonte.observacoes ?? null,
+    treinos: fonte.treinos.slice(0, MAX_TREINOS).map((t) => ({
+      id: novoId(),
+      nome: t.nome,
+      dias: [...t.dias],
+      exercicios: t.exercicios.map((e) => ({
+        ...exercicioVazio(e.nome),
+        series: e.series ?? 3,
+        repsMin: e.repsMin,
+        repsMax: e.repsMax,
+        repsTexto: e.repsTexto ?? null,
+        descansoSeg: e.descansoSeg,
+        cargaInicialKg: e.cargaKg,
+        observacao: e.observacao ?? null,
+        confianca: e.confianca,
+      })),
+    })),
+  }
+}
+
+export function montarFicha(fonte: FichaFonte, origem: OrigemFicha, inicio: DataISO) {
+  return fichaDoRascunho(rascunhoDeFonte(fonte, inicio), null, origem)
 }

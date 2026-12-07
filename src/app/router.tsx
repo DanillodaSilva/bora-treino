@@ -5,6 +5,7 @@ import Calendario from '@/pages/Calendario'
 import Ficha from '@/pages/Ficha'
 import FichaEditar from '@/pages/FichaEditar'
 import Hoje from '@/pages/Hoje'
+import Importar from '@/pages/Importar'
 import Perfil from '@/pages/Perfil'
 import Progresso from '@/pages/Progresso'
 import ResumoSessao from '@/pages/ResumoSessao'
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
           { path: '/sessao/:id/resumo', element: <ResumoSessao /> },
           { path: '/ficha', element: <Ficha /> },
           { path: '/ficha/editar', element: <FichaEditar /> },
+          { path: '/importar', element: <Importar /> },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

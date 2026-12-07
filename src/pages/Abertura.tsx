@@ -1,5 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Dumbbell, FileUp, PencilLine, Sparkles, type LucideIcon } from 'lucide-react'
+import {
+  ArrowLeft,
+  Dumbbell,
+  FileDown,
+  FileUp,
+  PencilLine,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch, type FieldPath } from 'react-hook-form'
@@ -14,7 +22,9 @@ import { Input } from '@/components/ui/input'
 import { novoId } from '@/db/banco'
 import { salvarFichaCompleta, salvarPerfil, salvarPesagem } from '@/db/repositorios'
 import { agora, hojeISO } from '@/dominio/datas'
-import { FICHA_EXEMPLO, montarFicha } from '@/importacao/exemplo'
+import { baixarModelo } from '@/importacao/baixarModelo'
+import { FICHA_EXEMPLO } from '@/importacao/exemplo'
+import { montarFicha } from '@/importacao/tipos'
 import { cn } from '@/lib/utils'
 import type { Experiencia, Objetivo } from '@/tipos'
 
@@ -421,6 +431,16 @@ export default function Abertura() {
                     titulo="Importar PDF"
                     texto="Do modelo do Bora ou da sua academia"
                     onClick={() => void finalizar('importar')}
+                  />
+                  <OpcaoFicha
+                    Icone={FileDown}
+                    titulo="Baixar modelo"
+                    texto="PDF para preencher ou mandar ao personal"
+                    onClick={() =>
+                      void baixarModelo('branco')
+                        .then(() => toast.success('Modelo salvo'))
+                        .catch(() => toast.error('Não deu para gerar o modelo.'))
+                    }
                   />
                   <OpcaoFicha
                     Icone={Sparkles}

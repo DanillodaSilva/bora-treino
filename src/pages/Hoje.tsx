@@ -43,7 +43,8 @@ import { fmtVolume } from '@/dominio/formatos'
 import { calcularMascote, estadoDoXp, recordesDaSessao } from '@/dominio/mascote'
 import { duracaoEstimadaMin, treinosDoDia } from '@/dominio/plano'
 import { volume } from '@/dominio/progressao'
-import { FICHA_EXEMPLO, montarFicha } from '@/importacao/exemplo'
+import { FICHA_EXEMPLO } from '@/importacao/exemplo'
+import { montarFicha } from '@/importacao/tipos'
 import type { DataISO, Serie, Sessao, Treino } from '@/tipos'
 
 function saudacao(data: Date): string {

@@ -12,8 +12,8 @@ import { salvarFichaCompleta } from '@/db/repositorios'
 import { dataCurta, hojeISO, NOMES_DIAS } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { duracaoEstimadaMin } from '@/dominio/plano'
-import { FICHA_EXEMPLO, montarFicha } from '@/importacao/exemplo'
-import { rascunhoDeFicha } from '@/importacao/tipos'
+import { FICHA_EXEMPLO } from '@/importacao/exemplo'
+import { montarFicha, rascunhoDeFicha } from '@/importacao/tipos'
 import type { OrigemFicha } from '@/tipos'
 
 const ORIGENS: Record<OrigemFicha, string> = {
