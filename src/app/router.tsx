@@ -1,20 +1,16 @@
+import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { usePerfil } from '@/db/consultas'
 import { useVoltarAndroid } from '@/nativo/voltar'
-import Abertura from '@/pages/Abertura'
-import Calendario from '@/pages/Calendario'
-import Corpo from '@/pages/Corpo'
-import Exercicio from '@/pages/Exercicio'
-import Ficha from '@/pages/Ficha'
-import FichaEditar from '@/pages/FichaEditar'
 import Hoje from '@/pages/Hoje'
-import Importar from '@/pages/Importar'
-import Perfil from '@/pages/Perfil'
-import Progresso from '@/pages/Progresso'
-import RevisaoImportacao from '@/pages/RevisaoImportacao'
-import ResumoSessao from '@/pages/ResumoSessao'
 import Sessao from '@/pages/Sessao'
 import { Layout, Pilha } from './Layout'
+
+type Modulo = { default: ComponentType }
+
+function pagina(carregar: () => Promise<Modulo>) {
+  return () => carregar().then((m) => ({ Component: m.default }))
+}
 
 function ExigePerfil() {
   useVoltarAndroid()
@@ -34,23 +30,23 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { path: '/', element: <Hoje /> },
-          { path: '/calendario', element: <Calendario /> },
-          { path: '/progresso', element: <Progresso /> },
-          { path: '/perfil', element: <Perfil /> },
+          { path: '/calendario', lazy: pagina(() => import('@/pages/Calendario')) },
+          { path: '/progresso', lazy: pagina(() => import('@/pages/Progresso')) },
+          { path: '/perfil', lazy: pagina(() => import('@/pages/Perfil')) },
         ],
       },
       {
         element: <Pilha />,
         children: [
-          { path: '/abertura', element: <Abertura /> },
+          { path: '/abertura', lazy: pagina(() => import('@/pages/Abertura')) },
           { path: '/sessao/:id', element: <Sessao /> },
-          { path: '/sessao/:id/resumo', element: <ResumoSessao /> },
-          { path: '/ficha', element: <Ficha /> },
-          { path: '/ficha/editar', element: <FichaEditar /> },
-          { path: '/importar', element: <Importar /> },
-          { path: '/importar/revisao', element: <RevisaoImportacao /> },
-          { path: '/progresso/exercicio/:chave', element: <Exercicio /> },
-          { path: '/corpo', element: <Corpo /> },
+          { path: '/sessao/:id/resumo', lazy: pagina(() => import('@/pages/ResumoSessao')) },
+          { path: '/ficha', lazy: pagina(() => import('@/pages/Ficha')) },
+          { path: '/ficha/editar', lazy: pagina(() => import('@/pages/FichaEditar')) },
+          { path: '/importar', lazy: pagina(() => import('@/pages/Importar')) },
+          { path: '/importar/revisao', lazy: pagina(() => import('@/pages/RevisaoImportacao')) },
+          { path: '/progresso/exercicio/:chave', lazy: pagina(() => import('@/pages/Exercicio')) },
+          { path: '/corpo', lazy: pagina(() => import('@/pages/Corpo')) },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
