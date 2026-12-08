@@ -11,10 +11,17 @@ import {
 import { useRef, useState } from 'react'
 import { mola, molaSuave } from '@/app/movimento'
 import { marcarSerie } from '@/db/repositorios'
-import { fmtCarga } from '@/dominio/formatos'
+import {
+  cargaDaSerie,
+  fmtNaUnidade,
+  KG,
+  PLACAS_MAX,
+  rotuloUnidade,
+  valorNaUnidade,
+} from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
 import { vibrar } from '@/nativo/vibrar'
-import type { Serie } from '@/tipos'
+import type { ConfigUnidade, Serie } from '@/tipos'
 import { Explosao } from './Explosao'
 import { Stepper } from './Stepper'
 
@@ -24,12 +31,13 @@ interface Props {
   serie: Serie
   numero: number
   incrementoKg: number
+  config?: ConfigUnidade
   aberta: boolean
   recorde?: boolean
   peloVolume?: boolean
   explosao?: number
   aoAlternar: () => void
-  aoMudar: (parcial: Pick<Partial<Serie>, 'cargaKg' | 'reps'>) => void
+  aoMudar: (parcial: Pick<Partial<Serie>, 'cargaKg' | 'placas' | 'reps'>) => void
   aoMarcada?: (feita: boolean) => void
   aoApagar: () => void
 }
@@ -38,6 +46,7 @@ export function LinhaSerie({
   serie,
   numero,
   incrementoKg,
+  config = KG,
   aberta,
   recorde = false,
   peloVolume = false,
@@ -66,7 +75,12 @@ export function LinhaSerie({
     animate(x, 0, mola)
   }
 
-  const carga = serie.cargaKg === null ? '– kg' : fmtCarga(serie.cargaKg)
+  const placas = config.unidade === 'placa'
+  const valorCarga = valorNaUnidade(serie, config.unidade)
+  const carga =
+    valorCarga === null
+      ? `– ${rotuloUnidade(config.unidade)}`
+      : fmtNaUnidade(config.unidade)(valorCarga)
   const reps = serie.reps === null ? '–' : serie.reps
 
   return (
@@ -200,13 +214,13 @@ export function LinhaSerie({
             >
               <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 px-1 pt-1 pb-2">
                 <Stepper
-                  rotulo="Carga (kg)"
-                  valor={serie.cargaKg}
-                  passo={incrementoKg}
+                  rotulo={placas ? 'Placas' : 'Carga (kg)'}
+                  valor={valorCarga}
+                  passo={placas ? 1 : incrementoKg}
                   min={0}
-                  max={500}
-                  decimal
-                  aoMudar={(cargaKg) => aoMudar({ cargaKg })}
+                  max={placas ? PLACAS_MAX : 500}
+                  decimal={!placas}
+                  aoMudar={(valor) => aoMudar(cargaDaSerie(valor, config))}
                 />
                 <Stepper
                   rotulo="Repetições"

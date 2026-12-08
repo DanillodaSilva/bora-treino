@@ -6,6 +6,7 @@ import {
   NotebookPen,
   Plus,
   Repeat2,
+  Scale,
   SkipForward,
   TrendingUp,
 } from 'lucide-react'
@@ -18,12 +19,13 @@ import { Confirmar } from '@/components/shared/Confirmar'
 import { CronometroDescanso } from '@/components/shared/CronometroDescanso'
 import { DicaVolume } from '@/components/shared/DicaVolume'
 import { Folha } from '@/components/shared/Folha'
+import { FolhaUnidade } from '@/components/shared/FolhaUnidade'
 import { LinhaSerie } from '@/components/shared/LinhaSerie'
 import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useHistoricoChaves, useSessao, type HistoricoChave } from '@/db/consultas'
+import { useHistoricoChaves, usePerfil, useSessao, type HistoricoChave } from '@/db/consultas'
 import {
   adicionarExercicioNaSessao,
   adicionarSerie,
@@ -31,6 +33,7 @@ import {
   atualizarSerie,
   atualizarSessao,
   concluirSessao,
+  definirUnidade,
   pularExercicio,
   restaurarSeries,
   trocarExercicioNaSessao,
@@ -38,6 +41,7 @@ import {
 import { agora } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
+import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
 import { simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
@@ -112,6 +116,7 @@ export default function Sessao() {
   const navigate = useNavigate()
   const reduzido = useReducedMotion()
   const dados = useSessao(id)
+  const perfil = usePerfil()
   const series = useMemo(() => dados?.series ?? [], [dados])
   const historico = useHistoricoChaves(
     id,
@@ -143,6 +148,7 @@ export default function Sessao() {
   const [menu, setMenu] = useState<number | null>(null)
   const [trocando, setTrocando] = useState<number | null>(null)
   const [observando, setObservando] = useState<number | null>(null)
+  const [unidadeDe, setUnidadeDe] = useState<number | null>(null)
   const [adicionando, setAdicionando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [saindo, setSaindo] = useState(false)
@@ -234,6 +240,7 @@ export default function Sessao() {
   }
 
   const blocoMenu = blocos.find((b) => b.ordem === menu) ?? null
+  const blocoUnidade = blocos.find((b) => b.ordem === unidadeDe) ?? null
   const blocoObs = blocos.find((b) => b.ordem === observando) ?? null
 
   return (
@@ -272,8 +279,14 @@ export default function Sessao() {
           const aberto = blocoAberto(b)
           const completo = b.feitas === b.series.length
           const hist = historico?.[b.chave]
-          const ultima = hist ? textoUltima(hist.ultima) : null
-          const sugestao = hist && b.plano ? sugestaoCarga(hist.ultima, b.plano) : null
+          const config = configDaChave(perfil, b.chave)
+          const fmt = fmtNaUnidade(config.unidade)
+          const ultimaNaUnidade = hist ? naUnidade(hist.ultima, config.unidade) : null
+          const ultima = ultimaNaUnidade ? textoUltima(ultimaNaUnidade, fmt) : null
+          const sugestao =
+            ultimaNaUnidade && b.plano
+              ? sugestaoCarga(ultimaNaUnidade, planoNaUnidade(b.plano, config.unidade), fmt)
+              : null
           return (
             <motion.li
               key={b.ordem}
@@ -369,6 +382,7 @@ export default function Sessao() {
                           serie={s}
                           numero={n + 1}
                           incrementoKg={b.plano?.incrementoKg ?? 2.5}
+                          config={config}
                           aberta={linhaAberta(b) === s.id}
                           recorde={recordes.has(s.id)}
                           peloVolume={instante - (peloVolume[s.id] ?? -Infinity) < MS_SELO_VOLUME}
@@ -436,6 +450,14 @@ export default function Sessao() {
             }}
           />
           <OpcaoMenu
+            icone={<Scale aria-hidden />}
+            texto="Carga em kg ou placas"
+            onClick={() => {
+              setUnidadeDe(menu)
+              setMenu(null)
+            }}
+          />
+          <OpcaoMenu
             icone={<NotebookPen aria-hidden />}
             texto="Observação"
             onClick={() => {
@@ -466,6 +488,16 @@ export default function Sessao() {
         aoFechar={() => setAdicionando(false)}
         aoSalvar={async (nome, n) => {
           await adicionarExercicioNaSessao(sessao.id, nome, n)
+        }}
+      />
+
+      <FolhaUnidade
+        aberta={unidadeDe !== null}
+        nome={blocoUnidade?.nome ?? ''}
+        config={configDaChave(perfil, blocoUnidade?.chave ?? '')}
+        aoFechar={() => setUnidadeDe(null)}
+        aoSalvar={async (config) => {
+          if (blocoUnidade) await definirUnidade(blocoUnidade.chave, config)
         }}
       />
 

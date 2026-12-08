@@ -6,9 +6,9 @@ import { Linha } from '@/components/graficos/Linha'
 import { COR } from '@/components/graficos/tema'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
-import { useFichaAtiva, useHistorico } from '@/db/consultas'
+import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
 import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
-import { fmtCarga, fmtInteiro, fmtVolume, numeroCarga } from '@/dominio/formatos'
+import { fmtInteiro, fmtVolume, numeroCarga } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import {
   e1rm,
@@ -19,6 +19,7 @@ import {
   variacaoPct,
   type Periodo,
 } from '@/dominio/progressao'
+import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
 
@@ -34,12 +35,19 @@ export default function Exercicio() {
   const navigate = useNavigate()
   const historico = useHistorico()
   const ficha = useFichaAtiva()
+  const perfil = usePerfil()
   const hoje = hojeISO(useAgora())
   const [periodo, setPeriodo] = useState<Periodo>('12s')
 
   const dados = useMemo(() => {
     if (!historico) return null
-    const doExercicio = historico.series.filter((s) => s.chave === chave)
+    const config = configDaChave(perfil, chave)
+    const emPlacas = config.unidade === 'placa' && !config.kgPorPlaca
+    const fmt = fmtNaUnidade(emPlacas ? 'placa' : 'kg')
+    const doExercicio = naUnidade(
+      historico.series.filter((s) => s.chave === chave),
+      emPlacas ? 'placa' : 'kg',
+    )
     const pontos = historicoPorChave(historico.sessoes, doExercicio).get(chave) ?? []
     const plano = ficha
       ? Object.values(ficha.exercicios)
@@ -54,10 +62,18 @@ export default function Exercicio() {
       nome: plano?.nome ?? doExercicio.at(-1)?.nomeExercicio ?? chave,
       grupo: plano?.grupo ?? doExercicio.at(-1)?.grupo ?? null,
       pontos,
-      sugestao: plano ? sugestaoCarga(ultimaSerie, plano) : null,
+      sugestao: plano
+        ? sugestaoCarga(
+            naUnidade(ultimaSerie, config.unidade),
+            planoNaUnidade(plano, config.unidade),
+            fmtNaUnidade(config.unidade),
+          )
+        : null,
       temPlano: !!plano,
+      emPlacas,
+      fmt,
     }
-  }, [historico, ficha, chave])
+  }, [historico, ficha, chave, perfil])
 
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/progresso'))
 
@@ -111,16 +127,23 @@ export default function Exercicio() {
           <section className="cartao flex flex-col gap-2 p-3" aria-labelledby="titulo-1rm">
             <div className="flex items-baseline justify-between gap-2 px-1">
               <h2 id="titulo-1rm" className="text-heading">
-                1RM estimado
+                {dados.emPlacas ? 'Placas por treino' : '1RM estimado'}
               </h2>
-              {variacao !== null && (
+              {variacao !== null && !dados.emPlacas && (
                 <span className="tabular text-label text-muted-foreground">
                   {variacao > 0 ? '+' : ''}
                   {variacao}% desde o início
                 </span>
               )}
             </div>
-            {visiveis.length ? (
+            {visiveis.length && dados.emPlacas ? (
+              <Linha
+                titulo="Placas da melhor série por treino"
+                dados={visiveis.map((p) => ({ data: p.data, carga: p.cargaKg }))}
+                series={[{ chave: 'carga', nome: 'Placas da melhor série', cor: COR.serie1 }]}
+                formatar={(v) => fmtInteiro(v)}
+              />
+            ) : visiveis.length ? (
               <Linha
                 titulo="1RM estimado e carga da melhor série por treino"
                 dados={visiveis.map((p) => ({ data: p.data, e1rm: p.e1rm, carga: p.cargaKg }))}
@@ -137,7 +160,7 @@ export default function Exercicio() {
             )}
           </section>
 
-          {visiveis.length > 0 && (
+          {visiveis.length > 0 && !dados.emPlacas && (
             <section className="cartao flex flex-col gap-2 p-3" aria-labelledby="titulo-volume">
               <h2 id="titulo-volume" className="px-1 text-heading">
                 Volume por treino
@@ -175,14 +198,14 @@ export default function Exercicio() {
               </h2>
               <ul>
                 {recordes.map((p) => {
-                  const est = e1rm(p.recorde!.cargaKg, p.recorde!.reps)
+                  const est = dados.emPlacas ? null : e1rm(p.recorde!.cargaKg, p.recorde!.reps)
                   return (
                     <li
                       key={p.sessaoId}
                       className="flex min-h-12 items-center gap-3 border-t border-border px-2.5 py-2"
                     >
                       <span className="tabular flex-1 text-body font-semibold">
-                        {p.recorde!.cargaKg !== null ? fmtCarga(p.recorde!.cargaKg) : '–'} ×{' '}
+                        {p.recorde!.cargaKg !== null ? dados.fmt(p.recorde!.cargaKg) : '–'} ×{' '}
                         {p.recorde!.reps ?? '–'}
                         {est !== null && (
                           <span className="font-normal text-muted-foreground">
@@ -217,9 +240,12 @@ export default function Exercicio() {
                     <td className="w-16 px-2.5 py-2.5 align-top text-label text-muted-foreground">
                       <span title={dataPorExtenso(p.data)}>{dataCurta(p.data)}</span>
                     </td>
-                    <td className="tabular py-2.5 align-top text-label">{textoSeries(p.series)}</td>
+                    <td className="tabular py-2.5 align-top text-label">
+                      {textoSeries(p.series)}
+                      {dados.emPlacas && ' placas'}
+                    </td>
                     <td className="tabular px-2.5 py-2.5 text-right align-top text-label whitespace-nowrap text-muted-foreground">
-                      {fmtVolume(p.volumeKg)}
+                      {dados.emPlacas ? '' : fmtVolume(p.volumeKg)}
                     </td>
                   </tr>
                 ))}

@@ -4,8 +4,10 @@ import { useState, type ReactNode } from 'react'
 import { mola } from '@/app/movimento'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { usePerfil } from '@/db/consultas'
+import { definirUnidade } from '@/db/repositorios'
 import { NOMES_DIAS } from '@/dominio/datas'
-import { fmtCarga } from '@/dominio/formatos'
+import { fmtCarga, normalizarNome } from '@/dominio/formatos'
 import { GRUPOS, grupoAutomatico, NOMES_GRUPO } from '@/dominio/grupos'
 import {
   esquemaExercicio,
@@ -18,10 +20,12 @@ import {
   type RascunhoFicha,
   type RascunhoTreino,
 } from '@/importacao/tipos'
+import { configDaChave } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import type { DiaSemana, Grupo } from '@/tipos'
+import type { ConfigUnidade, DiaSemana, Grupo } from '@/tipos'
 import { Confirmar } from './Confirmar'
 import { Folha } from './Folha'
+import { CamposUnidade, configFinal } from './FolhaUnidade'
 import { Stepper } from './Stepper'
 
 const DIAS: DiaSemana[] = [1, 2, 3, 4, 5, 6, 7]
@@ -286,12 +290,16 @@ function FolhaExercicio({
   const [grupoManual, setGrupoManual] = useState(!novo)
   const [erros, setErros] = useState<Record<string, string>>({})
   const [confirmandoNome, setConfirmandoNome] = useState(false)
+  const perfil = usePerfil()
+  const [unidadeEditada, setUnidadeEditada] = useState<ConfigUnidade | null>(null)
+  const unidade = unidadeEditada ?? configDaChave(perfil, normalizarNome(e?.nome ?? ''))
 
   function campo<K extends keyof RascunhoExercicio>(k: K, v: RascunhoExercicio[K]) {
     setE((atual) => (atual ? { ...atual, [k]: v } : atual))
   }
 
   function concluir(final: RascunhoExercicio) {
+    if (unidadeEditada) void definirUnidade(normalizarNome(final.nome), configFinal(unidadeEditada))
     aoSalvar({ ...final, nome: final.nome.trim(), confianca: undefined })
     aoFechar()
   }
@@ -407,27 +415,30 @@ function FolhaExercicio({
             max={600}
             inicial={90}
           />
-          <div className="grid grid-cols-2 gap-2">
-            <Stepper
-              rotulo="Carga inicial (kg)"
-              valor={e.cargaInicialKg}
-              aoMudar={(v) => campo('cargaInicialKg', v === null ? null : Math.round(v * 4) / 4)}
-              passo={e.incrementoKg}
-              min={0}
-              max={500}
-              decimal
-              inicial={10}
-            />
-            <Stepper
-              rotulo="Incremento (kg)"
-              valor={e.incrementoKg}
-              aoMudar={(v) => campo('incrementoKg', v === null ? 2.5 : Math.round(v * 4) / 4)}
-              passo={0.25}
-              min={0.25}
-              max={20}
-              decimal
-            />
-          </div>
+          <CamposUnidade config={unidade} aoMudar={setUnidadeEditada} />
+          {unidade.unidade === 'kg' && (
+            <div className="grid grid-cols-2 gap-2">
+              <Stepper
+                rotulo="Carga inicial (kg)"
+                valor={e.cargaInicialKg}
+                aoMudar={(v) => campo('cargaInicialKg', v === null ? null : Math.round(v * 4) / 4)}
+                passo={e.incrementoKg}
+                min={0}
+                max={500}
+                decimal
+                inicial={10}
+              />
+              <Stepper
+                rotulo="Incremento (kg)"
+                valor={e.incrementoKg}
+                aoMudar={(v) => campo('incrementoKg', v === null ? 2.5 : Math.round(v * 4) / 4)}
+                passo={0.25}
+                min={0.25}
+                max={20}
+                decimal
+              />
+            </div>
+          )}
           <Linha rotulo="Observação" erro={erros.observacao}>
             <Input
               value={e.observacao ?? ''}
