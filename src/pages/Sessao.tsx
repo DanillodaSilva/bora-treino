@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { mola, molaSuave } from '@/app/movimento'
+import { sincronizar } from '@/app/useRegistroRapido'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { CronometroDescanso } from '@/components/shared/CronometroDescanso'
 import { DicaVolume } from '@/components/shared/DicaVolume'
@@ -32,6 +33,7 @@ import {
   apagarSerie,
   atualizarSerie,
   atualizarSessao,
+  cancelarSessao,
   concluirSessao,
   definirUnidade,
   pularExercicio,
@@ -44,7 +46,7 @@ import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
 import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import { simulandoRegistroRapido } from '@/nativo/registroRapido'
+import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
 import { vibrar } from '@/nativo/vibrar'
 import { useDescanso } from '@/store/descanso'
@@ -154,6 +156,8 @@ export default function Sessao() {
   const [adicionando, setAdicionando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [saindo, setSaindo] = useState(false)
+  const [cancelando, setCancelando] = useState(false)
+  const [cancelou, setCancelou] = useState(false)
   useInterceptarVoltar(() => {
     setSaindo(true)
     return true
@@ -185,7 +189,9 @@ export default function Sessao() {
     [blocos, historico],
   )
 
-  if (dados === undefined) return <main className="min-h-dvh bg-background" aria-busy="true" />
+  if (dados === undefined || cancelou) {
+    return <main className="min-h-dvh bg-background" aria-busy="true" />
+  }
   if (dados === null) {
     return (
       <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-background px-4">
@@ -240,6 +246,19 @@ export default function Sessao() {
     encerrarDescanso()
     vibrar.sucesso()
     navigate(`/sessao/${sessao.id}/resumo`, { replace: true, state: { concluida: true } })
+  }
+
+  async function cancelar() {
+    setCancelou(true)
+    if (registroRapidoDisponivel()) await sincronizar().catch(() => undefined)
+    const apagou = await cancelarSessao(sessao.id)
+    if (!apagou) {
+      setCancelou(false)
+      return
+    }
+    encerrarDescanso()
+    navigate('/', { replace: true })
+    toast('Treino cancelado')
   }
 
   async function pular(ordem: number) {
@@ -523,6 +542,21 @@ export default function Sessao() {
         }
         aoFechar={() => setConcluindo(false)}
         aoConcluir={concluir}
+        aoCancelar={() => {
+          setConcluindo(false)
+          setCancelando(true)
+        }}
+      />
+
+      <Confirmar
+        aberto={cancelando}
+        aoFechar={() => setCancelando(false)}
+        aoConfirmar={() => void cancelar()}
+        titulo="Cancelar o treino?"
+        descricao="O treino e as séries marcadas serão apagados. Ele não conta no histórico, no XP nem nas moedas. Não dá para desfazer."
+        confirmar="Cancelar treino"
+        cancelar="Voltar"
+        perigo
       />
 
       <Confirmar
@@ -568,6 +602,7 @@ function FolhaConcluir(props: {
   aviso: string | null
   aoFechar: () => void
   aoConcluir: (cardioMin: number | null) => Promise<void>
+  aoCancelar: () => void
 }) {
   const [cardio, setCardio] = useState<number | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -632,6 +667,9 @@ function FolhaConcluir(props: {
         </Button>
         <Button variant="ghost" onClick={props.aoFechar}>
           Continuar treinando
+        </Button>
+        <Button variant="ghost" className="text-perigo" onClick={props.aoCancelar}>
+          Cancelar treino
         </Button>
       </div>
     </Folha>

@@ -256,6 +256,16 @@ export async function atualizarSerie(id: Id, parcial: Partial<Omit<Serie, 'id'>>
   await db.series.update(id, parcial)
 }
 
+export async function cancelarSessao(id: Id): Promise<boolean> {
+  return db.transaction('rw', db.sessoes, db.series, async () => {
+    const sessao = await db.sessoes.get(id)
+    if (!sessao || sessao.status !== 'em_andamento') return false
+    await db.series.where('sessaoId').equals(id).delete()
+    await db.sessoes.delete(id)
+    return true
+  })
+}
+
 export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
   await db.series.update(id, { feita, feitaEm: feita ? agora().toISOString() : null })
 }

@@ -4,6 +4,7 @@ import { db, novoId } from '@/db/banco'
 import {
   apagarFicha,
   ativarFicha,
+  cancelarSessao,
   concluirSessao,
   definirTreinoDoDia,
   fichaAtiva,
@@ -126,6 +127,24 @@ describe('banco', () => {
     const series = await seriesDaSessao(s2.id)
     expect(series).toHaveLength(3)
     expect(series.every((s) => s.cargaKg === 40 && s.reps === 10 && !s.feita)).toBe(true)
+  })
+
+  it('cancelar apaga o treino em andamento e as séries dele', async () => {
+    const a = await criar(true)
+    const s = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    const series = await seriesDaSessao(s.id)
+    await marcarSerie(series[0].id, true)
+    expect(await cancelarSessao(s.id)).toBe(true)
+    expect(await db.sessoes.get(s.id)).toBeUndefined()
+    expect(await seriesDaSessao(s.id)).toHaveLength(0)
+  })
+
+  it('não cancela um treino concluído', async () => {
+    const a = await criar(true)
+    const s = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    await concluirSessao(s.id)
+    expect(await cancelarSessao(s.id)).toBe(false)
+    expect(await db.sessoes.get(s.id)).toBeDefined()
   })
 
   it('concluir sem série feita vira checkin', async () => {
