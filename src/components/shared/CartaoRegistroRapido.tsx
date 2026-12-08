@@ -1,5 +1,6 @@
 import { ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { atualizarEstadoServico } from '@/app/useRegistroRapido'
 import { Folha } from '@/components/shared/Folha'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,12 @@ import { cn } from '@/lib/utils'
 import { registroRapido } from '@/nativo/registroRapido'
 import { useRegistroRapido } from '@/store/registroRapido'
 import { useUi } from '@/store/ui'
+
+const FOCO = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+function abrir(acao: () => Promise<void>) {
+  acao().catch(() => toast.error('Não deu para abrir agora. Tente de novo.'))
+}
 
 const MODOS: { valor: ModoRegistroRapido; rotulo: string }[] = [
   { valor: 'andamento', rotulo: 'Só com treino em andamento' },
@@ -47,7 +54,7 @@ export function GuiaRegistroRapido({
           <Button
             variant="secondary"
             className="self-start"
-            onClick={() => void plugin.abrirAcessibilidade()}
+            onClick={() => abrir(plugin.abrirAcessibilidade)}
           >
             Abrir acessibilidade
           </Button>
@@ -67,7 +74,7 @@ export function GuiaRegistroRapido({
           <Button
             variant="secondary"
             className="self-start"
-            onClick={() => void plugin.abrirInfoApp()}
+            onClick={() => abrir(plugin.abrirInfoApp)}
           >
             Abrir informações do app
           </Button>
@@ -103,6 +110,16 @@ export function CartaoRegistroRapido() {
     const estado = await plugin.estado().catch(() => ({ servicoAtivo: false }))
     useRegistroRapido.getState().definirServicoAtivo(estado.servicoAtivo)
     if (!estado.servicoAtivo) setGuia(true)
+  }
+
+  function setas(e: KeyboardEvent<HTMLDivElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+    e.preventDefault()
+    const atual = MODOS.findIndex((m) => m.valor === modo)
+    const passo = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1
+    const proximo = MODOS[(atual + passo + MODOS.length) % MODOS.length]
+    definirModo(proximo.valor)
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-modo="${proximo.valor}"]`)?.focus()
   }
 
   const status = (
@@ -147,6 +164,7 @@ export function CartaoRegistroRapido() {
         <div
           role="radiogroup"
           aria-labelledby="titulo-modo-rapido"
+          onKeyDown={setas}
           className="grid grid-cols-2 gap-1 rounded-botao bg-card-2 p-1"
         >
           {MODOS.map(({ valor, rotulo }) => (
@@ -154,10 +172,13 @@ export function CartaoRegistroRapido() {
               key={valor}
               type="button"
               role="radio"
+              data-modo={valor}
               aria-checked={modo === valor}
+              tabIndex={modo === valor ? 0 : -1}
               onClick={() => definirModo(valor)}
               className={cn(
                 'flex min-h-12 items-center justify-center rounded-campo px-2 py-1.5 text-center text-label leading-tight transition-colors',
+                FOCO,
                 modo === valor
                   ? 'bg-card font-semibold text-foreground shadow-sm'
                   : 'text-muted-foreground',
@@ -177,14 +198,17 @@ export function CartaoRegistroRapido() {
         <button
           type="button"
           onClick={() => setGuia(true)}
-          className="-mx-0.5 flex min-h-12 items-center gap-3 rounded-campo px-1.5 text-left active:bg-card-2"
+          className={cn(
+            '-mx-0.5 flex min-h-12 items-center gap-3 rounded-campo px-1.5 text-left active:bg-card-2',
+            FOCO,
+          )}
         >
           {status}
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         </button>
       )}
 
-      <Button variant="secondary" onClick={() => void registroRapido().testarPopup()}>
+      <Button variant="secondary" onClick={() => abrir(registroRapido().testarPopup)}>
         Testar agora
       </Button>
 

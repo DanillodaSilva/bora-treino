@@ -27,8 +27,12 @@
 
         <TextView
             android:id="@+id/rr_grupo_letra"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="32dp"
+            android:minHeight="32dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:background="@drawable/rr_letra"
             android:gravity="center"
             android:importantForAccessibility="no"

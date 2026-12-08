@@ -21,6 +21,7 @@ export interface ConfigRegistroRapido {
 }
 
 export const DIAS_VALIDADE_FILA = 7
+export const NOME_MAXIMO_FILA = 80
 
 export async function carregarEstadoRetrato(
   config: ConfigRegistroRapido,
@@ -65,6 +66,9 @@ function instante(iso: string): string {
 }
 
 function valida(e: EntradaRapida, hoje: string): boolean {
+  if (typeof e.nomeExercicio !== 'string' || !e.nomeExercicio.trim()) return false
+  if (!Number.isInteger(e.ordemSerie) || e.ordemSerie < 0) return false
+  if (!Number.isInteger(e.ordemExercicio) || e.ordemExercicio < 0) return false
   if (!/^\d{4}-\d{2}-\d{2}$/.test(e.data)) return false
   const dias = diferencaDias(hoje, e.data)
   return dias >= 0 && dias <= DIAS_VALIDADE_FILA
@@ -160,7 +164,8 @@ export async function aplicarPendentes(
         }
         destino.set(e.sessaoId, sessaoId)
       }
-      const chave = normalizarNome(e.chave) || normalizarNome(e.nomeExercicio)
+      const nome = e.nomeExercicio.trim().slice(0, NOME_MAXIMO_FILA)
+      const chave = normalizarNome(e.chave) || normalizarNome(nome)
       const cargaKg = limitarCarga(e.cargaKg)
       const reps = limitarReps(e.reps)
       const feitaEm = instante(e.criadoEm)
@@ -178,9 +183,9 @@ export async function aplicarPendentes(
         id: e.id,
         sessaoId,
         exercicioId: plano ? e.exercicioId : null,
-        nomeExercicio: e.nomeExercicio.trim(),
+        nomeExercicio: nome,
         chave,
-        grupo: plano?.grupo ?? grupoAutomatico(e.nomeExercicio),
+        grupo: plano?.grupo ?? grupoAutomatico(nome),
         ordemExercicio: e.ordemExercicio,
         ordem: e.ordemSerie,
         cargaKg,

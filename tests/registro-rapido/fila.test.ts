@@ -220,4 +220,26 @@ describe('aplicarPendentes', () => {
     const alvo = await db.series.where('origemId').equals(entrada().id).first()
     expect(alvo).toMatchObject({ cargaKg: 62.25, reps: 100 })
   })
+
+  it('descarta nome vazio e ordem negativa e corta nome longo', async () => {
+    const banco = await montarFicha()
+    await montarSessaoDoFixture(banco)
+    const aviso = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const vazia = entrada({ id: 'vazia', exercicioId: null, chave: '', nomeExercicio: '   ' })
+    const negativa = entrada({ id: 'negativa', ordemSerie: -1 })
+    const longa = entrada({
+      id: 'longa',
+      exercicioId: null,
+      chave: '',
+      nomeExercicio: 'x'.repeat(200),
+      ordemExercicio: 7,
+      ordemSerie: 0,
+    })
+    const r = await aplicarPendentes([vazia, negativa, longa], AGORA)
+    expect(r.descartadas.sort()).toEqual(['negativa', 'vazia'])
+    expect(r.aplicadas).toEqual(['longa'])
+    const nova = await db.series.get('longa')
+    expect(nova?.nomeExercicio).toHaveLength(80)
+    aviso.mockRestore()
+  })
 })
