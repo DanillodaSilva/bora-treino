@@ -128,6 +128,7 @@ export default function Sessao() {
   const instante = useRelogio(1000)
   const peloVolume = useRegistroRapido((s) => s.peloVolume)
   const simulado = useRef(false)
+  const [concluiuAqui, setConcluiuAqui] = useState(false)
 
   useEffect(() => {
     const ids = Object.keys(peloVolume)
@@ -194,7 +195,15 @@ export default function Sessao() {
       </main>
     )
   }
-  if (dados.sessao.status === 'concluida') return <Navigate to="/" replace />
+  if (dados.sessao.status === 'concluida') {
+    return (
+      <Navigate
+        to={`/sessao/${dados.sessao.id}/resumo`}
+        replace
+        state={{ concluida: concluiuAqui }}
+      />
+    )
+  }
 
   const { sessao } = dados
   const atual = blocos.find((b) => b.feitas < b.series.length)?.ordem ?? null
@@ -226,6 +235,7 @@ export default function Sessao() {
   }
 
   async function concluir(cardioMin: number | null) {
+    setConcluiuAqui(true)
     await concluirSessao(sessao.id, cardioMin)
     encerrarDescanso()
     vibrar.sucesso()
