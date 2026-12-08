@@ -1,0 +1,114 @@
+package app.bora.treino.registro;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import app.bora.treino.registro.ProximaSerie.Estado;
+import app.bora.treino.registro.ProximaSerie.Resultado;
+import org.junit.Test;
+
+public class ProximaSerieTest {
+
+    private final Retrato retrato = Fixture.retrato();
+
+    private void salvar(Resultado alvo, int n) {
+        retrato.novaEntrada(alvo, alvo.cargaKg, alvo.reps, "2026-12-07T18:41:00-03:00", Fixture.HOJE, "e" + n, "s");
+    }
+
+    @Test
+    public void fixtureVaiParaASegundaDoSupinoInclinado() {
+        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        assertEquals(Estado.SERIE, r.estado);
+        assertEquals("Supino inclinado com halteres", r.nome);
+        assertEquals(2, r.numero());
+        assertEquals(3, r.total);
+        assertEquals(16, r.cargaKg, 0);
+        assertEquals(12, r.reps);
+        assertEquals(1, r.ordemExercicio);
+    }
+
+    @Test
+    public void depoisDeSalvarASegundaVaiParaATerceira() {
+        salvar(ProximaSerie.calcular(retrato, Fixture.HOJE), 1);
+        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        assertEquals("Supino inclinado com halteres", r.nome);
+        assertEquals(3, r.numero());
+    }
+
+    @Test
+    public void depoisDaTerceiraVaiParaODesenvolvimento() {
+        salvar(ProximaSerie.calcular(retrato, Fixture.HOJE), 1);
+        salvar(ProximaSerie.calcular(retrato, Fixture.HOJE), 2);
+        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        assertEquals("Desenvolvimento com halteres", r.nome);
+        assertEquals(1, r.numero());
+        assertEquals(12, r.cargaKg, 0);
+        assertEquals(12, r.reps);
+    }
+
+    @Test
+    public void trocarParaTricepsNaCorda() {
+        Resultado r = ProximaSerie.paraExercicio(retrato, "triceps na corda");
+        assertEquals("Tríceps na corda", r.nome);
+        assertEquals(1, r.numero());
+        assertEquals(3, r.total);
+        assertEquals(20, r.cargaKg, 0);
+    }
+
+    @Test
+    public void trocarParaOSupinoRetoCompletoViraSerieExtra() {
+        Resultado r = ProximaSerie.paraExercicio(retrato, "supino reto com barra");
+        assertTrue(r.extra);
+        assertEquals(5, r.numero());
+        assertEquals(60, r.cargaKg, 0);
+        assertEquals(10, r.reps);
+    }
+
+    @Test
+    public void todasFeitasMostraTreinoCompleto() {
+        int n = 0;
+        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        while (r.estado == Estado.SERIE) {
+            salvar(r, n++);
+            r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        }
+        assertEquals(Estado.COMPLETO, r.estado);
+        assertEquals(11, n);
+    }
+
+    @Test
+    public void pularSerieVaiParaAProximaSemEntradaNaFila() {
+        Fixture.Preferencias prefs = new Fixture.Preferencias();
+        Retrato.gravar(prefs, retrato);
+        Resultado atual = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        Retrato.pularSerie(prefs, atual.chave, atual.ordemSerie);
+        Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+        assertEquals("Supino inclinado com halteres", r.nome);
+        assertEquals(3, r.numero());
+        assertTrue(FilaPendentes.ler(prefs).isEmpty());
+    }
+
+    @Test
+    public void retratoDeOntemFicaDesatualizado() {
+        assertEquals(Estado.DESATUALIZADO, ProximaSerie.calcular(retrato, "2026-12-08").estado);
+        assertEquals(Estado.DESATUALIZADO, ProximaSerie.calcular(null, Fixture.HOJE).estado);
+    }
+
+    @Test
+    public void exercicioDeOutroTreinoEntraDepoisDoUltimo() {
+        Resultado r = ProximaSerie.paraExercicio(retrato, "puxada frontal");
+        assertEquals("Puxada frontal", r.nome);
+        assertEquals(5, r.ordemExercicio);
+        assertEquals(0, r.ordemSerie);
+        assertEquals(45, r.cargaKg, 0);
+    }
+
+    @Test
+    public void nomeLivreGanhaChaveNormalizada() {
+        Resultado r = ProximaSerie.paraNomeLivre(retrato, "  Crucifixo   Máquina ", 30, 12);
+        assertEquals(null, r.exercicioId);
+        assertEquals("crucifixo maquina", r.chave);
+        assertEquals("Crucifixo Máquina", r.nome);
+        assertEquals(5, r.ordemExercicio);
+    }
+}
