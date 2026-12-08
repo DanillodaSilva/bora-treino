@@ -99,6 +99,7 @@ export interface Serie {
   reps: number | null
   feita: boolean
   feitaEm: string | null
+  origemId?: Id | null
 }
 
 export interface Pesagem {

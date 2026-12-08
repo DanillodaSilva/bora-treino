@@ -122,6 +122,7 @@ const serie = z.object({
   reps: numNulo,
   feita: z.boolean(),
   feitaEm: textoNulo,
+  origemId: textoNulo.optional(),
 })
 
 const pesagem = z.object({

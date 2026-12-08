@@ -30,6 +30,7 @@ export class BancoBora extends Dexie {
       pesagens: 'id, data',
     })
     this.version(2).stores({ pacotes: 'sessaoId' })
+    this.version(3).stores({ series: 'id, sessaoId, chave, [chave+sessaoId], origemId' })
     this.use(invalidarPacotes)
   }
 }
