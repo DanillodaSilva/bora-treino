@@ -108,6 +108,10 @@ public final class ProximaSerie {
         Resultado r = base(e.exercicioId, e.chave, e.nome, e.ordem, s.ordem);
         r.total = e.series.size();
         r.cargaKg = valor(s.cargaKg);
+        if (r.cargaKg <= 0) {
+            Retrato.Serie anterior = ultimaFeita(e.series);
+            if (anterior != null) r.cargaKg = valor(anterior.cargaKg);
+        }
         r.reps = valor(s.reps);
         r.incrementoKg = e.incrementoKg;
         r.unidade = e.unidade;

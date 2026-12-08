@@ -3,6 +3,7 @@ import { fmtPlacas } from '@/dominio/formatos'
 import { sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import {
   cargaDaSerie,
+  cargaDeReserva,
   configDaChave,
   fmtNaUnidade,
   KG,
@@ -69,5 +70,20 @@ describe('unidades', () => {
   it('em placas o plano não usa a carga inicial em kg', () => {
     expect(planoNaUnidade(plano, 'placa')).toMatchObject({ cargaInicialKg: null, incrementoKg: 1 })
     expect(planoNaUnidade(plano, 'kg')).toBe(plano)
+  })
+  it('a reserva é a última carga maior que zero, convertida para placas quando dá', () => {
+    const historico = [
+      { cargaKg: 40, placas: null },
+      { cargaKg: 45, placas: null },
+      { cargaKg: null, placas: null },
+      { cargaKg: 0, placas: null },
+    ]
+    expect(cargaDeReserva(historico, KG)).toBe(45)
+    expect(cargaDeReserva(historico, { unidade: 'placa', kgPorPlaca: 5 })).toBe(9)
+    expect(cargaDeReserva(historico, { unidade: 'placa', kgPorPlaca: null })).toBeNull()
+    expect(
+      cargaDeReserva([{ cargaKg: null, placas: 6 }], { unidade: 'placa', kgPorPlaca: null }),
+    ).toBe(6)
+    expect(cargaDeReserva([], KG)).toBeNull()
   })
 })

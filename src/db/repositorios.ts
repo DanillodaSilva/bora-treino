@@ -7,6 +7,7 @@ import { grupoAutomatico } from '@/dominio/grupos'
 import { preencher } from '@/dominio/progressao'
 import {
   cargaDaSerie,
+  cargaDeReserva,
   configDaChave,
   converterSerie,
   kgDasPlacas,
@@ -182,6 +183,25 @@ export async function ultimasSeriesDaChave(chave: string, antesDeSessaoId?: Id):
   return feitas.filter((s) => s.sessaoId === ultima.id).sort((a, b) => a.ordem - b.ordem)
 }
 
+export async function reservaDaChave(
+  chave: string,
+  config: ConfigUnidade,
+  antesDeSessaoId?: Id,
+): Promise<number | null> {
+  const todas = await db.series.where('chave').equals(chave).toArray()
+  const feitas = todas.filter((s) => s.feita && s.sessaoId !== antesDeSessaoId)
+  const ids = [...new Set(feitas.map((s) => s.sessaoId))]
+  const ref = antesDeSessaoId ? await db.sessoes.get(antesDeSessaoId) : undefined
+  const sessoes = (await db.sessoes.bulkGet(ids))
+    .filter((s): s is Sessao => !!s)
+    .filter((s) => !ref || ordemSessao(s, ref) < 0)
+  const ordem = new Map([...sessoes].sort(ordemSessao).map((s, i) => [s.id, i] as const))
+  const historico = feitas
+    .filter((s) => ordem.has(s.sessaoId))
+    .sort((a, b) => ordem.get(a.sessaoId)! - ordem.get(b.sessaoId)! || a.ordem - b.ordem)
+  return cargaDeReserva(historico, config)
+}
+
 export async function seriesAnterioresDaChave(chave: string, sessaoId: Id): Promise<Serie[]> {
   const ref = await db.sessoes.get(sessaoId)
   const { feitas, sessoes } = await seriesFeitasPorChave(chave, sessaoId)
@@ -198,8 +218,12 @@ export async function iniciarSessao(
   data: DataISO = hojeISO(),
 ): Promise<Sessao> {
   const ultimas = new Map<string, Serie[]>()
-  for (const ex of exercicios) ultimas.set(ex.id, await ultimasSeriesDaChave(ex.chave))
   const perfil = await obterPerfil()
+  const reservas = new Map<string, number | null>()
+  for (const ex of exercicios) {
+    ultimas.set(ex.id, await ultimasSeriesDaChave(ex.chave))
+    reservas.set(ex.id, await reservaDaChave(ex.chave, configDaChave(perfil, ex.chave)))
+  }
   return db.transaction('rw', db.sessoes, db.series, async () => {
     if (await sessaoEmAndamento()) throw new Error('Já existe um treino em andamento.')
     const sessao: Sessao = {
@@ -221,6 +245,8 @@ export async function iniciarSessao(
       const base = preencher(
         planoNaUnidade(ex, config.unidade),
         naUnidade(ultimas.get(ex.id) ?? [], config.unidade),
+        ex.series,
+        reservas.get(ex.id) ?? null,
       )
       base.forEach((b, i) => {
         linhas.push({
@@ -300,8 +326,27 @@ export async function cancelarSessao(id: Id): Promise<boolean> {
   })
 }
 
+function temCarga(s: Pick<Serie, 'cargaKg' | 'placas'>): boolean {
+  return (s.placas ?? 0) > 0 || (s.cargaKg ?? 0) > 0
+}
+
 export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
-  await db.series.update(id, { feita, feitaEm: feita ? agora().toISOString() : null })
+  await db.transaction('rw', db.series, async () => {
+    await db.series.update(id, { feita, feitaEm: feita ? agora().toISOString() : null })
+    const serie = await db.series.get(id)
+    if (!feita || !serie || !temCarga(serie)) return
+    const seguintes = (await db.series.where('sessaoId').equals(serie.sessaoId).toArray()).filter(
+      (s) =>
+        !s.feita &&
+        s.chave === serie.chave &&
+        s.ordemExercicio === serie.ordemExercicio &&
+        s.ordem > serie.ordem &&
+        !temCarga(s),
+    )
+    for (const s of seguintes) {
+      await db.series.update(s.id, { cargaKg: serie.cargaKg, placas: serie.placas ?? null })
+    }
+  })
 }
 
 export async function adicionarSerie(sessaoId: Id, base: Serie): Promise<Serie> {
@@ -335,10 +380,19 @@ export async function adicionarExercicioNaSessao(
   nome: string,
   series = 3,
 ): Promise<Serie[]> {
+  const chave = normalizarNome(nome)
+  const config = configDaChave(await obterPerfil(), chave)
+  const ultimas = await ultimasSeriesDaChave(chave, sessaoId)
+  const reserva = await reservaDaChave(chave, config, sessaoId)
+  const [sugerida] = preencher(
+    { series: 1, repsMax: null, cargaInicialKg: null, incrementoKg: 0, repsMin: null },
+    naUnidade(ultimas, config.unidade),
+    1,
+    reserva,
+  )
   return db.transaction('rw', db.series, async () => {
     const existentes = await db.series.where('sessaoId').equals(sessaoId).toArray()
     const ordemExercicio = existentes.reduce((m, s) => Math.max(m, s.ordemExercicio + 1), 0)
-    const chave = normalizarNome(nome)
     const grupo = grupoAutomatico(nome)
     const linhas: Serie[] = Array.from({ length: series }, (_, i) => ({
       id: novoId(),
@@ -349,8 +403,8 @@ export async function adicionarExercicioNaSessao(
       grupo,
       ordemExercicio,
       ordem: i,
-      cargaKg: null,
-      reps: null,
+      ...cargaDaSerie(sugerida.cargaKg, config),
+      reps: sugerida.reps,
       feita: false,
       feitaEm: null,
     }))
@@ -416,20 +470,20 @@ export async function trocarExercicioNaSessao(
   const grupo = grupoAutomatico(nome)
   const config = configDaChave(await obterPerfil(), chave)
   const ultimas = naUnidade(await ultimasSeriesDaChave(chave, sessaoId), config.unidade)
+  const reserva = await reservaDaChave(chave, config, sessaoId)
   await db.transaction('rw', db.series, async () => {
     const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
       .filter((s) => s.ordemExercicio === ordemExercicio)
       .sort((a, b) => a.ordem - b.ordem)
     for (const [i, s] of doExercicio.entries()) {
       const anterior = ultimas[i] ?? ultimas[ultimas.length - 1]
+      const valor = anterior?.cargaKg && anterior.cargaKg > 0 ? anterior.cargaKg : reserva
       await db.series.update(s.id, {
         nomeExercicio: nome.trim(),
         chave,
         grupo,
         exercicioId: null,
-        ...(s.feita
-          ? {}
-          : { ...cargaDaSerie(anterior?.cargaKg ?? null, config), reps: anterior?.reps ?? s.reps }),
+        ...(s.feita ? {} : { ...cargaDaSerie(valor, config), reps: anterior?.reps ?? s.reps }),
       })
     }
   })

@@ -57,6 +57,15 @@ export function converterSerie(
   return { placas, cargaKg: kgDasPlacas(placas, config.kgPorPlaca) }
 }
 
+export function cargaDeReserva(historico: ComCarga[], config: ConfigUnidade): number | null {
+  for (let i = historico.length - 1; i >= 0; i--) {
+    const s = historico[i]
+    const valor = config.unidade === 'kg' ? s.cargaKg : converterSerie(s, config).placas
+    if (valor !== null && valor > 0) return valor
+  }
+  return null
+}
+
 export function fmtNaUnidade(unidade: Unidade): (valor: number) => string {
   return unidade === 'placa' ? fmtPlacas : fmtCarga
 }

@@ -124,12 +124,15 @@ export function preencher(
   plano: PlanoBase,
   ultimas: (SerieBase & { ordem: number })[],
   quantidade = plano.series,
+  reserva: number | null = null,
 ): SerieBase[] {
   const ordenadas = [...ultimas].sort((a, b) => a.ordem - b.ordem)
+  const semCarga = reserva ?? plano.cargaInicialKg
   return Array.from({ length: quantidade }, (_, i) => {
     const anterior = ordenadas[i] ?? ordenadas[ordenadas.length - 1]
-    if (anterior) return { cargaKg: anterior.cargaKg, reps: anterior.reps }
-    return { cargaKg: plano.cargaInicialKg, reps: plano.repsMax }
+    if (!anterior) return { cargaKg: semCarga, reps: plano.repsMax }
+    const temCarga = anterior.cargaKg !== null && anterior.cargaKg > 0
+    return { cargaKg: temCarga ? anterior.cargaKg : semCarga, reps: anterior.reps }
   })
 }
 

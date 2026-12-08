@@ -129,6 +129,37 @@ describe('banco', () => {
     expect(series.every((s) => s.cargaKg === 40 && s.reps === 10 && !s.feita)).toBe(true)
   })
 
+  it('novo treino usa a última carga do exercício quando a sessão anterior ficou sem carga', async () => {
+    const a = await criar(true)
+    const s1 = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    for (const s of await seriesDaSessao(s1.id)) {
+      await db.series.update(s.id, { cargaKg: 40, reps: 10 })
+      await marcarSerie(s.id, true)
+    }
+    await concluirSessao(s1.id)
+    const s2 = await iniciarSessao(a.treino, [a.ex], '2026-02-03')
+    for (const s of await seriesDaSessao(s2.id)) {
+      await db.series.update(s.id, { cargaKg: null, reps: 10 })
+      await marcarSerie(s.id, true)
+    }
+    await concluirSessao(s2.id)
+    const s3 = await iniciarSessao(a.treino, [a.ex], '2026-02-05')
+    const series = await seriesDaSessao(s3.id)
+    expect(series.every((s) => s.cargaKg === 40)).toBe(true)
+  })
+
+  it('marcar uma série com carga passa a carga para as próximas que estão sem', async () => {
+    const a = await criar(true)
+    const s = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
+    const [primeira, segunda, terceira] = await seriesDaSessao(s.id)
+    await db.series.update(primeira.id, { cargaKg: 35 })
+    await db.series.update(segunda.id, { cargaKg: null })
+    await db.series.update(terceira.id, { cargaKg: 37.5 })
+    await marcarSerie(primeira.id, true)
+    expect((await db.series.get(segunda.id))?.cargaKg).toBe(35)
+    expect((await db.series.get(terceira.id))?.cargaKg).toBe(37.5)
+  })
+
   it('cancelar apaga o treino em andamento e as séries dele', async () => {
     const a = await criar(true)
     const s = await iniciarSessao(a.treino, [a.ex], '2026-02-01')

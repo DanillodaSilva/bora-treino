@@ -162,6 +162,23 @@ describe('preencher', () => {
       { cargaKg: 62.5, reps: 8 },
     ])
   })
+  it('série anterior sem carga usa a carga de reserva no lugar do zero', () => {
+    const ultimas = [
+      { ordem: 0, cargaKg: null, reps: 10 },
+      { ordem: 1, cargaKg: 0, reps: 9 },
+      { ordem: 2, cargaKg: 30, reps: 8 },
+    ]
+    expect(preencher({ ...plano, series: 3, cargaInicialKg: null }, ultimas, 3, 25)).toEqual([
+      { cargaKg: 25, reps: 10 },
+      { cargaKg: 25, reps: 9 },
+      { cargaKg: 30, reps: 8 },
+    ])
+  })
+  it('sem histórico na sessão anterior usa a reserva antes da carga inicial', () => {
+    expect(preencher({ ...plano, series: 1, cargaInicialKg: 20 }, [], 1, 32.5)[0].cargaKg).toBe(
+      32.5,
+    )
+  })
   it('repete a última série quando faltam anteriores', () => {
     const ultimas = [{ ordem: 1, cargaKg: 60, reps: 10 }]
     expect(preencher({ ...plano, series: 3 }, ultimas)).toEqual([

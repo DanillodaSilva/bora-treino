@@ -83,6 +83,7 @@ export interface EstadoRetrato {
   treinos: Treino[]
   exercicios: ExercicioPlano[]
   ultimas: Map<string, Serie[]>
+  reservas?: Map<string, number | null>
   unidades?: Record<string, ConfigUnidade>
 }
 
@@ -168,7 +169,12 @@ function exerciciosDoPlano(estado: EstadoRetrato, planos: ExercicioPlano[]) {
       incrementoKg: plano.incrementoKg,
       ...marcaUnidade(unidade),
       ultima: ultimaNaUnidade(anteriores, unidade),
-      series: preencher(plano, naUnidade(anteriores, unidade)).map((b, i) => ({
+      series: preencher(
+        plano,
+        naUnidade(anteriores, unidade),
+        plano.series,
+        estado.reservas?.get(ex.chave) ?? null,
+      ).map((b, i) => ({
         ordem: i,
         feita: false,
         pulada: false,
@@ -204,7 +210,12 @@ export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
       const anteriores = estado.ultimas.get(ex.chave) ?? []
       const unidade = unidadeDe(estado, ex.chave)
       const plano = planoNaUnidade(ex, unidade)
-      const [sugerida] = preencher(plano, naUnidade(anteriores, unidade), 1)
+      const [sugerida] = preencher(
+        plano,
+        naUnidade(anteriores, unidade),
+        1,
+        estado.reservas?.get(ex.chave) ?? null,
+      )
       return {
         exercicioId: ex.id,
         chave: ex.chave,

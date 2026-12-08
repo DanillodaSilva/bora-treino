@@ -47,6 +47,15 @@ public class ProximaSerieTest {
     }
 
     @Test
+    public void serieSemCargaUsaACargaDaUltimaSerieFeita() {
+        Retrato.Exercicio supino = retrato.exercicioPorChave("supino inclinado com halteres");
+        for (Retrato.Serie s : supino.series) if (!s.feita) s.cargaKg = null;
+        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        assertEquals(2, r.numero());
+        assertEquals(16, r.cargaKg, 0);
+    }
+
+    @Test
     public void trocarParaTricepsNaCorda() {
         Resultado r = ProximaSerie.paraExercicio(retrato, "triceps na corda");
         assertEquals("Tríceps na corda", r.nome);

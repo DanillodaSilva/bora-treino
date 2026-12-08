@@ -14,7 +14,7 @@ import { cargaDaSerie, configDaChave, naUnidade, planoNaUnidade } from '@/domini
 import { registroRapido, type EntradaRapida } from '@/nativo/registroRapido'
 import type { ConfigUnidade, ExercicioPlano, Perfil, Serie, Sessao, Treino } from '@/tipos'
 import { db, novoId } from './banco'
-import { fichaAtiva, sessaoEmAndamento, ultimasSeriesDaChave } from './repositorios'
+import { fichaAtiva, reservaDaChave, sessaoEmAndamento, ultimasSeriesDaChave } from './repositorios'
 
 export interface ConfigRegistroRapido {
   ligado: boolean
@@ -52,10 +52,12 @@ export async function carregarEstadoRetrato(
     unidades: perfil?.unidades,
   }
   const ultimas = new Map<string, Serie[]>()
+  const reservas = new Map<string, number | null>()
   for (const chave of chavesDoRetrato(base)) {
     ultimas.set(chave, await ultimasSeriesDaChave(chave, sessao?.id))
+    reservas.set(chave, await reservaDaChave(chave, configDaChave(perfil, chave), sessao?.id))
   }
-  return { ...base, ultimas }
+  return { ...base, ultimas, reservas }
 }
 
 export async function gerarRetrato(
@@ -113,22 +115,25 @@ async function seriesPlanejadas(
   for (const [idx, ex] of ordenados.entries()) {
     const config = configDaChave(perfil, ex.chave)
     const anteriores = naUnidade(await ultimasSeriesDaChave(ex.chave), config.unidade)
-    preencher(planoNaUnidade(ex, config.unidade), anteriores).forEach((b, i) => {
-      linhas.push({
-        id: novoId(),
-        sessaoId,
-        exercicioId: ex.id,
-        nomeExercicio: ex.nome,
-        chave: ex.chave,
-        grupo: ex.grupo,
-        ordemExercicio: idx,
-        ordem: i,
-        ...cargaDaSerie(b.cargaKg, config),
-        reps: b.reps,
-        feita: false,
-        feitaEm: null,
-      })
-    })
+    const reserva = await reservaDaChave(ex.chave, config)
+    preencher(planoNaUnidade(ex, config.unidade), anteriores, ex.series, reserva).forEach(
+      (b, i) => {
+        linhas.push({
+          id: novoId(),
+          sessaoId,
+          exercicioId: ex.id,
+          nomeExercicio: ex.nome,
+          chave: ex.chave,
+          grupo: ex.grupo,
+          ordemExercicio: idx,
+          ordem: i,
+          ...cargaDaSerie(b.cargaKg, config),
+          reps: b.reps,
+          feita: false,
+          feitaEm: null,
+        })
+      },
+    )
   }
   return linhas
 }
