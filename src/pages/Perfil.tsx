@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   ChevronRight,
   ClipboardList,
+  Coins,
   Download,
   FileDown,
   FileUp,
@@ -42,6 +43,7 @@ import { apagarFicha, ativarFicha, salvarPerfil } from '@/db/repositorios'
 import { dataCurta, hojeISO } from '@/dominio/datas'
 import { fmtInteiro, fmtPeso } from '@/dominio/formatos'
 import { calcularMascote, estadoDoXp, LIMITES, NOMES_ESTAGIO } from '@/dominio/mascote'
+import { moedasGanhas } from '@/dominio/moedas'
 import { baixarModelo, type TipoModelo } from '@/importacao/baixarModelo'
 import { esquemaPerfil, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { useAgora } from '@/lib/useAgora'
@@ -88,6 +90,7 @@ export default function Perfil() {
 
   if (!perfil || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
   const faixa = estadoDoXp(mascote.xp)
+  const moedas = moedasGanhas(historico.sessoes, perfil.diasPorSemana)
 
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
@@ -108,6 +111,10 @@ export default function Perfil() {
             </h2>
             <p className="text-label text-muted-foreground">
               Nível {mascote.estagio} — {mascote.nomeEstagio} · {fmtInteiro(mascote.xp)} XP
+            </p>
+            <p className="tabular mt-0.5 flex items-center gap-1 text-label font-semibold">
+              <Coins className="size-4 text-recorde" aria-hidden />
+              {fmtInteiro(moedas)} {moedas === 1 ? 'moeda' : 'moedas'}
             </p>
           </div>
         </div>

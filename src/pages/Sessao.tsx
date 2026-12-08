@@ -11,7 +11,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { mola, molaSuave } from '@/app/movimento'
@@ -40,6 +40,7 @@ import {
 } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
+import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
 import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
@@ -224,8 +225,8 @@ export default function Sessao() {
     if (!proxima) setAbertos((a) => ({ ...a, [b.ordem]: undefined }))
   }
 
-  async function concluir() {
-    await concluirSessao(sessao.id)
+  async function concluir(cardioMin: number | null) {
+    await concluirSessao(sessao.id, cardioMin)
     encerrarDescanso()
     vibrar.sucesso()
     navigate(`/sessao/${sessao.id}/resumo`, { replace: true, state: { concluida: true } })
@@ -261,13 +262,7 @@ export default function Sessao() {
             {total} séries
           </p>
         </div>
-        <Button
-          size="sm"
-          className="mr-2 px-4"
-          onClick={() =>
-            total === 0 || feitas < total * 0.5 ? setConcluindo(true) : void concluir()
-          }
-        >
+        <Button size="sm" className="mr-2 px-4" onClick={() => setConcluindo(true)}>
           Concluir
         </Button>
       </header>
@@ -511,13 +506,13 @@ export default function Sessao() {
         aoSalvar={(notas) => atualizarSessao(sessao.id, { notas: notas || null })}
       />
 
-      <Confirmar
-        aberto={concluindo}
+      <FolhaConcluir
+        aberta={concluindo}
+        aviso={
+          total === 0 || feitas < total * 0.5 ? `Você fez ${feitas} de ${total} séries.` : null
+        }
         aoFechar={() => setConcluindo(false)}
-        aoConfirmar={() => void concluir()}
-        titulo={`Concluir com ${feitas} de ${total} séries?`}
-        confirmar="Concluir"
-        cancelar="Continuar treinando"
+        aoConcluir={concluir}
       />
 
       <Confirmar
@@ -555,6 +550,81 @@ function OpcaoMenu({
         {texto}
       </motion.button>
     </li>
+  )
+}
+
+function FolhaConcluir(props: {
+  aberta: boolean
+  aviso: string | null
+  aoFechar: () => void
+  aoConcluir: (cardioMin: number | null) => Promise<void>
+}) {
+  const [cardio, setCardio] = useState<number | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const opcoes: (number | null)[] = [null, ...OPCOES_CARDIO]
+
+  function setas(e: KeyboardEvent<HTMLDivElement>) {
+    const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!passo) return
+    e.preventDefault()
+    const i = (opcoes.indexOf(cardio) + passo + opcoes.length) % opcoes.length
+    setCardio(opcoes[i])
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[i]?.focus()
+  }
+
+  return (
+    <Folha aberta={props.aberta} aoFechar={props.aoFechar} titulo="Concluir treino">
+      <div className="flex flex-col gap-4 pb-2">
+        {props.aviso && <p className="text-body text-muted-foreground">{props.aviso}</p>}
+        <div className="flex flex-col gap-2">
+          <span id="titulo-cardio" className="text-label">
+            Fez cardio?
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby="titulo-cardio"
+            onKeyDown={setas}
+            className="grid grid-cols-3 gap-2"
+          >
+            {opcoes.map((min) => (
+              <button
+                key={min ?? 'nao'}
+                type="button"
+                role="radio"
+                aria-checked={cardio === min}
+                tabIndex={cardio === min ? 0 : -1}
+                onClick={() => setCardio(min)}
+                className={cn(
+                  'tabular flex min-h-12 items-center justify-center rounded-campo border text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  cardio === min
+                    ? 'border-primary bg-primary/14 font-semibold text-foreground'
+                    : 'border-border text-muted-foreground',
+                )}
+              >
+                {min === null ? 'Não' : `${min} min`}
+              </button>
+            ))}
+          </div>
+          <p className="tabular text-label text-muted-foreground" aria-live="polite">
+            {cardio
+              ? `Cardio vale +${moedasCardio(cardio)} moedas.`
+              : 'Cardio de 10 min ou mais vale moedas.'}
+          </p>
+        </div>
+        <Button
+          disabled={enviando}
+          onClick={async () => {
+            setEnviando(true)
+            await props.aoConcluir(cardio)
+          }}
+        >
+          Concluir
+        </Button>
+        <Button variant="ghost" onClick={props.aoFechar}>
+          Continuar treinando
+        </Button>
+      </div>
+    </Folha>
   )
 }
 

@@ -1,4 +1,14 @@
-import { Angry, Frown, Laugh, Meh, Smile, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
+import {
+  Angry,
+  Coins,
+  Frown,
+  Laugh,
+  Meh,
+  Smile,
+  Sparkles,
+  Trophy,
+  type LucideIcon,
+} from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -16,6 +26,7 @@ import { atualizarSessao } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
 import { fmtCarga, fmtInteiro, fmtVolume } from '@/dominio/formatos'
 import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
+import { moedasDaSessao } from '@/dominio/moedas'
 import { e1rm, volume } from '@/dominio/progressao'
 import { cn } from '@/lib/utils'
 import type { Sessao } from '@/tipos'
@@ -71,7 +82,8 @@ export default function ResumoSessao() {
       treinos: ficha?.treinos ?? [],
       agora: agora(),
     })
-    return { xp, recordes, humor, fala: falaAleatoria(humor) }
+    const moedas = moedasDaSessao(historico.sessoes, perfil?.diasPorSemana ?? 3, id)
+    return { xp, recordes, humor, moedas, fala: falaAleatoria(humor) }
   }, [dados, historico, perfil, ficha, id])
 
   if (dados === undefined || historico === undefined || perfil === undefined) {
@@ -91,7 +103,7 @@ export default function ResumoSessao() {
   if (!calculo) return <main className="min-h-dvh bg-background" aria-busy="true" />
 
   const { sessao, series } = dados
-  const { xp, recordes, humor, fala } = calculo
+  const { xp, recordes, humor, moedas, fala } = calculo
   const feitas = series.filter((s) => s.feita).length
   const vol = volume(series).volumeKg
   const subiu = xp.depois.estagio > xp.antes.estagio
@@ -208,6 +220,21 @@ export default function ResumoSessao() {
           />
         </motion.section>
 
+        <CartaoMoedas
+          ganho={moedas.ganho}
+          linhas={
+            moedas.ganho > 0 && moedas.detalhe
+              ? [
+                  ['Treino concluído', moedas.detalhe.treino],
+                  [`${moedas.detalhe.diasSeguidos} dias seguidos`, moedas.detalhe.sequencia],
+                  ['Meta da semana', moedas.detalhe.meta],
+                  ['Cardio', moedas.detalhe.cardio],
+                ]
+              : []
+          }
+          animacao={entrada(3)}
+        />
+
         <motion.section {...entrada(3)} className="cartao p-4" aria-labelledby="titulo-sensacao">
           <h2 id="titulo-sensacao" className="text-heading">
             Como foi o treino?
@@ -278,5 +305,42 @@ export default function ResumoSessao() {
         aoFechar={() => setComemorou(true)}
       />
     </main>
+  )
+}
+
+function CartaoMoedas({
+  ganho,
+  linhas,
+  animacao,
+}: {
+  ganho: number
+  linhas: [string, number][]
+  animacao: object
+}) {
+  const visiveis = linhas.filter(([, v]) => v > 0)
+  return (
+    <motion.section {...animacao} className="cartao p-4" aria-labelledby="titulo-moedas">
+      <h2 id="titulo-moedas" className="flex items-center gap-2 text-heading">
+        <Coins className="size-5 text-recorde" aria-hidden />
+        {ganho > 0 ? `+${fmtInteiro(ganho)} ${ganho === 1 ? 'moeda' : 'moedas'}` : 'Moedas'}
+      </h2>
+      {visiveis.length > 0 ? (
+        <ul className="mt-2 flex flex-col">
+          {visiveis.map(([rotulo, valor]) => (
+            <li
+              key={rotulo}
+              className="tabular flex min-h-9 items-center justify-between border-t border-border text-body"
+            >
+              <span className="text-muted-foreground">{rotulo}</span>
+              <span className="font-semibold">+{fmtInteiro(valor)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-body text-muted-foreground">
+          As moedas de hoje já foram contadas no outro treino do dia.
+        </p>
+      )}
+    </motion.section>
   )
 }
