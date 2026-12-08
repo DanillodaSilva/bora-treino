@@ -395,6 +395,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
             return;
         }
         salvar.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
+        RegistroRapidoPlugin.avisar();
         recarregar();
         mostrarSalvo(feito, ProximaSerie.calcular(retrato, hoje));
         handler.postDelayed(this::fechar, MS_SALVO);
