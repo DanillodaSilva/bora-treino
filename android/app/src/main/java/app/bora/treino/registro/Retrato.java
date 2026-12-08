@@ -1,0 +1,400 @@
+package app.bora.treino.registro;
+
+import android.content.SharedPreferences;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+public final class Retrato {
+
+    public static final Object TRAVA = new Object();
+    public static final String PREFERENCIAS = "bora_registro_rapido";
+    public static final String CHAVE = "retrato";
+    public static final String CHAVE_LIGADO = "ligado";
+    public static final String NOME_TREINO_RAPIDO = "Treino rápido";
+    public static final double CARGA_MAXIMA = 500;
+    public static final int REPS_MAXIMAS = 100;
+    public static final double INCREMENTO_PADRAO = 2.5;
+
+    public static final class Sessao {
+        public String id;
+        public String treinoId;
+        public String nomeTreino;
+        public boolean provisoria;
+    }
+
+    public static final class Treino {
+        public String id;
+        public String letra;
+        public String nome;
+    }
+
+    public static final class Serie {
+        public int ordem;
+        public boolean feita;
+        public boolean pulada;
+        public Double cargaKg;
+        public Integer reps;
+    }
+
+    public static final class Exercicio {
+        public String exercicioId;
+        public String chave;
+        public String nome;
+        public int ordem;
+        public int seriesPlanejadas;
+        public double incrementoKg = INCREMENTO_PADRAO;
+        public String ultima;
+        public List<Serie> series = new ArrayList<>();
+    }
+
+    public static final class Outro {
+        public String exercicioId;
+        public String chave;
+        public String nome;
+        public String treinoLetra;
+        public double incrementoKg = INCREMENTO_PADRAO;
+        public Double cargaKg;
+        public Integer reps;
+        public String ultima;
+    }
+
+    public int versao = 1;
+    public String geradoEm;
+    public String data;
+    public boolean ativo;
+    public Sessao sessao;
+    public Treino treino;
+    public List<Exercicio> exercicios = new ArrayList<>();
+    public List<Outro> outros = new ArrayList<>();
+
+    public static String hoje() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    public static String agoraIso() {
+        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(new Date());
+    }
+
+    public static double limitarCarga(double carga) {
+        if (Double.isNaN(carga) || carga < 0) return 0;
+        double arredondada = Math.round(carga * 4) / 4.0;
+        return Math.min(CARGA_MAXIMA, arredondada);
+    }
+
+    public static int limitarReps(int reps) {
+        return Math.max(0, Math.min(REPS_MAXIMAS, reps));
+    }
+
+    public List<Exercicio> exerciciosEmOrdem() {
+        List<Exercicio> lista = new ArrayList<>(exercicios);
+        lista.sort(Comparator.comparingInt(e -> e.ordem));
+        return lista;
+    }
+
+    public Exercicio exercicioPorChave(String chave) {
+        for (Exercicio e : exerciciosEmOrdem()) if (e.chave.equals(chave)) return e;
+        return null;
+    }
+
+    public Outro outroPorChave(String chave) {
+        for (Outro o : outros) if (o.chave.equals(chave)) return o;
+        return null;
+    }
+
+    public int maiorOrdem() {
+        int maior = -1;
+        for (Exercicio e : exercicios) maior = Math.max(maior, e.ordem);
+        return maior;
+    }
+
+    public void aplicar(FilaPendentes.Entrada entrada) {
+        Exercicio alvo = null;
+        for (Exercicio e : exercicios) {
+            if (e.ordem == entrada.ordemExercicio && e.chave.equals(entrada.chave)) alvo = e;
+        }
+        if (alvo == null) {
+            alvo = new Exercicio();
+            alvo.exercicioId = entrada.exercicioId;
+            alvo.chave = entrada.chave;
+            alvo.nome = entrada.nomeExercicio;
+            alvo.ordem = entrada.ordemExercicio;
+            Outro outro = outroPorChave(entrada.chave);
+            if (outro != null) {
+                alvo.incrementoKg = outro.incrementoKg;
+                alvo.ultima = outro.ultima;
+            }
+            exercicios.add(alvo);
+        }
+        Serie serie = null;
+        for (Serie s : alvo.series) if (s.ordem == entrada.ordemSerie && !s.feita) serie = s;
+        if (serie == null) {
+            serie = new Serie();
+            serie.ordem = entrada.ordemSerie;
+            alvo.series.add(serie);
+            alvo.series.sort(Comparator.comparingInt(s -> s.ordem));
+        }
+        serie.feita = true;
+        serie.pulada = false;
+        serie.cargaKg = entrada.cargaKg;
+        serie.reps = entrada.reps;
+    }
+
+    public void pular(String chave, int ordemSerie) {
+        Exercicio e = exercicioPorChave(chave);
+        if (e == null) return;
+        for (Serie s : e.series) {
+            if (s.ordem == ordemSerie && !s.feita) {
+                s.pulada = true;
+                return;
+            }
+        }
+    }
+
+    public FilaPendentes.Entrada novaEntrada(
+        ProximaSerie.Resultado alvo,
+        double cargaKg,
+        int reps,
+        String agoraIso,
+        String hoje,
+        String novoId,
+        String novoSessaoId
+    ) {
+        if (sessao == null) {
+            sessao = new Sessao();
+            sessao.id = novoSessaoId;
+            sessao.treinoId = treino == null ? null : treino.id;
+            sessao.nomeTreino = treino == null ? NOME_TREINO_RAPIDO : treino.nome;
+            sessao.provisoria = true;
+        }
+        FilaPendentes.Entrada e = new FilaPendentes.Entrada();
+        e.id = novoId;
+        e.criadoEm = agoraIso;
+        e.data = hoje;
+        e.sessaoId = sessao.id;
+        if (sessao.provisoria) {
+            e.iniciarSessao = new FilaPendentes.InicioSessao();
+            e.iniciarSessao.treinoId = sessao.treinoId;
+            e.iniciarSessao.nomeTreino = sessao.nomeTreino;
+        }
+        e.exercicioId = alvo.exercicioId;
+        e.chave = alvo.chave;
+        e.nomeExercicio = alvo.nome;
+        e.ordemExercicio = alvo.ordemExercicio;
+        e.ordemSerie = alvo.ordemSerie;
+        e.cargaKg = limitarCarga(cargaKg);
+        e.reps = limitarReps(reps);
+        aplicar(e);
+        return e;
+    }
+
+    public void preservarPendentes(Retrato anterior, List<FilaPendentes.Entrada> pendentes) {
+        if (sessao == null && anterior != null && anterior.sessao != null && anterior.sessao.provisoria) {
+            for (FilaPendentes.Entrada p : pendentes) {
+                if (p.sessaoId.equals(anterior.sessao.id)) {
+                    sessao = anterior.sessao;
+                    break;
+                }
+            }
+        }
+        if (sessao == null) return;
+        for (FilaPendentes.Entrada p : pendentes) if (p.sessaoId.equals(sessao.id)) aplicar(p);
+    }
+
+    public static Retrato deJson(String json) {
+        if (json == null || json.isEmpty()) return null;
+        try {
+            JSONObject o = new JSONObject(json);
+            Retrato r = new Retrato();
+            r.versao = o.optInt("versao", 1);
+            r.geradoEm = FilaPendentes.textoOuNulo(o, "geradoEm");
+            r.data = FilaPendentes.textoOuNulo(o, "data");
+            r.ativo = o.optBoolean("ativo", false);
+            JSONObject s = o.optJSONObject("sessao");
+            if (s != null) {
+                r.sessao = new Sessao();
+                r.sessao.id = s.getString("id");
+                r.sessao.treinoId = FilaPendentes.textoOuNulo(s, "treinoId");
+                r.sessao.nomeTreino = s.optString("nomeTreino", "");
+                r.sessao.provisoria = s.optBoolean("provisoria", false);
+            }
+            JSONObject t = o.optJSONObject("treino");
+            if (t != null) {
+                r.treino = new Treino();
+                r.treino.id = t.getString("id");
+                r.treino.letra = t.optString("letra", "");
+                r.treino.nome = t.optString("nome", "");
+            }
+            JSONArray exs = o.optJSONArray("exercicios");
+            for (int i = 0; exs != null && i < exs.length(); i++) {
+                JSONObject x = exs.getJSONObject(i);
+                Exercicio e = new Exercicio();
+                e.exercicioId = FilaPendentes.textoOuNulo(x, "exercicioId");
+                e.chave = x.getString("chave");
+                e.nome = x.getString("nome");
+                e.ordem = x.getInt("ordem");
+                e.seriesPlanejadas = x.optInt("seriesPlanejadas", 0);
+                e.incrementoKg = x.optDouble("incrementoKg", INCREMENTO_PADRAO);
+                e.ultima = FilaPendentes.textoOuNulo(x, "ultima");
+                JSONArray ss = x.optJSONArray("series");
+                for (int j = 0; ss != null && j < ss.length(); j++) {
+                    JSONObject y = ss.getJSONObject(j);
+                    Serie serie = new Serie();
+                    serie.ordem = y.getInt("ordem");
+                    serie.feita = y.optBoolean("feita", false);
+                    serie.pulada = y.optBoolean("pulada", false);
+                    serie.cargaKg = y.isNull("cargaKg") ? null : y.getDouble("cargaKg");
+                    serie.reps = y.isNull("reps") ? null : y.getInt("reps");
+                    e.series.add(serie);
+                }
+                e.series.sort(Comparator.comparingInt(z -> z.ordem));
+                r.exercicios.add(e);
+            }
+            JSONArray os = o.optJSONArray("outros");
+            for (int i = 0; os != null && i < os.length(); i++) {
+                JSONObject x = os.getJSONObject(i);
+                Outro u = new Outro();
+                u.exercicioId = FilaPendentes.textoOuNulo(x, "exercicioId");
+                u.chave = x.getString("chave");
+                u.nome = x.getString("nome");
+                u.treinoLetra = x.optString("treinoLetra", "");
+                u.incrementoKg = x.optDouble("incrementoKg", INCREMENTO_PADRAO);
+                u.cargaKg = x.isNull("cargaKg") ? null : x.getDouble("cargaKg");
+                u.reps = x.isNull("reps") ? null : x.getInt("reps");
+                u.ultima = FilaPendentes.textoOuNulo(x, "ultima");
+                r.outros.add(u);
+            }
+            return r;
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    public String paraJson() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("versao", versao);
+            o.put("geradoEm", FilaPendentes.nuloOu(geradoEm));
+            o.put("data", FilaPendentes.nuloOu(data));
+            o.put("ativo", ativo);
+            if (sessao == null) o.put("sessao", JSONObject.NULL);
+            else {
+                JSONObject s = new JSONObject();
+                s.put("id", sessao.id);
+                s.put("treinoId", FilaPendentes.nuloOu(sessao.treinoId));
+                s.put("nomeTreino", sessao.nomeTreino);
+                s.put("provisoria", sessao.provisoria);
+                o.put("sessao", s);
+            }
+            if (treino == null) o.put("treino", JSONObject.NULL);
+            else {
+                JSONObject t = new JSONObject();
+                t.put("id", treino.id);
+                t.put("letra", treino.letra);
+                t.put("nome", treino.nome);
+                o.put("treino", t);
+            }
+            JSONArray exs = new JSONArray();
+            for (Exercicio e : exercicios) {
+                JSONObject x = new JSONObject();
+                x.put("exercicioId", FilaPendentes.nuloOu(e.exercicioId));
+                x.put("chave", e.chave);
+                x.put("nome", e.nome);
+                x.put("ordem", e.ordem);
+                x.put("seriesPlanejadas", e.seriesPlanejadas);
+                x.put("incrementoKg", e.incrementoKg);
+                x.put("ultima", FilaPendentes.nuloOu(e.ultima));
+                JSONArray ss = new JSONArray();
+                for (Serie s : e.series) {
+                    JSONObject y = new JSONObject();
+                    y.put("ordem", s.ordem);
+                    y.put("feita", s.feita);
+                    y.put("pulada", s.pulada);
+                    y.put("cargaKg", s.cargaKg == null ? JSONObject.NULL : s.cargaKg);
+                    y.put("reps", s.reps == null ? JSONObject.NULL : s.reps);
+                    ss.put(y);
+                }
+                x.put("series", ss);
+                exs.put(x);
+            }
+            o.put("exercicios", exs);
+            JSONArray os = new JSONArray();
+            for (Outro u : outros) {
+                JSONObject x = new JSONObject();
+                x.put("exercicioId", FilaPendentes.nuloOu(u.exercicioId));
+                x.put("chave", u.chave);
+                x.put("nome", u.nome);
+                x.put("treinoLetra", u.treinoLetra);
+                x.put("incrementoKg", u.incrementoKg);
+                x.put("cargaKg", u.cargaKg == null ? JSONObject.NULL : u.cargaKg);
+                x.put("reps", u.reps == null ? JSONObject.NULL : u.reps);
+                x.put("ultima", FilaPendentes.nuloOu(u.ultima));
+                os.put(x);
+            }
+            o.put("outros", os);
+            return o.toString();
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static Retrato ler(SharedPreferences prefs) {
+        synchronized (TRAVA) {
+            return deJson(prefs.getString(CHAVE, null));
+        }
+    }
+
+    public static void gravar(SharedPreferences prefs, Retrato retrato) {
+        synchronized (TRAVA) {
+            prefs.edit().putString(CHAVE, retrato.paraJson()).commit();
+        }
+    }
+
+    public static void publicar(SharedPreferences prefs, String json) {
+        synchronized (TRAVA) {
+            Retrato novo = deJson(json);
+            if (novo == null) return;
+            Retrato anterior = deJson(prefs.getString(CHAVE, null));
+            novo.preservarPendentes(anterior, FilaPendentes.deJson(prefs.getString(FilaPendentes.CHAVE, null)));
+            prefs.edit().putString(CHAVE, novo.paraJson()).commit();
+        }
+    }
+
+    public static FilaPendentes.Entrada salvarSerie(
+        SharedPreferences prefs,
+        ProximaSerie.Resultado alvo,
+        double cargaKg,
+        int reps,
+        String agoraIso,
+        String hoje,
+        String novoId,
+        String novoSessaoId
+    ) {
+        synchronized (TRAVA) {
+            Retrato atual = deJson(prefs.getString(CHAVE, null));
+            if (atual == null) return null;
+            FilaPendentes.Entrada entrada = atual.novaEntrada(alvo, cargaKg, reps, agoraIso, hoje, novoId, novoSessaoId);
+            prefs
+                .edit()
+                .putString(FilaPendentes.CHAVE, FilaPendentes.comEntrada(prefs.getString(FilaPendentes.CHAVE, null), entrada))
+                .putString(CHAVE, atual.paraJson())
+                .commit();
+            return entrada;
+        }
+    }
+
+    public static void pularSerie(SharedPreferences prefs, String chave, int ordemSerie) {
+        synchronized (TRAVA) {
+            Retrato atual = deJson(prefs.getString(CHAVE, null));
+            if (atual == null) return;
+            atual.pular(chave, ordemSerie);
+            prefs.edit().putString(CHAVE, atual.paraJson()).commit();
+        }
+    }
+}
