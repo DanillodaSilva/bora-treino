@@ -24,6 +24,19 @@
 
         </activity>
 
+        <activity
+            android:name=".registro.RegistroRapidoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/rr_titulo"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=".registro"
+            android:theme="@style/Theme.Bora.Popup"
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
         <service
             android:name=".registro.VolumeAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"

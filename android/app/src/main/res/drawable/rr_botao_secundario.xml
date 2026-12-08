@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/rr_toque">
+    <item>
+        <shape>
+            <solid android:color="@color/rr_cartao_2" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</ripple>

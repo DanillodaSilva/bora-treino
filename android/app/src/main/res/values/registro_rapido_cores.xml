@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rr_veu">#80000000</color>
+    <color name="rr_cartao">#FFFFFF</color>
+    <color name="rr_cartao_2">#F4F4F5</color>
+    <color name="rr_texto">#18181B</color>
+    <color name="rr_secundario">#52525B</color>
+    <color name="rr_laranja">#F97316</color>
+    <color name="rr_sobre_laranja">#1C0A00</color>
+    <color name="rr_destaque">#C2410C</color>
+    <color name="rr_sucesso">#15803D</color>
+    <color name="rr_borda">#E4E4E7</color>
+    <color name="rr_campo">#8A8A93</color>
+    <color name="rr_atual">#FFF4ED</color>
+    <color name="rr_anel">#EA580C</color>
+    <color name="rr_toque">#1F18181B</color>
+    <color name="rr_toque_laranja">#331C0A00</color>
+    <color name="rr_selecao">#66F97316</color>
+</resources>
