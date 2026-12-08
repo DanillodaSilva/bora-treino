@@ -110,6 +110,7 @@ const sessao = z.object({
     .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
     .nullable(),
   notas: textoNulo,
+  cardioMin: numNulo.optional(),
 })
 
 const serie = z.object({

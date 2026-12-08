@@ -225,7 +225,7 @@ export async function registrarCheckin(data: DataISO, treino: Treino | null): Pr
   return sessao
 }
 
-export async function concluirSessao(id: Id): Promise<void> {
+export async function concluirSessao(id: Id, cardioMin: number | null = null): Promise<void> {
   await db.transaction('rw', db.sessoes, db.series, async () => {
     const feitas = await db.series
       .where('sessaoId')
@@ -235,6 +235,7 @@ export async function concluirSessao(id: Id): Promise<void> {
     await db.sessoes.update(id, {
       fim: agora().toISOString(),
       status: 'concluida',
+      cardioMin,
       ...(feitas === 0 ? { tipo: 'checkin' as const } : {}),
     })
   })

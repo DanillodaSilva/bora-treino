@@ -92,6 +92,7 @@ export interface Sessao {
   fim: string | null
   sensacao: 1 | 2 | 3 | 4 | 5 | null
   notas: string | null
+  cardioMin?: number | null
 }
 
 export interface Serie {
