@@ -169,6 +169,28 @@ public class RetratoFilaTest {
     }
 
     @Test
+    public void placasNoRetratoNaFilaENoLimite() throws Exception {
+        JSONObject json = new JSONObject(Fixture.json());
+        json.getJSONArray("exercicios").getJSONObject(1).put("unidade", "placa").put("incrementoKg", 1);
+        Fixture.Preferencias prefs = new Fixture.Preferencias();
+        Retrato.publicar(prefs, json.toString());
+        Retrato r = Retrato.ler(prefs);
+        assertEquals(Retrato.KG, r.exercicios.get(0).unidade);
+        assertEquals(Retrato.PLACA, r.exercicios.get(1).unidade);
+        ProximaSerie.Resultado alvo = ProximaSerie.calcular(r, Fixture.HOJE);
+        assertEquals(Retrato.PLACA, alvo.unidade);
+        Retrato.salvarSerie(prefs, alvo, 7.6, 12, AGORA, Fixture.HOJE, "p", "s");
+        FilaPendentes.Entrada lida = FilaPendentes.ler(prefs).get(0);
+        assertEquals(Retrato.PLACA, lida.unidade);
+        assertEquals(8, lida.cargaKg, 0);
+        JSONObject gravado = new JSONObject(Retrato.ler(prefs).paraJson());
+        assertEquals("placa", gravado.getJSONArray("exercicios").getJSONObject(1).getString("unidade"));
+        assertTrue(!gravado.getJSONArray("exercicios").getJSONObject(0).has("unidade"));
+        assertEquals(50, Retrato.limitarCarga(80, Retrato.PLACA), 0);
+        assertEquals(0, Retrato.limitarCarga(-1, Retrato.PLACA), 0);
+    }
+
+    @Test
     public void removerTiraSoAsEntradasConfirmadas() {
         Fixture.Preferencias prefs = comFixture();
         Retrato r = Retrato.ler(prefs);

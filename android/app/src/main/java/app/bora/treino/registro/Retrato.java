@@ -19,6 +19,9 @@ public final class Retrato {
     public static final String CHAVE_LIGADO = "ligado";
     public static final String NOME_TREINO_RAPIDO = "Treino rápido";
     public static final double CARGA_MAXIMA = 500;
+    public static final double PLACAS_MAXIMAS = 50;
+    public static final String KG = "kg";
+    public static final String PLACA = "placa";
     public static final int REPS_MAXIMAS = 100;
     public static final double INCREMENTO_PADRAO = 2.5;
 
@@ -50,6 +53,7 @@ public final class Retrato {
         public int ordem;
         public int seriesPlanejadas;
         public double incrementoKg = INCREMENTO_PADRAO;
+        public String unidade = KG;
         public String ultima;
         public List<Serie> series = new ArrayList<>();
     }
@@ -60,6 +64,7 @@ public final class Retrato {
         public String nome;
         public String treinoLetra;
         public double incrementoKg = INCREMENTO_PADRAO;
+        public String unidade = KG;
         public Double cargaKg;
         public Integer reps;
         public String ultima;
@@ -86,6 +91,16 @@ public final class Retrato {
         if (Double.isNaN(carga) || carga < 0) return 0;
         double arredondada = Math.round(carga * 4) / 4.0;
         return Math.min(CARGA_MAXIMA, arredondada);
+    }
+
+    public static double limitarCarga(double carga, String unidade) {
+        if (!PLACA.equals(unidade)) return limitarCarga(carga);
+        if (Double.isNaN(carga) || carga < 0) return 0;
+        return Math.min(PLACAS_MAXIMAS, Math.round(carga));
+    }
+
+    public static String unidadeDe(JSONObject o) {
+        return PLACA.equals(o.optString("unidade", KG)) ? PLACA : KG;
     }
 
     public static int limitarReps(int reps) {
@@ -128,6 +143,7 @@ public final class Retrato {
             Outro outro = outroPorChave(entrada.chave);
             if (outro != null) {
                 alvo.incrementoKg = outro.incrementoKg;
+                alvo.unidade = outro.unidade;
                 alvo.ultima = outro.ultima;
             }
             exercicios.add(alvo);
@@ -188,7 +204,8 @@ public final class Retrato {
         e.nomeExercicio = alvo.nome;
         e.ordemExercicio = alvo.ordemExercicio;
         e.ordemSerie = alvo.ordemSerie;
-        e.cargaKg = limitarCarga(cargaKg);
+        e.unidade = PLACA.equals(alvo.unidade) ? PLACA : KG;
+        e.cargaKg = limitarCarga(cargaKg, e.unidade);
         e.reps = limitarReps(reps);
         aplicar(e);
         return e;
@@ -257,6 +274,7 @@ public final class Retrato {
                 e.ordem = x.getInt("ordem");
                 e.seriesPlanejadas = x.optInt("seriesPlanejadas", 0);
                 e.incrementoKg = x.optDouble("incrementoKg", INCREMENTO_PADRAO);
+                e.unidade = unidadeDe(x);
                 e.ultima = FilaPendentes.textoOuNulo(x, "ultima");
                 JSONArray ss = x.optJSONArray("series");
                 for (int j = 0; ss != null && j < ss.length(); j++) {
@@ -281,6 +299,7 @@ public final class Retrato {
                 u.nome = x.getString("nome");
                 u.treinoLetra = x.optString("treinoLetra", "");
                 u.incrementoKg = x.optDouble("incrementoKg", INCREMENTO_PADRAO);
+                u.unidade = unidadeDe(x);
                 u.cargaKg = x.isNull("cargaKg") ? null : x.getDouble("cargaKg");
                 u.reps = x.isNull("reps") ? null : x.getInt("reps");
                 u.ultima = FilaPendentes.textoOuNulo(x, "ultima");
@@ -325,6 +344,7 @@ public final class Retrato {
                 x.put("ordem", e.ordem);
                 x.put("seriesPlanejadas", e.seriesPlanejadas);
                 x.put("incrementoKg", e.incrementoKg);
+                if (PLACA.equals(e.unidade)) x.put("unidade", PLACA);
                 x.put("ultima", FilaPendentes.nuloOu(e.ultima));
                 JSONArray ss = new JSONArray();
                 for (Serie s : e.series) {
@@ -348,6 +368,7 @@ public final class Retrato {
                 x.put("nome", u.nome);
                 x.put("treinoLetra", u.treinoLetra);
                 x.put("incrementoKg", u.incrementoKg);
+                if (PLACA.equals(u.unidade)) x.put("unidade", PLACA);
                 x.put("cargaKg", u.cargaKg == null ? JSONObject.NULL : u.cargaKg);
                 x.put("reps", u.reps == null ? JSONObject.NULL : u.reps);
                 x.put("ultima", FilaPendentes.nuloOu(u.ultima));

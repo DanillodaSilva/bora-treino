@@ -22,6 +22,7 @@ public final class ProximaSerie {
         public double cargaKg;
         public int reps;
         public double incrementoKg = Retrato.INCREMENTO_PADRAO;
+        public String unidade = Retrato.KG;
         public String ultima;
 
         public int numero() {
@@ -65,6 +66,7 @@ public final class ProximaSerie {
         r.cargaKg = valor(o.cargaKg);
         r.reps = valor(o.reps);
         r.incrementoKg = o.incrementoKg;
+        r.unidade = o.unidade;
         r.ultima = o.ultima;
         return r;
     }
@@ -108,6 +110,7 @@ public final class ProximaSerie {
         r.cargaKg = valor(s.cargaKg);
         r.reps = valor(s.reps);
         r.incrementoKg = e.incrementoKg;
+        r.unidade = e.unidade;
         r.ultima = e.ultima;
         return r;
     }
@@ -123,6 +126,7 @@ public final class ProximaSerie {
             r.reps = valor(ultima.reps);
         }
         r.incrementoKg = e.incrementoKg;
+        r.unidade = e.unidade;
         r.ultima = e.ultima;
         return r;
     }

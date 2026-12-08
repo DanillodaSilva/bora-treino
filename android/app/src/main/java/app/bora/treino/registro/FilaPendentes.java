@@ -31,6 +31,7 @@ public final class FilaPendentes {
         public int ordemExercicio;
         public int ordemSerie;
         public double cargaKg;
+        public String unidade = Retrato.KG;
         public int reps;
     }
 
@@ -80,6 +81,7 @@ public final class FilaPendentes {
             o.put("ordemExercicio", e.ordemExercicio);
             o.put("ordemSerie", e.ordemSerie);
             o.put("cargaKg", e.cargaKg);
+            if (Retrato.PLACA.equals(e.unidade)) o.put("unidade", Retrato.PLACA);
             o.put("reps", e.reps);
             return o;
         } catch (JSONException ex) {
@@ -104,7 +106,8 @@ public final class FilaPendentes {
         e.nomeExercicio = o.getString("nomeExercicio");
         e.ordemExercicio = o.getInt("ordemExercicio");
         e.ordemSerie = o.getInt("ordemSerie");
-        e.cargaKg = Retrato.limitarCarga(o.getDouble("cargaKg"));
+        e.unidade = Retrato.unidadeDe(o);
+        e.cargaKg = Retrato.limitarCarga(o.getDouble("cargaKg"), e.unidade);
         e.reps = Retrato.limitarReps(o.getInt("reps"));
         return e;
     }

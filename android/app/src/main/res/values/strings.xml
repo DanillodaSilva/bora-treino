@@ -16,6 +16,8 @@
     <string name="rr_ultima">Última: %1$s</string>
     <string name="rr_peso">Peso</string>
     <string name="rr_kg">kg</string>
+    <string name="rr_placa">placa</string>
+    <string name="rr_placas">placas</string>
     <string name="rr_repeticoes">Repetições</string>
     <string name="rr_diminuir_peso">Diminuir peso</string>
     <string name="rr_aumentar_peso">Aumentar peso</string>

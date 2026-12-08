@@ -12,8 +12,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.Editable;
+import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.method.DigitsKeyListener;
 import android.text.style.DynamicDrawableSpan;
 import android.text.style.ImageSpan;
 import android.view.HapticFeedbackConstants;
@@ -78,6 +82,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private TextView serie;
     private TextView ultima;
     private EditText peso;
+    private TextView unidade;
     private EditText reps;
     private View salvar;
     private View pular;
@@ -164,6 +169,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         serie = findViewById(R.id.rr_serie);
         ultima = findViewById(R.id.rr_ultima);
         peso = findViewById(R.id.rr_peso);
+        unidade = findViewById(R.id.rr_unidade);
         reps = findViewById(R.id.rr_reps);
         salvar = findViewById(R.id.rr_salvar);
         pular = findViewById(R.id.rr_pular);
@@ -227,6 +233,18 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         };
         peso.setOnEditorActionListener(concluir);
         reps.setOnEditorActionListener(concluir);
+        peso.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int inicio, int quantos, int depois) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int inicio, int antes, int quantos) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                atualizarUnidade();
+            }
+        });
         peso.setOnFocusChangeListener((v, temFoco) -> {
             if (!temFoco) peso.setText(formatar(lerPeso()));
         });
@@ -312,7 +330,10 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         } else {
             ultima.setVisibility(View.GONE);
         }
+        peso.setKeyListener(DigitsKeyListener.getInstance(emPlacas() ? "0123456789" : "0123456789,."));
+        peso.setRawInputType(emPlacas() ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         peso.setText(formatar(alvo.cargaKg));
+        atualizarUnidade();
         reps.setText(String.valueOf(alvo.reps));
         pular.setVisibility(alvo.extra ? View.INVISIBLE : View.VISIBLE);
     }
@@ -332,18 +353,32 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         return getString(R.string.rr_serie_de, r.numero(), r.total);
     }
 
+    private boolean emPlacas() {
+        return alvo != null && Retrato.PLACA.equals(alvo.unidade);
+    }
+
+    private void atualizarUnidade() {
+        if (!emPlacas()) {
+            unidade.setText(R.string.rr_kg);
+            return;
+        }
+        unidade.setText(lerPeso() == 1 ? R.string.rr_placa : R.string.rr_placas);
+    }
+
     private String formatar(double carga) {
+        if (emPlacas()) return String.valueOf(Math.round(carga));
         return formato.format(carga);
     }
 
     private double lerPeso() {
         double padrao = alvo == null ? 0 : alvo.cargaKg;
+        String u = alvo == null ? Retrato.KG : alvo.unidade;
         try {
             String texto = peso.getText().toString().trim().replace(',', '.');
-            if (texto.isEmpty()) return Retrato.limitarCarga(padrao);
-            return Retrato.limitarCarga(Double.parseDouble(texto));
+            if (texto.isEmpty()) return Retrato.limitarCarga(padrao, u);
+            return Retrato.limitarCarga(Double.parseDouble(texto), u);
         } catch (NumberFormatException e) {
-            return Retrato.limitarCarga(padrao);
+            return Retrato.limitarCarga(padrao, u);
         }
     }
 
@@ -359,8 +394,8 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     }
 
     private void ajustarPeso(int sinal) {
-        double passo = alvo == null || alvo.incrementoKg <= 0 ? Retrato.INCREMENTO_PADRAO : alvo.incrementoKg;
-        peso.setText(formatar(Retrato.limitarCarga(lerPeso() + sinal * passo)));
+        double passo = emPlacas() ? 1 : alvo == null || alvo.incrementoKg <= 0 ? Retrato.INCREMENTO_PADRAO : alvo.incrementoKg;
+        peso.setText(formatar(Retrato.limitarCarga(lerPeso() + sinal * passo, alvo == null ? Retrato.KG : alvo.unidade)));
     }
 
     private void ajustarReps(int sinal) {
