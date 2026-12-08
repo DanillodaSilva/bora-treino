@@ -24,7 +24,7 @@ dist-ssr
 *.sw?
 
 # Bora
-/app-treino-pdf-progressao-mascote.pdf
+/*.pdf
 shots/
 .ref/
 .playwright-cli/
