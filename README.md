@@ -13,7 +13,10 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Progressão de carga:** sugestão para o próximo treino a partir da última sessão e da faixa de repetições da ficha.
 - **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
-- **Capi:** 10 estágios de evolução por XP e 6 humores que reagem à sua rotina.
+- **Capi:** 10 estágios de evolução por XP e 6 humores que reagem à sua rotina. O Perfil mostra todas as formas, com o XP que falta para cada uma.
+- **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
+- **Moedas e loja:** treino concluído, dias seguidos, meta da semana e cardio dão moedas. Elas compram 12 itens para vestir a Capi.
+- **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
 - **Registro rápido pelo volume:** dois toques no volume + abrem um popup por cima de qualquer app (ou da tela de bloqueio) para anotar a série sem abrir o Bora.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
@@ -64,13 +67,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.1.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.1.0-debug.apk
-   apksigner verify apk/Bora-1.1.0-debug.apk
+   aapt2 dump badging apk/Bora-1.2.0-debug.apk
+   apksigner verify apk/Bora-1.2.0-debug.apk
    ```
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
