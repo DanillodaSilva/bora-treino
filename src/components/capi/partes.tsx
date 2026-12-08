@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Humor } from '@/tipos'
 import type { ConfigEstagio } from './estagios'
 
@@ -69,7 +70,7 @@ export function Pernas({ cfg }: { cfg: ConfigEstagio }) {
   )
 }
 
-export function Corpo({ cfg }: { cfg: ConfigEstagio }) {
+export function Corpo({ cfg, roupa }: { cfg: ConfigEstagio; roupa?: ReactNode }) {
   return (
     <g>
       <defs>
@@ -112,6 +113,7 @@ export function Corpo({ cfg }: { cfg: ConfigEstagio }) {
           ))}
         </g>
       )}
+      {roupa}
       {cfg.cinto && (
         <g>
           <g clipPath="url(#capi-corpo)">
@@ -148,18 +150,20 @@ export function Corpo({ cfg }: { cfg: ConfigEstagio }) {
   )
 }
 
-export type ItemMao = 'halter' | 'garrafa' | null
+export type ItemMao = 'halter' | 'garrafa' | 'garrafinha' | null
 
 export function Braco({
   cfg,
   lado,
   item,
   flexionado,
+  manga,
 }: {
   cfg: ConfigEstagio
   lado: 'esq' | 'dir'
   item: ItemMao
   flexionado: boolean
+  manga?: string
 }) {
   const s = lado === 'esq' ? 1 : -1
   const mao = flexionado ? { x: -22 * s, y: 26 } : { x: 0, y: 36 }
@@ -209,6 +213,7 @@ export function Braco({
           )}
         </g>
       )}
+      {manga && <rect x="-11" y="-8" width="22" height="17" rx="8" fill={manga} />}
       <circle cx={mao.x} cy={mao.y} r="7.5" fill={C.peloEscuro} />
       {item === 'halter' && (
         <g
@@ -231,6 +236,14 @@ export function Braco({
             rx="1.5"
             fill={cfg.aura ? C.ouro : 'var(--p-zinco-600)'}
           />
+        </g>
+      )}
+      {item === 'garrafinha' && (
+        <g transform={`translate(${mao.x} ${mao.y - 6})`}>
+          <rect x="-6.5" y="0" width="13" height="23" rx="5" fill="var(--p-verde-700)" />
+          <rect x="-6.5" y="8" width="13" height="5" fill="var(--p-zinco-0)" opacity="0.85" />
+          <rect x="-4" y="-4" width="8" height="5" rx="1.5" fill="var(--p-zinco-850)" />
+          <rect x="-1.2" y="-8" width="2.4" height="5" rx="1.2" fill="var(--p-zinco-850)" />
         </g>
       )}
       {item === 'garrafa' && (
@@ -263,7 +276,7 @@ export function Orelha({ lado, caida }: { lado: 'esq' | 'dir'; caida: boolean })
   )
 }
 
-export function Cabeca({ cfg }: { cfg: ConfigEstagio }) {
+export function Cabeca({ cfg, semFaixa = false }: { cfg: ConfigEstagio; semFaixa?: boolean }) {
   return (
     <g>
       <defs>
@@ -278,7 +291,7 @@ export function Cabeca({ cfg }: { cfg: ConfigEstagio }) {
       <ellipse cx="108.5" cy="78.5" rx="4" ry="2.6" fill={C.nariz} />
       <ellipse cx="68" cy="80" rx="7.5" ry="4.8" fill={C.bochecha} opacity="0.75" />
       <ellipse cx="132" cy="80" rx="7.5" ry="4.8" fill={C.bochecha} opacity="0.75" />
-      {cfg.faixa && (
+      {cfg.faixa && !semFaixa && (
         <g>
           <g clipPath="url(#capi-cabeca)">
             <rect x="50" y="39" width="100" height="9" fill={C.acessorio} />

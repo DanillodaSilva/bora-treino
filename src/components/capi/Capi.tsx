@@ -2,8 +2,18 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { mola, molaSuave } from '@/app/movimento'
 import { NOMES_ESTAGIO } from '@/dominio/mascote'
+import type { ItensEquipados } from '@/dominio/loja'
 import type { Humor } from '@/tipos'
 import { configDoEstagio } from './estagios'
+import {
+  ItemAlcas,
+  ItemCabeca,
+  ItemCorpo,
+  ItemCostas,
+  ItemPescoco,
+  ItemRosto,
+  MANGAS,
+} from './itens'
 import {
   Aura,
   Boca,
@@ -44,6 +54,7 @@ export interface CapiProps {
   onSegurar?: () => void
   acenando?: boolean
   atencao?: number
+  itens?: ItensEquipados
   className?: string
 }
 
@@ -98,6 +109,7 @@ export function Capi({
   onSegurar,
   acenando = false,
   atencao = 0,
+  itens = {},
   className,
 }: CapiProps) {
   const cfg = configDoEstagio(estagio)
@@ -221,9 +233,13 @@ export function Capi({
                 animado ? { duration: 3, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.15 }
               }
             >
+              <g transform={`translate(0 ${-cfg.postura * 0.4})`}>
+                <ItemCostas id={itens.costas} />
+              </g>
               <Pernas cfg={cfg} />
               <g transform={`translate(0 ${-cfg.postura * 0.4})`}>
-                <Corpo cfg={cfg} />
+                <Corpo cfg={cfg} roupa={<ItemCorpo id={itens.corpo} />} />
+                <ItemAlcas id={itens.costas} />
               </g>
               {(['esq', 'dir'] as const).map((lado) => {
                 const x = lado === 'esq' ? 60 - cfg.ombro : 140 + cfg.ombro
@@ -247,8 +263,15 @@ export function Capi({
                       <Braco
                         cfg={cfg}
                         lado={lado}
-                        item={lado === 'dir' ? itemDir : null}
+                        item={
+                          lado === 'dir'
+                            ? itemDir
+                            : itens.mao === 'garrafinha'
+                              ? 'garrafinha'
+                              : null
+                        }
                         flexionado={flexionado}
+                        manga={itens.corpo ? MANGAS[itens.corpo] : undefined}
                       />
                     </motion.g>
                   </g>
@@ -257,7 +280,7 @@ export function Capi({
               <g transform={`translate(0 ${-cfg.postura})`}>
                 <Orelha lado="esq" caida={humor === 'saudade'} />
                 <Orelha lado="dir" caida={humor === 'saudade'} />
-                <Cabeca cfg={cfg} />
+                <Cabeca cfg={cfg} semFaixa={!!itens.cabeca && itens.cabeca !== 'coroa'} />
                 <Olhos humor={humor} olhar={olhar} />
                 {humor !== 'dormindo' &&
                   [80, 120].map((cx) => (
@@ -278,6 +301,9 @@ export function Capi({
                     />
                   ))}
                 <Boca humor={humor} />
+                <ItemPescoco id={itens.pescoco} />
+                <ItemRosto id={itens.rosto} />
+                <ItemCabeca id={itens.cabeca} />
                 {humor === 'saudade' && <Gota />}
               </g>
             </motion.g>
