@@ -171,8 +171,9 @@ public class RetratoFilaTest {
 
     @Test
     public void normalizarIgualAoJs() {
-        assertEquals("supino reto com barra.", Normalizar.chave(" Supino Reto com Barra."));
+        assertEquals("supino reto com barra", Normalizar.chave(" Supino Reto com Barra."));
         assertEquals("elevacao lateral", Normalizar.chave("Elevação   Lateral"));
-        assertEquals("leg press 45°", Normalizar.chave("Leg Press 45°"));
+        assertEquals("leg press 45", Normalizar.chave("Leg Press 45°"));
+        assertEquals("crucifixo", Normalizar.chave("(Crucifixo)"));
     }
 }
