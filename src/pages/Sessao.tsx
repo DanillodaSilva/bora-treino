@@ -10,12 +10,13 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { mola, molaSuave } from '@/app/movimento'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { CronometroDescanso } from '@/components/shared/CronometroDescanso'
+import { DicaVolume } from '@/components/shared/DicaVolume'
 import { Folha } from '@/components/shared/Folha'
 import { LinhaSerie } from '@/components/shared/LinhaSerie'
 import { Stepper } from '@/components/shared/Stepper'
@@ -38,9 +39,11 @@ import { agora } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import { cn } from '@/lib/utils'
+import { simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
 import { vibrar } from '@/nativo/vibrar'
 import { useDescanso } from '@/store/descanso'
+import { MS_SELO_VOLUME, useRegistroRapido } from '@/store/registroRapido'
 import type { ExercicioPlano, Serie } from '@/tipos'
 
 const DESCANSO_PADRAO = 90
@@ -117,6 +120,22 @@ export default function Sessao() {
   const iniciarDescanso = useDescanso((s) => s.iniciar)
   const encerrarDescanso = useDescanso((s) => s.encerrar)
   const instante = useRelogio(1000)
+  const peloVolume = useRegistroRapido((s) => s.peloVolume)
+  const simulado = useRef(false)
+
+  useEffect(() => {
+    const ids = Object.keys(peloVolume)
+    if (!ids.length) return
+    const id = setTimeout(() => useRegistroRapido.getState().limparPeloVolume(), MS_SELO_VOLUME)
+    return () => clearTimeout(id)
+  }, [peloVolume])
+
+  useEffect(() => {
+    if (simulado.current || !series.length || !simulandoRegistroRapido()) return
+    simulado.current = true
+    const feitas = series.filter((s) => s.feita).slice(-2)
+    useRegistroRapido.getState().marcarPeloVolume(feitas.map((s) => s.id))
+  }, [series])
 
   const [abertos, setAbertos] = useState<Record<number, boolean | undefined>>({})
   const [linhas, setLinhas] = useState<Record<number, string | null | undefined>>({})
@@ -246,6 +265,8 @@ export default function Sessao() {
         </Button>
       </header>
 
+      <DicaVolume />
+
       <ol className="mt-2 flex flex-col gap-3">
         {blocos.map((b, i) => {
           const aberto = blocoAberto(b)
@@ -350,6 +371,7 @@ export default function Sessao() {
                           incrementoKg={b.plano?.incrementoKg ?? 2.5}
                           aberta={linhaAberta(b) === s.id}
                           recorde={recordes.has(s.id)}
+                          peloVolume={instante - (peloVolume[s.id] ?? -Infinity) < MS_SELO_VOLUME}
                           explosao={explosoes[s.id] ?? 0}
                           aoAlternar={() =>
                             setLinhas((l) => ({

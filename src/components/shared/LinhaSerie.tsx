@@ -1,4 +1,4 @@
-import { Sparkles, Trash2 } from 'lucide-react'
+import { Sparkles, Trash2, Volume2 } from 'lucide-react'
 import {
   animate,
   AnimatePresence,
@@ -26,6 +26,7 @@ interface Props {
   incrementoKg: number
   aberta: boolean
   recorde?: boolean
+  peloVolume?: boolean
   explosao?: number
   aoAlternar: () => void
   aoMudar: (parcial: Pick<Partial<Serie>, 'cargaKg' | 'reps'>) => void
@@ -39,6 +40,7 @@ export function LinhaSerie({
   incrementoKg,
   aberta,
   recorde = false,
+  peloVolume = false,
   explosao = 0,
   aoAlternar,
   aoMudar,
@@ -134,6 +136,20 @@ export function LinhaSerie({
               >
                 <Sparkles className="size-3.5" aria-hidden />
                 Recorde!
+              </motion.span>
+            )}
+          </AnimatePresence>
+          <AnimatePresence>
+            {peloVolume && (
+              <motion.span
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card-2 px-2 py-1 text-micro text-muted-foreground"
+                initial={reduzido ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={reduzido ? { duration: 0.15 } : mola}
+              >
+                <Volume2 className="size-3.5" aria-hidden />
+                pelo volume
               </motion.span>
             )}
           </AnimatePresence>
