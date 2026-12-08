@@ -26,6 +26,10 @@ export function numeroCarga(kg: number): string {
   return carga.format(kg)
 }
 
+export function fmtPlacas(n: number): string {
+  return n === 1 ? '1 placa' : `${inteiro.format(n)} placas`
+}
+
 export function fmtCarga(kg: number): string {
   return `${carga.format(kg)} kg`
 }

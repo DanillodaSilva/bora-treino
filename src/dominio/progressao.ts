@@ -94,7 +94,11 @@ export interface Sugestao {
   texto: string
 }
 
-export function sugestaoCarga(ultima: SerieFeita[], plano: PlanoBase): Sugestao | null {
+export function sugestaoCarga(
+  ultima: SerieFeita[],
+  plano: PlanoBase,
+  fmt: (carga: number) => string = fmtCarga,
+): Sugestao | null {
   if (!ultima.length) return null
   const feitas = ultima.filter((s) => s.feita)
   if (!feitas.length) return null
@@ -103,7 +107,7 @@ export function sugestaoCarga(ultima: SerieFeita[], plano: PlanoBase): Sugestao 
   if (cargaRef === null) return null
 
   if (plano.repsMin !== null && feitas.some((s) => s.reps !== null && s.reps < plano.repsMin!)) {
-    return { tipo: 'manter', cargaKg: cargaRef, texto: `Mantenha ${fmtCarga(cargaRef)}` }
+    return { tipo: 'manter', cargaKg: cargaRef, texto: `Mantenha ${fmt(cargaRef)}` }
   }
   if (plano.repsMax === null) return null
   const todasFeitas = ultima.length >= plano.series && ultima.every((s) => s.feita)
@@ -111,7 +115,7 @@ export function sugestaoCarga(ultima: SerieFeita[], plano: PlanoBase): Sugestao 
   const bateuMax = feitas.every((s) => s.reps !== null && s.reps >= plano.repsMax!)
   if (todasFeitas && mesmaCarga && bateuMax) {
     const nova = cargaRef + plano.incrementoKg
-    return { tipo: 'subir', cargaKg: nova, texto: `Tente ${fmtCarga(nova)}` }
+    return { tipo: 'subir', cargaKg: nova, texto: `Tente ${fmt(nova)}` }
   }
   return null
 }
@@ -129,7 +133,10 @@ export function preencher(
   })
 }
 
-export function textoUltima(series: SerieBase[]): string | null {
+export function textoUltima(
+  series: SerieBase[],
+  fmt: (carga: number) => string = fmtCarga,
+): string | null {
   if (!series.length) return null
   const grupos: SerieBase[][] = []
   for (const s of series) {
@@ -141,7 +148,7 @@ export function textoUltima(series: SerieBase[]): string | null {
     .map((g) => {
       const carga = g[0].cargaKg
       const reps = g.map((s) => s.reps ?? '–').join(', ')
-      return carga !== null && carga > 0 ? `${fmtCarga(carga)} × ${reps}` : `${reps} reps`
+      return carga !== null && carga > 0 ? `${fmt(carga)} × ${reps}` : `${reps} reps`
     })
     .join(' · ')
 }

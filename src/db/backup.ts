@@ -46,6 +46,9 @@ const perfil = z.object({
   experiencia: z.enum(['iniciante', 'intermediario', 'avancado']),
   nomeMascote: z.string(),
   criadoEm: z.string(),
+  unidades: z
+    .record(z.string(), z.object({ unidade: z.enum(['kg', 'placa']), kgPorPlaca: numNulo }))
+    .optional(),
 })
 
 const ficha = z.object({
@@ -119,6 +122,7 @@ const serie = z.object({
   ordemExercicio: z.number(),
   ordem: z.number(),
   cargaKg: numNulo,
+  placas: numNulo.optional(),
   reps: numNulo,
   feita: z.boolean(),
   feitaEm: textoNulo,

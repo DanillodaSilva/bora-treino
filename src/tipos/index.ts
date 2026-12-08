@@ -32,6 +32,14 @@ export interface Perfil {
   experiencia: Experiencia
   nomeMascote: string
   criadoEm: string
+  unidades?: Record<string, ConfigUnidade>
+}
+
+export type Unidade = 'kg' | 'placa'
+
+export interface ConfigUnidade {
+  unidade: Unidade
+  kgPorPlaca: number | null
 }
 
 export interface Ficha {
@@ -96,6 +104,7 @@ export interface Serie {
   ordemExercicio: number
   ordem: number
   cargaKg: number | null
+  placas?: number | null
   reps: number | null
   feita: boolean
   feitaEm: string | null

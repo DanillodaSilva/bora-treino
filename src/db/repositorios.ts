@@ -4,7 +4,15 @@ import { agora, hojeISO } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { preencher } from '@/dominio/progressao'
+import {
+  cargaDaSerie,
+  configDaChave,
+  kgDasPlacas,
+  naUnidade,
+  planoNaUnidade,
+} from '@/dominio/unidades'
 import type {
+  ConfigUnidade,
   DataISO,
   DiaSemana,
   ExercicioPlano,
@@ -23,6 +31,20 @@ export async function obterPerfil(): Promise<Perfil | undefined> {
 
 export async function salvarPerfil(p: Perfil): Promise<void> {
   await db.perfil.put(p)
+}
+
+export async function definirUnidade(chave: string, config: ConfigUnidade): Promise<void> {
+  await db.transaction('rw', db.perfil, db.series, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return
+    await db.perfil.put({ ...perfil, unidades: { ...perfil.unidades, [chave]: config } })
+    const comPlacas = (await db.series.where('chave').equals(chave).toArray()).filter(
+      (s) => s.placas !== null && s.placas !== undefined,
+    )
+    for (const s of comPlacas) {
+      await db.series.update(s.id, { cargaKg: kgDasPlacas(s.placas ?? null, config.kgPorPlaca) })
+    }
+  })
 }
 
 export async function fichaAtiva(): Promise<Ficha | undefined> {
@@ -139,6 +161,7 @@ export async function iniciarSessao(
 ): Promise<Sessao> {
   const ultimas = new Map<string, Serie[]>()
   for (const ex of exercicios) ultimas.set(ex.id, await ultimasSeriesDaChave(ex.chave))
+  const perfil = await obterPerfil()
   return db.transaction('rw', db.sessoes, db.series, async () => {
     if (await sessaoEmAndamento()) throw new Error('Já existe um treino em andamento.')
     const sessao: Sessao = {
@@ -156,7 +179,11 @@ export async function iniciarSessao(
     const linhas: Serie[] = []
     const ordenados = [...exercicios].sort((a, b) => a.ordem - b.ordem)
     ordenados.forEach((ex, idx) => {
-      const base = preencher(ex, ultimas.get(ex.id) ?? [])
+      const config = configDaChave(perfil, ex.chave)
+      const base = preencher(
+        planoNaUnidade(ex, config.unidade),
+        naUnidade(ultimas.get(ex.id) ?? [], config.unidade),
+      )
       base.forEach((b, i) => {
         linhas.push({
           id: novoId(),
@@ -167,7 +194,7 @@ export async function iniciarSessao(
           grupo: ex.grupo,
           ordemExercicio: idx,
           ordem: i,
-          cargaKg: b.cargaKg,
+          ...cargaDaSerie(b.cargaKg, config),
           reps: b.reps,
           feita: false,
           feitaEm: null,
@@ -240,6 +267,7 @@ export async function adicionarSerie(sessaoId: Id, base: Serie): Promise<Serie> 
       sessaoId,
       ordem: ultima.ordem + 1,
       cargaKg: ultima.cargaKg,
+      placas: ultima.placas ?? null,
       reps: ultima.reps,
       feita: false,
       feitaEm: null,
@@ -337,7 +365,8 @@ export async function trocarExercicioNaSessao(
 ): Promise<void> {
   const chave = normalizarNome(nome)
   const grupo = grupoAutomatico(nome)
-  const ultimas = await ultimasSeriesDaChave(chave, sessaoId)
+  const config = configDaChave(await obterPerfil(), chave)
+  const ultimas = naUnidade(await ultimasSeriesDaChave(chave, sessaoId), config.unidade)
   await db.transaction('rw', db.series, async () => {
     const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
       .filter((s) => s.ordemExercicio === ordemExercicio)
@@ -349,7 +378,9 @@ export async function trocarExercicioNaSessao(
         chave,
         grupo,
         exercicioId: null,
-        ...(s.feita ? {} : { cargaKg: anterior?.cargaKg ?? null, reps: anterior?.reps ?? s.reps }),
+        ...(s.feita
+          ? {}
+          : { ...cargaDaSerie(anterior?.cargaKg ?? null, config), reps: anterior?.reps ?? s.reps }),
       })
     }
   })

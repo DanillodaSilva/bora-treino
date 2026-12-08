@@ -10,8 +10,9 @@ import {
   type ModoRegistroRapido,
   type Retrato,
 } from '@/dominio/registroRapido'
+import { cargaDaSerie, configDaChave, naUnidade, planoNaUnidade } from '@/dominio/unidades'
 import { registroRapido, type EntradaRapida } from '@/nativo/registroRapido'
-import type { ExercicioPlano, Serie, Sessao, Treino } from '@/tipos'
+import type { ConfigUnidade, ExercicioPlano, Perfil, Serie, Sessao, Treino } from '@/tipos'
 import { db, novoId } from './banco'
 import { fichaAtiva, sessaoEmAndamento, ultimasSeriesDaChave } from './repositorios'
 
@@ -40,7 +41,16 @@ export async function carregarEstadoRetrato(
   const sessao = (await sessaoEmAndamento()) ?? null
   const seriesSessao = sessao ? await db.series.where('sessaoId').equals(sessao.id).toArray() : []
   const sessoesHoje = await db.sessoes.where('data').equals(hojeISO(agora)).toArray()
-  const base = { ...config, sessao, seriesSessao, sessoesHoje, treinos, exercicios }
+  const perfil = await db.perfil.get('perfil')
+  const base = {
+    ...config,
+    sessao,
+    seriesSessao,
+    sessoesHoje,
+    treinos,
+    exercicios,
+    unidades: perfil?.unidades,
+  }
   const ultimas = new Map<string, Serie[]>()
   for (const chave of chavesDoRetrato(base)) {
     ultimas.set(chave, await ultimasSeriesDaChave(chave, sessao?.id))
@@ -84,13 +94,26 @@ function limitarReps(reps: number): number {
   return Math.min(100, Math.round(reps))
 }
 
-async function seriesPlanejadas(sessaoId: string, treinoId: string): Promise<Serie[]> {
+function cargaDaEntrada(
+  e: EntradaRapida,
+  config: ConfigUnidade,
+): { cargaKg: number | null; placas: number | null } {
+  if (e.unidade !== 'placa') return { cargaKg: limitarCarga(e.cargaKg), placas: null }
+  return cargaDaSerie(e.cargaKg, { unidade: 'placa', kgPorPlaca: config.kgPorPlaca })
+}
+
+async function seriesPlanejadas(
+  sessaoId: string,
+  treinoId: string,
+  perfil: Perfil | undefined,
+): Promise<Serie[]> {
   const planos = await db.exercicios.where('treinoId').equals(treinoId).toArray()
   const linhas: Serie[] = []
   const ordenados = [...planos].sort((a, b) => a.ordem - b.ordem)
   for (const [idx, ex] of ordenados.entries()) {
-    const anteriores = await ultimasSeriesDaChave(ex.chave)
-    preencher(ex, anteriores).forEach((b, i) => {
+    const config = configDaChave(perfil, ex.chave)
+    const anteriores = naUnidade(await ultimasSeriesDaChave(ex.chave), config.unidade)
+    preencher(planoNaUnidade(ex, config.unidade), anteriores).forEach((b, i) => {
       linhas.push({
         id: novoId(),
         sessaoId,
@@ -100,7 +123,7 @@ async function seriesPlanejadas(sessaoId: string, treinoId: string): Promise<Ser
         grupo: ex.grupo,
         ordemExercicio: idx,
         ordem: i,
-        cargaKg: b.cargaKg,
+        ...cargaDaSerie(b.cargaKg, config),
         reps: b.reps,
         feita: false,
         feitaEm: null,
@@ -127,11 +150,12 @@ export async function aplicarPendentes(
     console.info(`Registro rápido: entrada ${e.id} de ${e.data} descartada`)
   }
   const validas = ordenadas.filter((e) => valida(e, hoje))
+  const perfil = await db.perfil.get('perfil')
   const planejadas = new Map<string, Serie[]>()
   for (const e of validas) {
     const treinoId = e.iniciarSessao?.treinoId
     if (!treinoId || planejadas.has(e.sessaoId) || (await db.sessoes.get(e.sessaoId))) continue
-    planejadas.set(e.sessaoId, await seriesPlanejadas(e.sessaoId, treinoId))
+    planejadas.set(e.sessaoId, await seriesPlanejadas(e.sessaoId, treinoId, perfil))
   }
   const aplicadas: string[] = []
   await db.transaction('rw', db.sessoes, db.series, db.exercicios, async () => {
@@ -166,7 +190,7 @@ export async function aplicarPendentes(
       }
       const nome = e.nomeExercicio.trim().slice(0, NOME_MAXIMO_FILA)
       const chave = normalizarNome(e.chave) || normalizarNome(nome)
-      const cargaKg = limitarCarga(e.cargaKg)
+      const carga = cargaDaEntrada(e, configDaChave(perfil, chave))
       const reps = limitarReps(e.reps)
       const feitaEm = instante(e.criadoEm)
       const candidatas = (await db.series.where('sessaoId').equals(sessaoId).toArray()).filter(
@@ -174,7 +198,7 @@ export async function aplicarPendentes(
       )
       const alvo = candidatas.find((s) => s.ordemExercicio === e.ordemExercicio) ?? candidatas[0]
       if (alvo) {
-        await db.series.update(alvo.id, { cargaKg, reps, feita: true, feitaEm, origemId: e.id })
+        await db.series.update(alvo.id, { ...carga, reps, feita: true, feitaEm, origemId: e.id })
         aplicadas.push(alvo.id)
         continue
       }
@@ -188,7 +212,7 @@ export async function aplicarPendentes(
         grupo: plano?.grupo ?? grupoAutomatico(nome),
         ordemExercicio: e.ordemExercicio,
         ordem: e.ordemSerie,
-        cargaKg,
+        ...carga,
         reps,
         feita: true,
         feitaEm,

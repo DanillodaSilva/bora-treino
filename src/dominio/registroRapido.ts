@@ -1,7 +1,16 @@
-import type { DataISO, ExercicioPlano, Serie, Sessao, Treino } from '@/tipos'
+import type {
+  ConfigUnidade,
+  DataISO,
+  ExercicioPlano,
+  Serie,
+  Sessao,
+  Treino,
+  Unidade,
+} from '@/tipos'
 import { diaSemana, hojeISO } from './datas'
 import { treinoDoDia } from './plano'
 import { preencher, textoUltima } from './progressao'
+import { fmtNaUnidade, KG, naUnidade, planoNaUnidade, valorNaUnidade } from './unidades'
 
 export type ModoRegistroRapido = 'andamento' | 'diaTodo'
 
@@ -23,6 +32,7 @@ export interface ExercicioRetrato {
   ordem: number
   seriesPlanejadas: number
   incrementoKg: number
+  unidade?: Unidade
   ultima: string | null
   series: SerieRetrato[]
 }
@@ -33,6 +43,7 @@ export interface OutroRetrato {
   nome: string
   treinoLetra: string
   incrementoKg: number
+  unidade?: Unidade
   cargaKg: number | null
   reps: number | null
   ultima: string | null
@@ -72,6 +83,7 @@ export interface EstadoRetrato {
   treinos: Treino[]
   exercicios: ExercicioPlano[]
   ultimas: Map<string, Serie[]>
+  unidades?: Record<string, ConfigUnidade>
 }
 
 function deslocamento(agora: Date): string {
@@ -95,6 +107,18 @@ function porOrdem<T extends { ordem: number }>(lista: T[]): T[] {
   return [...lista].sort((a, b) => a.ordem - b.ordem)
 }
 
+function unidadeDe(estado: Pick<EstadoRetrato, 'unidades'>, chave: string): Unidade {
+  return (estado.unidades?.[chave] ?? KG).unidade
+}
+
+function marcaUnidade(unidade: Unidade): { unidade?: Unidade } {
+  return unidade === 'placa' ? { unidade } : {}
+}
+
+function ultimaNaUnidade(anteriores: Serie[], unidade: Unidade): string | null {
+  return textoUltima(naUnidade(anteriores, unidade), fmtNaUnidade(unidade))
+}
+
 function exerciciosDaSessao(estado: EstadoRetrato): ExercicioRetrato[] {
   const planos = new Map(estado.exercicios.map((e) => [e.id, e]))
   const grupos = new Map<number, Serie[]>()
@@ -109,37 +133,42 @@ function exerciciosDaSessao(estado: EstadoRetrato): ExercicioRetrato[] {
       const ordenadas = porOrdem(series)
       const primeira = ordenadas[0]
       const plano = primeira.exercicioId ? planos.get(primeira.exercicioId) : undefined
+      const unidade = unidadeDe(estado, primeira.chave)
       return {
         exercicioId: primeira.exercicioId,
         chave: primeira.chave,
         nome: primeira.nomeExercicio,
         ordem,
         seriesPlanejadas: ordenadas.length,
-        incrementoKg: plano?.incrementoKg ?? INCREMENTO_PADRAO,
-        ultima: textoUltima(estado.ultimas.get(primeira.chave) ?? []),
+        incrementoKg: unidade === 'placa' ? 1 : (plano?.incrementoKg ?? INCREMENTO_PADRAO),
+        ...marcaUnidade(unidade),
+        ultima: ultimaNaUnidade(estado.ultimas.get(primeira.chave) ?? [], unidade),
         series: ordenadas.map((s) => ({
           ordem: s.ordem,
           feita: s.feita,
           pulada: false,
-          cargaKg: s.cargaKg,
+          cargaKg: valorNaUnidade(s, unidade),
           reps: s.reps,
         })),
       }
     })
 }
 
-function exerciciosDoPlano(planos: ExercicioPlano[], ultimas: Map<string, Serie[]>) {
+function exerciciosDoPlano(estado: EstadoRetrato, planos: ExercicioPlano[]) {
   return porOrdem(planos).map((ex, idx) => {
-    const anteriores = ultimas.get(ex.chave) ?? []
+    const anteriores = estado.ultimas.get(ex.chave) ?? []
+    const unidade = unidadeDe(estado, ex.chave)
+    const plano = planoNaUnidade(ex, unidade)
     return {
       exercicioId: ex.id,
       chave: ex.chave,
       nome: ex.nome,
       ordem: idx,
       seriesPlanejadas: ex.series,
-      incrementoKg: ex.incrementoKg,
-      ultima: textoUltima(anteriores),
-      series: preencher(ex, anteriores).map((b, i) => ({
+      incrementoKg: plano.incrementoKg,
+      ...marcaUnidade(unidade),
+      ultima: ultimaNaUnidade(anteriores, unidade),
+      series: preencher(plano, naUnidade(anteriores, unidade)).map((b, i) => ({
         ordem: i,
         feita: false,
         pulada: false,
@@ -167,22 +196,25 @@ export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
   const exercicios = estado.sessao
     ? exerciciosDaSessao(estado)
     : ativo
-      ? exerciciosDoPlano(doTreino, estado.ultimas)
+      ? exerciciosDoPlano(estado, doTreino)
       : []
   const outrosTreinos = porOrdem(estado.treinos.filter((t) => t.id !== treino?.id))
   const outros = outrosTreinos.flatMap((t) =>
     porOrdem(estado.exercicios.filter((e) => e.treinoId === t.id)).map((ex) => {
       const anteriores = estado.ultimas.get(ex.chave) ?? []
-      const [sugerida] = preencher(ex, anteriores, 1)
+      const unidade = unidadeDe(estado, ex.chave)
+      const plano = planoNaUnidade(ex, unidade)
+      const [sugerida] = preencher(plano, naUnidade(anteriores, unidade), 1)
       return {
         exercicioId: ex.id,
         chave: ex.chave,
         nome: ex.nome,
         treinoLetra: t.letra,
-        incrementoKg: ex.incrementoKg,
+        incrementoKg: plano.incrementoKg,
+        ...marcaUnidade(unidade),
         cargaKg: sugerida?.cargaKg ?? null,
         reps: sugerida?.reps ?? null,
-        ultima: textoUltima(anteriores),
+        ultima: ultimaNaUnidade(anteriores, unidade),
       }
     }),
   )
