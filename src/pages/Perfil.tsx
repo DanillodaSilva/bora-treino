@@ -6,6 +6,7 @@ import {
   FileDown,
   FileUp,
   Laptop,
+  Lock,
   Moon,
   PencilLine,
   RotateCcw,
@@ -112,7 +113,7 @@ export default function Perfil() {
         </div>
         <BarraXp atual={faixa.xpNoEstagio} total={faixa.tamanhoEstagio} />
         <Button variant="secondary" onClick={() => setEvolucao(true)}>
-          <Sparkles aria-hidden /> Ver evolução
+          <Sparkles aria-hidden /> Ver todas as formas
         </Button>
       </section>
 
@@ -395,14 +396,16 @@ function FolhaEvolucao({
                 'flex flex-col items-center gap-1 rounded-campo bg-card-2 px-2 pt-1 pb-3 text-center',
                 i === estagio && 'ring-2 ring-primary',
               )}
-              aria-label={`Nível ${i}, ${nomeEstagio}: ${alcancado ? 'alcançado' : `${fmtInteiro(LIMITES[i])} XP`}`}
+              aria-label={`Nível ${i}, ${nomeEstagio}: ${alcancado ? 'alcançado' : `faltam ${fmtInteiro(LIMITES[i] - xp)} XP`}`}
             >
-              <Capi
-                estagio={i}
-                humor={alcancado ? 'feliz' : 'descanso'}
-                tamanho={112}
-                silhueta={!alcancado}
-              />
+              <div className="relative">
+                <Capi estagio={i} humor="feliz" tamanho={112} />
+                {!alcancado && (
+                  <span className="absolute top-1 right-0 flex size-7 items-center justify-center rounded-full bg-card text-muted-foreground shadow-sm">
+                    <Lock className="size-3.5" aria-hidden />
+                  </span>
+                )}
+              </div>
               <span className="text-label font-semibold">
                 Nível {i} · {nomeEstagio}
               </span>
@@ -411,7 +414,7 @@ function FolhaEvolucao({
                   ? i === estagio
                     ? 'Agora'
                     : 'Alcançado'
-                  : `${fmtInteiro(LIMITES[i])} XP`}
+                  : `Faltam ${fmtInteiro(LIMITES[i] - xp)} XP`}
               </span>
             </li>
           )
