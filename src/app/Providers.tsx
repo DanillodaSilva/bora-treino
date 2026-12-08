@@ -5,6 +5,7 @@ import { pedirPersistencia } from '@/db/banco'
 import { aplicarBarraStatus } from '@/nativo/barraStatus'
 import { useTecladoNativo } from '@/nativo/teclado'
 import { useUi } from '@/store/ui'
+import { useRegistroRapido } from './useRegistroRapido'
 
 function useTemaAplicado() {
   const tema = useUi((s) => s.tema)
@@ -24,6 +25,7 @@ function useTemaAplicado() {
 export function Providers({ children }: { children: ReactNode }) {
   useTemaAplicado()
   useTecladoNativo()
+  useRegistroRapido()
   useEffect(() => {
     void pedirPersistencia()
   }, [])
