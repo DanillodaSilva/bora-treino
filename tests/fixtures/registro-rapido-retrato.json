@@ -1,0 +1,288 @@
+{
+  "versao": 1,
+  "geradoEm": "2026-12-07T18:40:00-03:00",
+  "data": "2026-12-07",
+  "ativo": true,
+  "sessao": {
+    "id": "5e550000-0000-4000-8000-000000000001",
+    "treinoId": "7a000000-0000-4000-8000-00000000000a",
+    "nomeTreino": "Peito, ombros e tríceps",
+    "provisoria": false
+  },
+  "treino": {
+    "id": "7a000000-0000-4000-8000-00000000000a",
+    "letra": "A",
+    "nome": "Peito, ombros e tríceps"
+  },
+  "exercicios": [
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000001",
+      "chave": "supino reto com barra",
+      "nome": "Supino reto com barra",
+      "ordem": 0,
+      "seriesPlanejadas": 4,
+      "incrementoKg": 2.5,
+      "ultima": "57,5 kg × 10, 10, 10, 10",
+      "series": [
+        {
+          "ordem": 0,
+          "feita": true,
+          "pulada": false,
+          "cargaKg": 60,
+          "reps": 10
+        },
+        {
+          "ordem": 1,
+          "feita": true,
+          "pulada": false,
+          "cargaKg": 60,
+          "reps": 10
+        },
+        {
+          "ordem": 2,
+          "feita": true,
+          "pulada": false,
+          "cargaKg": 60,
+          "reps": 10
+        },
+        {
+          "ordem": 3,
+          "feita": true,
+          "pulada": false,
+          "cargaKg": 60,
+          "reps": 10
+        }
+      ]
+    },
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000002",
+      "chave": "supino inclinado com halteres",
+      "nome": "Supino inclinado com halteres",
+      "ordem": 1,
+      "seriesPlanejadas": 3,
+      "incrementoKg": 2.5,
+      "ultima": null,
+      "series": [
+        {
+          "ordem": 0,
+          "feita": true,
+          "pulada": false,
+          "cargaKg": 16,
+          "reps": 12
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 16,
+          "reps": 12
+        },
+        {
+          "ordem": 2,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 16,
+          "reps": 12
+        }
+      ]
+    },
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000003",
+      "chave": "desenvolvimento com halteres",
+      "nome": "Desenvolvimento com halteres",
+      "ordem": 2,
+      "seriesPlanejadas": 3,
+      "incrementoKg": 2.5,
+      "ultima": null,
+      "series": [
+        {
+          "ordem": 0,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 12,
+          "reps": 12
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 12,
+          "reps": 12
+        },
+        {
+          "ordem": 2,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 12,
+          "reps": 12
+        }
+      ]
+    },
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000004",
+      "chave": "elevacao lateral",
+      "nome": "Elevação lateral",
+      "ordem": 3,
+      "seriesPlanejadas": 3,
+      "incrementoKg": 2.5,
+      "ultima": null,
+      "series": [
+        {
+          "ordem": 0,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 6,
+          "reps": 15
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 6,
+          "reps": 15
+        },
+        {
+          "ordem": 2,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 6,
+          "reps": 15
+        }
+      ]
+    },
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000005",
+      "chave": "triceps na corda",
+      "nome": "Tríceps na corda",
+      "ordem": 4,
+      "seriesPlanejadas": 3,
+      "incrementoKg": 2.5,
+      "ultima": null,
+      "series": [
+        {
+          "ordem": 0,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 20,
+          "reps": 12
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 20,
+          "reps": 12
+        },
+        {
+          "ordem": 2,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 20,
+          "reps": 12
+        }
+      ]
+    }
+  ],
+  "outros": [
+    {
+      "exercicioId": "e0b00000-0000-4000-8000-000000000001",
+      "chave": "puxada frontal",
+      "nome": "Puxada frontal",
+      "treinoLetra": "B",
+      "incrementoKg": 2.5,
+      "cargaKg": 45,
+      "reps": 10,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0b00000-0000-4000-8000-000000000002",
+      "chave": "remada baixa",
+      "nome": "Remada baixa",
+      "treinoLetra": "B",
+      "incrementoKg": 2.5,
+      "cargaKg": 40,
+      "reps": 12,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0b00000-0000-4000-8000-000000000003",
+      "chave": "remada unilateral com halter",
+      "nome": "Remada unilateral com halter",
+      "treinoLetra": "B",
+      "incrementoKg": 2.5,
+      "cargaKg": 18,
+      "reps": 10,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0b00000-0000-4000-8000-000000000004",
+      "chave": "rosca direta com barra",
+      "nome": "Rosca direta com barra",
+      "treinoLetra": "B",
+      "incrementoKg": 2.5,
+      "cargaKg": 20,
+      "reps": 12,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0b00000-0000-4000-8000-000000000005",
+      "chave": "rosca martelo",
+      "nome": "Rosca martelo",
+      "treinoLetra": "B",
+      "incrementoKg": 2.5,
+      "cargaKg": 10,
+      "reps": 12,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0c00000-0000-4000-8000-000000000001",
+      "chave": "agachamento livre",
+      "nome": "Agachamento livre",
+      "treinoLetra": "C",
+      "incrementoKg": 2.5,
+      "cargaKg": 40,
+      "reps": 10,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0c00000-0000-4000-8000-000000000002",
+      "chave": "leg press 45°",
+      "nome": "Leg press 45°",
+      "treinoLetra": "C",
+      "incrementoKg": 2.5,
+      "cargaKg": 120,
+      "reps": 12,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0c00000-0000-4000-8000-000000000003",
+      "chave": "cadeira extensora",
+      "nome": "Cadeira extensora",
+      "treinoLetra": "C",
+      "incrementoKg": 2.5,
+      "cargaKg": 35,
+      "reps": 15,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0c00000-0000-4000-8000-000000000004",
+      "chave": "mesa flexora",
+      "nome": "Mesa flexora",
+      "treinoLetra": "C",
+      "incrementoKg": 2.5,
+      "cargaKg": 30,
+      "reps": 12,
+      "ultima": null
+    },
+    {
+      "exercicioId": "e0c00000-0000-4000-8000-000000000005",
+      "chave": "panturrilha em pe",
+      "nome": "Panturrilha em pé",
+      "treinoLetra": "C",
+      "incrementoKg": 2.5,
+      "cargaKg": 40,
+      "reps": 15,
+      "ultima": null
+    }
+  ]
+}
