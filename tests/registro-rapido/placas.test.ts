@@ -82,6 +82,24 @@ describe('placas', () => {
     })
   })
 
+  it('trocar a unidade converte só as séries por fazer do treino em andamento', async () => {
+    const banco = await montarFicha()
+    await montarSessaoDoFixture(banco)
+    const doTreino = await db.series.where('sessaoId').equals(SESSAO_ID).toArray()
+    const alvo = doTreino.filter((s) => s.chave === CHAVE)
+    const [feita, pendente] = alvo
+    await db.series.update(feita.id, { feita: true, cargaKg: 20 })
+    await db.series.update(pendente.id, { feita: false, cargaKg: 20 })
+    await definirUnidade(CHAVE, { unidade: 'placa', kgPorPlaca: null })
+    expect(await db.series.get(feita.id)).toMatchObject({ cargaKg: 20 })
+    expect(await db.series.get(pendente.id)).toMatchObject({ cargaKg: null, placas: null })
+    await db.series.update(pendente.id, { cargaKg: 20, placas: null })
+    await definirUnidade(CHAVE, { unidade: 'placa', kgPorPlaca: 5 })
+    expect(await db.series.get(pendente.id)).toMatchObject({ cargaKg: 20, placas: 4 })
+    await definirUnidade(CHAVE, { unidade: 'kg', kgPorPlaca: 5 })
+    expect(await db.series.get(pendente.id)).toMatchObject({ cargaKg: 20, placas: null })
+  })
+
   it('entrada antiga sem unidade continua em kg', async () => {
     const banco = await montarFicha()
     await montarSessaoDoFixture(banco)

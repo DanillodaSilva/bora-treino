@@ -7,6 +7,7 @@ import { preencher } from '@/dominio/progressao'
 import {
   cargaDaSerie,
   configDaChave,
+  converterSerie,
   kgDasPlacas,
   naUnidade,
   planoNaUnidade,
@@ -34,15 +35,18 @@ export async function salvarPerfil(p: Perfil): Promise<void> {
 }
 
 export async function definirUnidade(chave: string, config: ConfigUnidade): Promise<void> {
-  await db.transaction('rw', db.perfil, db.series, async () => {
+  await db.transaction('rw', db.perfil, db.series, db.sessoes, async () => {
     const perfil = await db.perfil.get('perfil')
     if (!perfil) return
     await db.perfil.put({ ...perfil, unidades: { ...perfil.unidades, [chave]: config } })
-    const comPlacas = (await db.series.where('chave').equals(chave).toArray()).filter(
-      (s) => s.placas !== null && s.placas !== undefined,
-    )
-    for (const s of comPlacas) {
-      await db.series.update(s.id, { cargaKg: kgDasPlacas(s.placas ?? null, config.kgPorPlaca) })
+    const emAndamento = await sessaoEmAndamento()
+    const series = await db.series.where('chave').equals(chave).toArray()
+    for (const s of series) {
+      if (!s.feita && s.sessaoId === emAndamento?.id) {
+        await db.series.update(s.id, converterSerie(s, config))
+      } else if (s.placas !== null && s.placas !== undefined) {
+        await db.series.update(s.id, { cargaKg: kgDasPlacas(s.placas, config.kgPorPlaca) })
+      }
     }
   })
 }

@@ -43,6 +43,20 @@ export function cargaDaSerie(
   return { placas, cargaKg: kgDasPlacas(placas, config.kgPorPlaca) }
 }
 
+export function converterSerie(
+  serie: { cargaKg: number | null; placas?: number | null },
+  config: ConfigUnidade,
+): { cargaKg: number | null; placas: number | null } {
+  if (config.unidade === 'kg') return { cargaKg: serie.cargaKg, placas: null }
+  const temPlacas = serie.placas !== null && serie.placas !== undefined
+  const placas = temPlacas
+    ? (serie.placas ?? null)
+    : serie.cargaKg !== null && config.kgPorPlaca
+      ? limitarPlacas(serie.cargaKg / config.kgPorPlaca)
+      : null
+  return { placas, cargaKg: kgDasPlacas(placas, config.kgPorPlaca) }
+}
+
 export function fmtNaUnidade(unidade: Unidade): (valor: number) => string {
   return unidade === 'placa' ? fmtPlacas : fmtCarga
 }
