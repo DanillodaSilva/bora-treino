@@ -33,7 +33,13 @@ export interface Perfil {
   nomeMascote: string
   criadoEm: string
   unidades?: Record<string, ConfigUnidade>
+  compras?: string[]
+  visual?: ItensEquipados
 }
+
+export type Encaixe = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'costas' | 'mao'
+
+export type ItensEquipados = Partial<Record<Encaixe, string>>
 
 export type Unidade = 'kg' | 'placa'
 

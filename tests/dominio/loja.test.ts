@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { avaliarCompra, ITENS_LOJA, moedasGastas, saldoDaLoja, visualValido } from '@/dominio/loja'
+
+const concluida = (id: string, data: string) => ({ id, data, status: 'concluida' as const })
+
+describe('loja', () => {
+  it('tem 12 itens de 50 a 400 moedas com ids únicos', () => {
+    expect(ITENS_LOJA).toHaveLength(12)
+    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(12)
+    const precos = ITENS_LOJA.map((i) => i.preco)
+    expect(Math.min(...precos)).toBe(50)
+    expect(Math.max(...precos)).toBe(400)
+  })
+
+  it('soma o preço do que foi comprado, sem contar repetido nem id desconhecido', () => {
+    expect(moedasGastas(['faixa-verde', 'faixa-verde', 'coroa', 'xyz'])).toBe(450)
+    expect(moedasGastas()).toBe(0)
+  })
+
+  it('o saldo é o ganho menos o gasto e nunca fica negativo', () => {
+    const sessoes = [concluida('a', '2026-12-01'), concluida('b', '2026-12-02')]
+    expect(saldoDaLoja(sessoes, 6, [])).toBe(22)
+    expect(saldoDaLoja(sessoes, 6, ['coroa'])).toBe(0)
+  })
+
+  it('só aceita comprar item que existe, que ainda não tem e que cabe no saldo', () => {
+    expect(avaliarCompra('faixa-verde', 50)).toBe('comprado')
+    expect(avaliarCompra('faixa-verde', 49)).toBe('sem-saldo')
+    expect(avaliarCompra('faixa-verde', 500, ['faixa-verde'])).toBe('ja-tem')
+    expect(avaliarCompra('nada', 500)).toBe('inexistente')
+  })
+
+  it('o visual só usa itens comprados e no encaixe certo', () => {
+    expect(
+      visualValido({ cabeca: 'coroa', rosto: 'faixa-verde', corpo: 'camiseta-azul' }, [
+        'coroa',
+        'faixa-verde',
+      ]),
+    ).toEqual({ cabeca: 'coroa' })
+  })
+})

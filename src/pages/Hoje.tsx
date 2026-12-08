@@ -39,12 +39,13 @@ import {
 } from '@/dominio/datas'
 import { diasTreinados } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
+import { visualValido } from '@/dominio/loja'
 import { calcularMascote, estadoDoXp, recordesDaSessao } from '@/dominio/mascote'
 import { duracaoEstimadaMin, treinosDoDia } from '@/dominio/plano'
 import { volume } from '@/dominio/progressao'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
-import type { DataISO, Serie, Sessao, Treino } from '@/tipos'
+import type { DataISO, ItensEquipados, Serie, Sessao, Treino } from '@/tipos'
 
 function primeiroNome(nome: string): string {
   return nome.trim().split(/\s+/)[0] ?? nome
@@ -138,6 +139,7 @@ export default function Hoje() {
         <CartaoCapi
           key={mascote.humor}
           nome={perfil?.nomeMascote ?? 'Capi'}
+          itens={visualValido(perfil?.visual, perfil?.compras)}
           estagio={mascote.estagio}
           nomeEstagio={mascote.nomeEstagio}
           humor={mascote.humor}
@@ -318,6 +320,7 @@ function LetraTreino({ letra }: { letra: string }) {
 
 function CartaoCapi(props: {
   nome: string
+  itens: ItensEquipados
   estagio: number
   nomeEstagio: string
   humor: Parameters<typeof falaAleatoria>[0]
@@ -333,6 +336,7 @@ function CartaoCapi(props: {
           humor={props.humor}
           tamanho={160}
           nome={props.nome}
+          itens={props.itens}
           interativa
           className="-my-2 -ml-3 shrink-0"
           onToque={() => setFala((f) => falaAleatoria(props.humor, f))}

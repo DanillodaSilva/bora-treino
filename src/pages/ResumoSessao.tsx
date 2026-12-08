@@ -25,6 +25,7 @@ import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consulta
 import { atualizarSessao } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
 import { fmtCarga, fmtInteiro, fmtVolume } from '@/dominio/formatos'
+import { visualValido } from '@/dominio/loja'
 import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
 import { moedasDaSessao } from '@/dominio/moedas'
 import { e1rm, volume } from '@/dominio/progressao'
@@ -109,6 +110,7 @@ export default function ResumoSessao() {
   const subiu = xp.depois.estagio > xp.antes.estagio
   const checkin = sessao.tipo === 'checkin'
   const nomeMascote = perfil?.nomeMascote ?? 'Capi'
+  const visual = visualValido(perfil?.visual, perfil?.compras)
   const textoNotas = notas ?? sessao.notas ?? ''
 
   function salvarNotas() {
@@ -195,6 +197,7 @@ export default function ResumoSessao() {
               humor={humor}
               tamanho={96}
               nome={nomeMascote}
+              itens={visual}
               className="-my-2 shrink-0"
             />
             <div className="min-w-0 flex-1">
@@ -302,6 +305,7 @@ export default function ResumoSessao() {
         de={xp.antes.estagio}
         para={xp.depois.estagio}
         nome={nomeMascote}
+        itens={visual}
         aoFechar={() => setComemorou(true)}
       />
     </main>

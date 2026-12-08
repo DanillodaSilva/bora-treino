@@ -1,6 +1,7 @@
 import { db, novoId } from '@/db/banco'
 import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
+import { avaliarCompra, itemPorId, saldoDaLoja, type ResultadoCompra } from '@/dominio/loja'
 import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { preencher } from '@/dominio/progressao'
@@ -16,6 +17,7 @@ import type {
   ConfigUnidade,
   DataISO,
   DiaSemana,
+  Encaixe,
   ExercicioPlano,
   Ficha,
   Id,
@@ -48,6 +50,38 @@ export async function definirUnidade(chave: string, config: ConfigUnidade): Prom
         await db.series.update(s.id, { cargaKg: kgDasPlacas(s.placas, config.kgPorPlaca) })
       }
     }
+  })
+}
+
+export async function comprarItem(id: string): Promise<ResultadoCompra> {
+  return db.transaction('rw', db.perfil, db.sessoes, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return 'inexistente'
+    const compras = perfil.compras ?? []
+    const sessoes = await db.sessoes.toArray()
+    const saldo = saldoDaLoja(sessoes, perfil.diasPorSemana, compras)
+    const resultado = avaliarCompra(id, saldo, compras)
+    if (resultado !== 'comprado') return resultado
+    const item = itemPorId(id)!
+    await db.perfil.put({
+      ...perfil,
+      compras: [...compras, id],
+      visual: { ...perfil.visual, [item.encaixe]: id },
+    })
+    return resultado
+  })
+}
+
+export async function equiparItem(encaixe: Encaixe, id: string | null): Promise<void> {
+  await db.transaction('rw', db.perfil, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return
+    const visual = { ...perfil.visual }
+    if (id === null) delete visual[encaixe]
+    else if ((perfil.compras ?? []).includes(id) && itemPorId(id)?.encaixe === encaixe) {
+      visual[encaixe] = id
+    } else return
+    await db.perfil.put({ ...perfil, visual })
   })
 }
 

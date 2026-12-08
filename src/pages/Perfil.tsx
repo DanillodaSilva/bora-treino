@@ -11,6 +11,7 @@ import {
   Moon,
   PencilLine,
   RotateCcw,
+  ShoppingBag,
   Sparkles,
   Sun,
   Trash2,
@@ -42,8 +43,8 @@ import { useFichaAtiva, useFichas, useHistorico, usePerfil } from '@/db/consulta
 import { apagarFicha, ativarFicha, salvarPerfil } from '@/db/repositorios'
 import { dataCurta, hojeISO } from '@/dominio/datas'
 import { fmtInteiro, fmtPeso } from '@/dominio/formatos'
+import { saldoDaLoja, visualValido } from '@/dominio/loja'
 import { calcularMascote, estadoDoXp, LIMITES, NOMES_ESTAGIO } from '@/dominio/mascote'
-import { moedasGanhas } from '@/dominio/moedas'
 import { baixarModelo, type TipoModelo } from '@/importacao/baixarModelo'
 import { esquemaPerfil, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { useAgora } from '@/lib/useAgora'
@@ -75,6 +76,7 @@ export default function Perfil() {
   const instante = useAgora()
   const [editando, setEditando] = useState(false)
   const [evolucao, setEvolucao] = useState(false)
+  const navigate = useNavigate()
 
   const mascote = useMemo(
     () =>
@@ -90,7 +92,7 @@ export default function Perfil() {
 
   if (!perfil || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
   const faixa = estadoDoXp(mascote.xp)
-  const moedas = moedasGanhas(historico.sessoes, perfil.diasPorSemana)
+  const moedas = saldoDaLoja(historico.sessoes, perfil.diasPorSemana, perfil.compras)
 
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
@@ -103,6 +105,7 @@ export default function Perfil() {
             humor={mascote.humor}
             tamanho={96}
             nome={perfil.nomeMascote}
+            itens={visualValido(perfil.visual, perfil.compras)}
             className="-my-2 shrink-0"
           />
           <div className="min-w-0 flex-1">
@@ -119,9 +122,14 @@ export default function Perfil() {
           </div>
         </div>
         <BarraXp atual={faixa.xpNoEstagio} total={faixa.tamanhoEstagio} />
-        <Button variant="secondary" onClick={() => setEvolucao(true)}>
-          <Sparkles aria-hidden /> Ver todas as formas
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button variant="secondary" onClick={() => setEvolucao(true)}>
+            <Sparkles aria-hidden /> Ver todas as formas
+          </Button>
+          <Button variant="secondary" onClick={() => navigate('/loja')}>
+            <ShoppingBag aria-hidden /> Loja
+          </Button>
+        </div>
       </section>
 
       <Secao titulo="Seus dados" acao={{ rotulo: 'Editar', aoClicar: () => setEditando(true) }}>

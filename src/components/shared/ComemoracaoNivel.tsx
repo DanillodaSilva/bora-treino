@@ -5,6 +5,7 @@ import { DUR_BASE, molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
 import { Button } from '@/components/ui/button'
 import { NOMES_ESTAGIO } from '@/dominio/mascote'
+import type { ItensEquipados } from '@/tipos'
 import { vibrar } from '@/nativo/vibrar'
 
 interface Props {
@@ -12,12 +13,13 @@ interface Props {
   de: number
   para: number
   nome: string
+  itens?: ItensEquipados
   aoFechar: () => void
 }
 
 const RAIOS = Array.from({ length: 12 }, (_, i) => i * 30)
 
-export function ComemoracaoNivel({ aberta, de, para, nome, aoFechar }: Props) {
+export function ComemoracaoNivel({ aberta, de, para, nome, itens, aoFechar }: Props) {
   const reduzido = useReducedMotion()
   useEffect(() => {
     if (aberta) vibrar.sucesso()
@@ -78,7 +80,13 @@ export function ComemoracaoNivel({ aberta, de, para, nome, aoFechar }: Props) {
                     animate={{ scale: reduzido ? 1 : 0.4, opacity: 0 }}
                     transition={reduzido ? { duration: 0.15 } : { ...molaSuave, delay: 0.3 }}
                   >
-                    <Capi estagio={de} humor="comemorando" tamanho={240} nome={nome} />
+                    <Capi
+                      estagio={de}
+                      humor="comemorando"
+                      tamanho={240}
+                      nome={nome}
+                      itens={itens}
+                    />
                   </motion.div>
                   <motion.div
                     className="absolute"
@@ -88,7 +96,13 @@ export function ComemoracaoNivel({ aberta, de, para, nome, aoFechar }: Props) {
                       reduzido ? { duration: 0.15, delay: 0.2 } : { ...molaSuave, delay: 0.7 }
                     }
                   >
-                    <Capi estagio={para} humor="comemorando" tamanho={240} nome={nome} />
+                    <Capi
+                      estagio={para}
+                      humor="comemorando"
+                      tamanho={240}
+                      nome={nome}
+                      itens={itens}
+                    />
                   </motion.div>
                 </div>
                 <motion.div

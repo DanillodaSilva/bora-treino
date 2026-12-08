@@ -10,7 +10,7 @@ const FAIXAS_CARDIO: [number, number][] = [
   [10, 5],
 ]
 
-type SessaoMoedas = Pick<Sessao, 'id' | 'data' | 'status'> & { cardioMin?: number | null }
+export type SessaoMoedas = Pick<Sessao, 'id' | 'data' | 'status'> & { cardioMin?: number | null }
 
 export interface GanhoMoedas {
   data: DataISO
