@@ -207,6 +207,22 @@ public final class Retrato {
         for (FilaPendentes.Entrada p : pendentes) if (p.sessaoId.equals(sessao.id)) aplicar(p);
     }
 
+    public void preservarPuladas(Retrato anterior) {
+        if (anterior == null || data == null || !data.equals(anterior.data)) return;
+        String atual = sessao == null ? null : sessao.id;
+        String antes = anterior.sessao == null ? null : anterior.sessao.id;
+        if (atual == null ? antes != null : !atual.equals(antes)) return;
+        for (Exercicio a : anterior.exercicios) {
+            for (Serie s : a.series) {
+                if (!s.pulada) continue;
+                for (Exercicio e : exercicios) {
+                    if (e.ordem != a.ordem || !e.chave.equals(a.chave)) continue;
+                    for (Serie n : e.series) if (n.ordem == s.ordem && !n.feita) n.pulada = true;
+                }
+            }
+        }
+    }
+
     public static Retrato deJson(String json) {
         if (json == null || json.isEmpty()) return null;
         try {
@@ -362,6 +378,7 @@ public final class Retrato {
             if (novo == null) return;
             Retrato anterior = deJson(prefs.getString(CHAVE, null));
             novo.preservarPendentes(anterior, FilaPendentes.deJson(prefs.getString(FilaPendentes.CHAVE, null)));
+            novo.preservarPuladas(anterior);
             prefs.edit().putString(CHAVE, novo.paraJson()).commit();
         }
     }

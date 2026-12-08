@@ -116,6 +116,18 @@ public class RetratoFilaTest {
     }
 
     @Test
+    public void publicarMantemAsSeriesPuladasNoMesmoDia() {
+        Fixture.Preferencias prefs = comFixture();
+        Retrato.pularSerie(prefs, "supino inclinado com halteres", 1);
+        Retrato.publicar(prefs, Fixture.json());
+        assertEquals(3, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE).numero());
+        Retrato outroDia = Fixture.retrato();
+        outroDia.data = "2026-12-08";
+        Retrato.publicar(prefs, outroDia.paraJson());
+        assertEquals(2, ProximaSerie.calcular(Retrato.ler(prefs), "2026-12-08").numero());
+    }
+
+    @Test
     public void publicarPreservaASessaoProvisoria() {
         Retrato semSessao = Fixture.retrato();
         semSessao.sessao = null;
