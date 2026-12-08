@@ -49,13 +49,13 @@ Primitiva (--p-*)  →  Semântica (--primary, --card…)  →  Componente (--xp
 
 ### 1.3 Componentes
 
-| Token                                                                                                         | Valor                                                       |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `--xp-trilho` / `--xp-barra`                                                                                  | `--card-2` / gradiente laranja-400 → laranja-500            |
+| Token                                                                                                         | Valor                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `--xp-trilho` / `--xp-barra`                                                                                  | `--card-2` / gradiente laranja-400 → laranja-500                      |
 | `--dia-feito` · `--dia-planejado` · `--dia-perdido` · `--dia-descanso`                                        | laranja-500 · zinco-450/500 · zinco-450/500 tracejado · zinco-400/600 |
-| `--capi-pelo` `#A8754E` · `--capi-pelo-escuro` `#7A5236` · `--capi-barriga` `#C99A72`                         | Corpo                                                       |
-| `--capi-focinho` `#5E3E2A` · `--capi-nariz` `#3B2619` · `--capi-olho` `#1A1210` · `--capi-bochecha` `#F2A08B` | Rosto                                                       |
-| `--capi-acessorio` (laranja-500) · `--capi-ouro` (ouro-400)                                                   | Acessórios                                                  |
+| `--capi-pelo` `#A8754E` · `--capi-pelo-escuro` `#7A5236` · `--capi-barriga` `#C99A72`                         | Corpo                                                                 |
+| `--capi-focinho` `#5E3E2A` · `--capi-nariz` `#3B2619` · `--capi-olho` `#1A1210` · `--capi-bochecha` `#F2A08B` | Rosto                                                                 |
+| `--capi-acessorio` (laranja-500) · `--capi-ouro` (ouro-400)                                                   | Acessórios                                                            |
 
 ### 1.4 Contraste
 
@@ -211,3 +211,47 @@ Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a c
 - **Voltar do Android**: fecha a folha ou o diálogo aberto; depois volta a rota; nas abas raiz, minimiza o app. No treino em andamento, pergunta antes de sair.
 - **Ações destrutivas**: diálogo com o botão em `--perigo`; apagar tudo pede para digitar APAGAR; apagar um item mostra "Desfazer" no aviso.
 - **Textos**: curtos, diretos, amigáveis, em segunda pessoa, em pt-BR.
+
+---
+
+## Registro rápido
+
+Popup nativo do Android (Java + XML) para salvar uma série sem abrir o app. Não lê o CSS: usa os hex abaixo, iguais aos tokens. Fonte Roboto do sistema, números com `tnum`. Mock em `shots/popup-mock.html`.
+
+| Papel                              | Claro                 | Escuro                  | Token do app           |
+| ---------------------------------- | --------------------- | ----------------------- | ---------------------- |
+| Fundo atrás do cartão              | preto 50%             | preto 50%               | —                      |
+| Cartão                             | `#FFFFFF`             | `#17171C`               | `--card`               |
+| Botões − / +, "Série extra", campo | `#F4F4F5`             | `#202027`               | `--card-2`             |
+| Texto                              | `#18181B`             | `#F4F4F5`               | `--foreground`         |
+| Secundário                         | `#52525B`             | `#A1A1AA`               | `--muted-foreground`   |
+| Botão principal                    | `#F97316`             | `#F97316`               | `--primary`            |
+| Texto sobre o laranja              | `#1C0A00`             | `#1C0A00`               | `--primary-foreground` |
+| Exercício atual (fundo / nome)     | `#FFF4ED` / `#C2410C` | laranja 12% / `#FB8A3C` | `--accent-text`        |
+| "4/4 ✓" e check salvo              | `#15803D`             | `#4ADE80`               | `--sucesso`            |
+| Borda do campo                     | `#8A8A93`             | `#6B6B76`               | `--input`              |
+
+Contraste conferido: menor par de texto é o nome atual no claro (4,79:1); bordas de campo ≥ 3:1.
+
+**Medidas.** Cartão preso embaixo, largura total, cantos superiores **24 dp**, respiro **16 dp** nas laterais e **16 dp + barra de gestos** embaixo, altura máxima = tela − 48 dp. De cima para baixo:
+
+1. Linha de **48 dp**: "Treino A · Peito, ombros e tríceps" (13 sp, 600, secundário) + ícone "Abrir o Bora" (24 dp, alvo 48 × 48).
+2. Seletor tocável (mín. **56 dp**): nome 20 sp negrito + ▾ (chevron 20 dp); "Série 2 de 3" 14 sp secundário. Nome longo quebra em 2 linhas, nunca corta.
+3. "Última: 57,5 kg × 10, 10, 10, 10" 14 sp secundário, 8 dp abaixo; some se não houver.
+4. Peso e 5. Repetições: rótulo 13 sp secundário centrado; botões **56 × 56 dp**, raio 14 dp; número **40 sp** negrito, unidade 16 sp secundário; 16 dp entre os dois.
+5. "Salvar série": largura total, **56 dp**, raio **14 dp**, laranja, 16 sp 700, 24 dp acima.
+6. "Pular série" (texto) e "Cancelar" (secundário): botões de texto 15 sp 600, alvo 48 dp, nas pontas.
+
+**Estados.**
+
+| Estado                | Conteúdo do cartão                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal                | Como acima (ex.: Supino inclinado com halteres, Série 2 de 3, 16 kg × 12).                                                                                                                                                                                                                                                                      |
+| Lista de exercícios   | Substitui o conteúdo: "Voltar" (48 dp) com divisória; rola por dentro. "Treino de hoje" em linhas de 56 dp com "4/4 ✓" ou "1/3"; atual com fundo de destaque e nome em negrito. "Outros treinos da ficha": grupos B e C recolhidos (letra em quadro 32 dp, "5 exercícios", chevron). "Outro exercício": campo 48 dp, raio 12 dp + botão "Usar". |
+| Salvo                 | Linha do treino + "Série 2 salva ✓" (20 sp, check em círculo de 28 dp) + "Próxima: Supino inclinado com halteres · série 3" (14 sp secundário).                                                                                                                                                                                                 |
+| Treino completo       | Linha do treino + selo de troféu 48 dp + "Treino completo!" (20 sp) + "Abra o Bora para concluir." + "Abrir o Bora" (principal) e "Série extra" (secundário, 56 dp).                                                                                                                                                                            |
+| Retrato desatualizado | Sem linha do treino: selo de atualizar 48 dp + "Abra o Bora para atualizar o treino de hoje." (16 sp) + "Abrir o Bora" (principal).                                                                                                                                                                                                             |
+
+**Movimento.** Entrada: cartão sobe **48 dp** + opacidade em **240 ms** com desaceleração; fundo escurece em **200 ms**. Saída: cartão desce pelo mesmo caminho em **180 ms**, mesma curva (nunca aceleração na UI). Check do salvo: escala **0,6 → 1** + opacidade em **200 ms**. Com "Remover animações" do sistema (`ANIMATOR_DURATION_SCALE = 0`), o popup nativo abre e fecha sem animação; no mock, com `prefers-reduced-motion`, tudo vira fade de 150 ms.
+
+**No app (web).** Cartão "Registro rápido pelo volume" no Perfil: switch "Ativar" numa linha inteira de 48 dp, modo em segmentado de duas opções (mesmo padrão do Tema), status do serviço com ícone + texto (`--sucesso` ligado, `--perigo` desligado; desligado abre o guia), "Testar agora" em botão secundário e os textos de privacidade e limitação em `text-label` secundário. Guia em `Folha` com passos numerados. Na Sessão, a dica fica num `cartao` abaixo do topo, com saída por opacidade + 8 px em 200 ms; o selo "pelo volume" usa `--card-2` e texto secundário, entra como o selo de recorde e some em 3 s.

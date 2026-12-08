@@ -14,6 +14,7 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
 - **Capi:** 10 estágios de evolução por XP e 6 humores que reagem à sua rotina.
+- **Registro rápido pelo volume:** dois toques no volume + abrem um popup por cima de qualquer app (ou da tela de bloqueio) para anotar a série sem abrir o Bora.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
 
@@ -74,6 +75,19 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
 
+## Registro rápido pelo volume
+
+Com a tela acesa, dois toques rápidos no **volume +** abrem um popup nativo já no exercício e na série certos do treino do dia, com peso e repetições sugeridos. Um toque e segurar continuam mudando o volume, e ligações não são interceptadas.
+
+- **Ativar:** Perfil → "Registro rápido pelo volume" → Ativar, e siga o guia para ligar o serviço de acessibilidade **Bora — registro rápido**. No Android 13 ou mais novo, como o APK não vem da Play Store, pode aparecer "Configuração restrita": abra as informações do app, toque em ⋮ e em "Permitir configurações restritas".
+- **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, o primeiro "Salvar série" do popup cria o treino do dia.
+- **Privacidade:** o serviço lê só a tecla de volume +. Não lê a tela, não lê o que você digita e não faz chamada de rede. As séries ficam numa fila no celular e entram no treino quando o Bora abre ou volta para a frente, sem duplicar.
+- **Limitações:**
+  - com a **tela apagada** o Android não entrega as teclas ao serviço: acenda a tela e dê os dois toques;
+  - enquanto o recurso está ativo, o volume + **não funciona como disparador da câmera**;
+  - um toque no volume + sobe o volume com cerca de 350 ms de atraso;
+  - alguns fabricantes (Xiaomi, Samsung, Motorola) desligam serviços em segundo plano: tire o Bora da otimização de bateria.
+
 ## Onde ficam os arquivos no celular
 
 Tudo o que o app salva vai para **Documentos/Bora** e, logo em seguida, abre o menu de compartilhar:
@@ -115,10 +129,10 @@ src/
   db/           banco Dexie, consultas e repositórios
   dominio/      regras puras: datas, progressão, XP, humor, estatísticas
   importacao/   leitura dos PDFs, modelo e revisão
-  nativo/       Capacitor: voltar, vibração, barra de status, teclado, arquivos
+  nativo/       Capacitor: voltar, vibração, barra de status, teclado, arquivos, registro rápido
   pages/        telas
   store/        estado de interface (Zustand)
 tests/          Vitest, com PDFs gerados em tests/fixtures
-android/        projeto nativo do Capacitor
+android/        projeto nativo do Capacitor (o registro rápido fica em app/src/main/java/app/bora/treino/registro)
 assets/         fontes do ícone e da abertura
 ```
