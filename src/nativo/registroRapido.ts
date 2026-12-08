@@ -37,12 +37,18 @@ export interface RegistroRapidoPlugin {
   addListener(evento: 'pendentesAtualizados', ouvinte: () => void): Promise<PluginListenerHandle>
 }
 
+export function simulandoRegistroRapido(): boolean {
+  if (Capacitor.isNativePlatform() || typeof location === 'undefined') return false
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname)
+  return local && new URLSearchParams(location.search).has('simularFila')
+}
+
 const vazio: RegistroRapidoPlugin = {
   publicar: async () => undefined,
   lerPendentes: async () => ({ pendentes: [] }),
   confirmar: async () => undefined,
   definirLigado: async () => undefined,
-  estado: async () => ({ servicoAtivo: false, ligado: false }),
+  estado: async () => ({ servicoAtivo: simulandoRegistroRapido(), ligado: false }),
   abrirAcessibilidade: async () => undefined,
   abrirInfoApp: async () => undefined,
   testarPopup: async () => undefined,

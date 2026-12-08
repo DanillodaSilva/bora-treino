@@ -22,6 +22,7 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
+import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { Folha } from '@/components/shared/Folha'
 import { Button } from '@/components/ui/button'
@@ -139,6 +140,7 @@ export default function Perfil() {
       </Secao>
 
       <SecaoFicha temFicha={!!ficha} />
+      <CartaoRegistroRapido />
       <SecaoTema />
       <SecaoBackup />
 
