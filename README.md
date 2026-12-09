@@ -17,7 +17,7 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
 - **Moedas e loja:** treino concluído, dias seguidos, meta da semana e cardio dão moedas. Elas compram 12 itens para vestir a Capi.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
-- **Dois toques no botão de ligar:** no Samsung, abrem um popup por cima da tela de bloqueio para anotar a série sem desbloquear o celular.
+- **Registro rápido:** com um treino em andamento, acender a tela abre um popup por cima da tela de bloqueio para anotar a série sem desbloquear. Desbloqueando, ele some.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
 
@@ -67,13 +67,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.3-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.3.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.2.3-debug.apk
-   apksigner verify apk/Bora-1.2.3-debug.apk
+   aapt2 dump badging apk/Bora-1.3.0-debug.apk
+   apksigner verify apk/Bora-1.3.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -84,7 +84,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-1.2.3.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-1.3.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
@@ -92,16 +92,16 @@ Isso gera **`apk/Bora-1.2.3.apk`**. Sem a pasta `android/assinatura/`, o release
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
 
-## Dois toques no botão de ligar
+## Registro rápido
 
-Com o celular bloqueado, dois toques no botão de ligar abrem um popup nativo já no exercício e na série certos do treino do dia, com o peso do último treino e as repetições sugeridas.
+Com um treino em andamento, acender a tela do celular abre um popup nativo por cima da tela de bloqueio, já no exercício e na série certos, com o peso do último treino e as repetições sugeridas.
 
-- **Como funciona:** o Bora instala uma segunda entrada, **Bora Série**, que abre direto o popup. No Samsung, a função "Pressionar duas vezes" da tecla lateral pode abrir qualquer app; basta escolher o Bora Série.
-- **Ativar:** Perfil → "Dois toques no botão de ligar" → Ativar → **Configurar o botão de ligar**. O botão abre a tela da tecla lateral; lá, ligue "Pressionar duas vezes", toque em "Abrir app" e escolha "Bora Série". O Android não deixa um app mudar essa configuração sozinho.
-- **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, a primeira série salva pelo popup cria o treino do dia.
-- **Privacidade:** quem lê o botão é o próprio celular. O Bora não usa serviço de acessibilidade, não lê botões nem a tela e não pede permissão especial. As séries ficam numa fila no celular e entram no treino quando o Bora abre, sem duplicar.
-- **Limitações:** o duplo toque deixa de abrir a câmera; em celulares que não são Samsung, o botão de ligar costuma abrir só a câmera.
-- **Histórico:** até a 1.2.0 o registro era por dois toques no volume +, com um serviço de acessibilidade. Ele saiu na 1.2.1 porque bancos e o Play Protect bloqueiam apps instalados por fora da loja que usam essa permissão. A 1.2.1 e a 1.2.2 usavam um cartão fixo nas notificações, que saiu na 1.2.3.
+- **Quando aparece:** só com o celular bloqueado, só com treino em andamento e só se a última série salva foi há mais de 20 segundos. Nunca aparece por cima de outro app.
+- **Para fazer outra coisa:** desbloqueie normalmente; o popup some sozinho.
+- **Ativar:** Perfil → "Registro rápido" → Ativar → **Permitir**, e ligue a chave do Bora em "Sobrepor a outros apps". O Android só deixa um app abrir uma tela sozinho com essa permissão.
+- **Como funciona:** enquanto o treino está aberto, um serviço do Bora espera a tela acender e abre o popup. Ele mostra um aviso discreto só na cortina ("Treino em andamento"), escondido da tela de bloqueio, e para sozinho ao concluir ou cancelar o treino ou ao virar o dia.
+- **Privacidade:** sem serviço de acessibilidade e sem ler botões ou a tela. As séries ficam numa fila no celular e entram no treino quando o Bora abre, sem duplicar.
+- **Histórico:** até a 1.2.0 o registro era por dois toques no volume +, com um serviço de acessibilidade, que saiu porque bancos e o Play Protect bloqueiam apps de fora da loja que usam essa permissão. A 1.2.1 e a 1.2.2 usavam um cartão nas notificações, e a 1.2.3 usava dois toques no botão de ligar, que na Samsung só abre o app depois do desbloqueio. A 1.3.0 troca tudo isso por acender a tela.
 
 ## Onde ficam os arquivos no celular
 
