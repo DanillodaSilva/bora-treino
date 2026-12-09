@@ -67,13 +67,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.1-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.2.0-debug.apk
-   apksigner verify apk/Bora-1.2.0-debug.apk
+   aapt2 dump badging apk/Bora-1.2.1-debug.apk
+   apksigner verify apk/Bora-1.2.1-debug.apk
    ```
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.

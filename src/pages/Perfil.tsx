@@ -53,7 +53,7 @@ import { salvarECompartilhar } from '@/nativo/arquivos'
 import { useUi, type Tema } from '@/store/ui'
 import type { Ficha, OrigemFicha, Perfil as TipoPerfil } from '@/tipos'
 
-const VERSAO = '1.2.0'
+const VERSAO = '1.2.1'
 
 const ORIGENS: Record<OrigemFicha, string> = {
   modelo: 'Modelo do Bora',
