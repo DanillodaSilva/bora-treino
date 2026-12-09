@@ -76,6 +76,20 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    apksigner verify apk/Bora-1.2.3-debug.apk
    ```
 
+### APK assinado como DnaP
+
+O APK para usar no celular é o de release, assinado com a chave **DnaP** (CN=DnaP, OU=Dan App, O=DnaP, C=BR). A chave fica em `android/assinatura/` (`dnap.jks` e `dnap.properties` com a senha), fora do Git.
+
+```bash
+cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
+```
+
+Isso gera **`apk/Bora-1.2.3.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+
+- **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
+- A mesma chave serve para assinar os outros apps.
+- O APK DnaP não atualiza um Bora instalado com o APK `-debug`, que usa a chave de teste do Android. Na primeira vez: exporte o backup no Perfil, desinstale, instale o APK DnaP e importe o backup.
+
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
 
 ## Dois toques no botão de ligar

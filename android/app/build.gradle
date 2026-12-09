@@ -16,8 +16,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    def assinatura = rootProject.file('assinatura/dnap.properties')
+    signingConfigs {
+        if (assinatura.exists()) {
+            dnap {
+                def props = new Properties()
+                assinatura.withInputStream { props.load(it) }
+                storeFile rootProject.file('assinatura/' + props['storeFile'])
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (assinatura.exists()) signingConfig signingConfigs.dnap
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
