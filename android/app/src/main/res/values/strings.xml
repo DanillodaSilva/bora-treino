@@ -4,8 +4,10 @@
     <string name="title_activity_main">Bora</string>
     <string name="package_name">app.bora.treino</string>
     <string name="custom_url_scheme">app.bora.treino</string>
-    <string name="registro_rapido_nome">Bora — registro rápido</string>
-    <string name="registro_rapido_descricao">Dê dois toques rápidos no volume + para anotar a série do treino. O Bora lê só a tecla de volume +. Ele não lê a tela, não lê o que você digita e não envia nada para a internet.</string>
+    <string name="cartao_canal">Treino em andamento</string>
+    <string name="cartao_canal_descricao">Cartão na tela de bloqueio com a próxima série do treino.</string>
+    <string name="cartao_feita">Feita</string>
+    <string name="cartao_ajustar">Ajustar</string>
     <string name="rr_titulo">Registro rápido</string>
     <string name="rr_abrir_bora">Abrir o Bora</string>
     <string name="rr_treino_letra">Treino %1$s · %2$s</string>

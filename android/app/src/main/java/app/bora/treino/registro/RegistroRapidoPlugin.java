@@ -1,23 +1,31 @@
 package app.bora.treino.registro;
 
-import android.content.ComponentName;
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
+import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONException;
 
-@CapacitorPlugin(name = "RegistroRapido")
+@CapacitorPlugin(
+    name = "RegistroRapido",
+    permissions = { @Permission(alias = "notificacoes", strings = { Manifest.permission.POST_NOTIFICATIONS }) }
+)
 public class RegistroRapidoPlugin extends Plugin {
 
     private static volatile WeakReference<RegistroRapidoPlugin> instancia = new WeakReference<>(null);
@@ -44,6 +52,7 @@ public class RegistroRapidoPlugin extends Plugin {
             return;
         }
         Retrato.publicar(prefs(), json);
+        CartaoTreino.atualizar(getContext());
         call.resolve();
     }
 
@@ -84,20 +93,37 @@ public class RegistroRapidoPlugin extends Plugin {
         synchronized (Retrato.TRAVA) {
             prefs.edit().putBoolean(Retrato.CHAVE_LIGADO, ligado).commit();
         }
+        CartaoTreino.atualizar(getContext());
         call.resolve();
     }
 
     @PluginMethod
     public void estado(PluginCall call) {
         JSObject resposta = new JSObject();
-        resposta.put("servicoAtivo", servicoAtivo());
+        resposta.put("notificacoes", notificacoesPermitidas());
         resposta.put("ligado", prefs().getBoolean(Retrato.CHAVE_LIGADO, false));
         call.resolve(resposta);
     }
 
     @PluginMethod
-    public void abrirAcessibilidade(PluginCall call) {
-        abrir(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), call);
+    public void pedirNotificacoes(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || getPermissionState("notificacoes") == PermissionState.GRANTED) {
+            responderNotificacoes(call);
+            return;
+        }
+        requestPermissionForAlias("notificacoes", call, "aposNotificacoes");
+    }
+
+    @PermissionCallback
+    private void aposNotificacoes(PluginCall call) {
+        responderNotificacoes(call);
+    }
+
+    private void responderNotificacoes(PluginCall call) {
+        CartaoTreino.atualizar(getContext());
+        JSObject resposta = new JSObject();
+        resposta.put("notificacoes", notificacoesPermitidas());
+        call.resolve(resposta);
     }
 
     @PluginMethod
@@ -119,14 +145,7 @@ public class RegistroRapidoPlugin extends Plugin {
         }
     }
 
-    private boolean servicoAtivo() {
-        String ativos = Settings.Secure.getString(getContext().getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        if (ativos == null || ativos.isEmpty()) return false;
-        ComponentName nosso = new ComponentName(getContext(), VolumeAccessibilityService.class);
-        for (String item : ativos.split(":")) {
-            ComponentName nome = ComponentName.unflattenFromString(item.trim());
-            if (nosso.equals(nome)) return true;
-        }
-        return false;
+    private boolean notificacoesPermitidas() {
+        return NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
     }
 }

@@ -37,18 +37,9 @@
             android:turnScreenOn="true"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
-        <service
-            android:name=".registro.VolumeAccessibilityService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:label="@string/registro_rapido_nome"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/registro_rapido_acessibilidade" />
-        </service>
+        <receiver
+            android:name=".registro.CartaoTreinoReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -65,4 +56,5 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>
