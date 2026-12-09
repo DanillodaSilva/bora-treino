@@ -35,8 +35,8 @@ export function sincronizar(): Promise<unknown> {
 }
 
 export async function atualizarEstadoServico(): Promise<void> {
-  const { servicoAtivo } = await registroRapido().estado()
-  useEstadoRapido.getState().definirServicoAtivo(servicoAtivo)
+  const { notificacoes } = await registroRapido().estado()
+  useEstadoRapido.getState().definirNotificacoes(notificacoes)
 }
 
 export function useRegistroRapido(): void {

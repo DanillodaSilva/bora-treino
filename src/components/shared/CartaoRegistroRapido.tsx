@@ -45,45 +45,30 @@ export function GuiaRegistroRapido({
 }) {
   const plugin = registroRapido()
   return (
-    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Como ativar o registro rápido">
+    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Como ativar o cartão">
       <ol className="flex flex-col gap-5 pt-2 pb-4">
         <Passo numero={1}>
           <p>
-            Toque em <strong>Abrir acessibilidade</strong>.
-          </p>
-          <Button
-            variant="secondary"
-            className="self-start"
-            onClick={() => abrir(plugin.abrirAcessibilidade)}
-          >
-            Abrir acessibilidade
-          </Button>
-        </Passo>
-        <Passo numero={2}>
-          <p>
-            Em <strong>Apps instalados</strong> (ou <strong>Serviços baixados</strong>), toque em{' '}
-            <strong>Bora — registro rápido</strong> e ative.
-          </p>
-        </Passo>
-        <Passo numero={3}>
-          <p>
-            Se aparecer <strong>Configuração restrita</strong>: toque em{' '}
-            <strong>Abrir informações do app</strong>, depois no menu <strong>⋮</strong> e em{' '}
-            <strong>Permitir configurações restritas</strong>. Volte e repita o passo 2.
+            Toque em <strong>Abrir configurações do app</strong>, entre em{' '}
+            <strong>Notificações</strong> e permita as notificações do Bora.
           </p>
           <Button
             variant="secondary"
             className="self-start"
             onClick={() => abrir(plugin.abrirInfoApp)}
           >
-            Abrir informações do app
+            Abrir configurações do app
           </Button>
         </Passo>
-        <Passo numero={4}>
+        <Passo numero={2}>
           <p>
-            Em alguns celulares (Xiaomi, Samsung, Motorola), tire o Bora da{' '}
-            <strong>otimização de bateria</strong> para o serviço não ser desligado.
+            Nas configurações do celular, em <strong>Tela de bloqueio</strong> (ou{' '}
+            <strong>Notificações</strong>), deixe ligado <strong>mostrar conteúdo</strong> das
+            notificações. Sem isso o cartão aparece sem a série.
           </p>
+        </Passo>
+        <Passo numero={3}>
+          <p>Comece um treino. O cartão aparece na tela de bloqueio com a próxima série.</p>
         </Passo>
       </ol>
     </Folha>
@@ -95,7 +80,7 @@ export function CartaoRegistroRapido() {
   const modo = useUi((s) => s.rapidoModo)
   const definirLigado = useUi((s) => s.definirRapidoLigado)
   const definirModo = useUi((s) => s.definirRapidoModo)
-  const servicoAtivo = useRegistroRapido((s) => s.servicoAtivo)
+  const notificacoes = useRegistroRapido((s) => s.notificacoes)
   const [guia, setGuia] = useState(false)
 
   useEffect(() => {
@@ -107,9 +92,9 @@ export function CartaoRegistroRapido() {
     const plugin = registroRapido()
     await plugin.definirLigado({ ligado: valor }).catch(() => undefined)
     if (!valor) return
-    const estado = await plugin.estado().catch(() => ({ servicoAtivo: false }))
-    useRegistroRapido.getState().definirServicoAtivo(estado.servicoAtivo)
-    if (!estado.servicoAtivo) setGuia(true)
+    const estado = await plugin.pedirNotificacoes().catch(() => ({ notificacoes: false }))
+    useRegistroRapido.getState().definirNotificacoes(estado.notificacoes)
+    if (!estado.notificacoes) setGuia(true)
   }
 
   function setas(e: KeyboardEvent<HTMLDivElement>) {
@@ -124,15 +109,15 @@ export function CartaoRegistroRapido() {
 
   const status = (
     <>
-      {servicoAtivo ? (
+      {notificacoes ? (
         <CircleCheck className="size-5 shrink-0 text-sucesso" aria-hidden />
       ) : (
         <TriangleAlert className="size-5 shrink-0 text-perigo" aria-hidden />
       )}
       <span className="flex-1 text-body">
-        Serviço de acessibilidade:{' '}
-        <strong className={servicoAtivo ? 'text-sucesso' : 'text-perigo'}>
-          {servicoAtivo ? 'ligado' : 'desligado'}
+        Notificações:{' '}
+        <strong className={notificacoes ? 'text-sucesso' : 'text-perigo'}>
+          {notificacoes ? 'permitidas' : 'bloqueadas'}
         </strong>
       </span>
     </>
@@ -145,10 +130,11 @@ export function CartaoRegistroRapido() {
     >
       <div className="flex flex-col gap-0.5 px-1">
         <h2 id="titulo-registro-rapido" className="text-heading">
-          Registro rápido pelo volume
+          Cartão na tela de bloqueio
         </h2>
         <p className="text-body text-muted-foreground">
-          Dois toques no volume + abrem o popup para anotar a série.
+          Mostra a próxima série sem desbloquear o celular. <strong>Feita</strong> anota com a carga
+          sugerida e <strong>Ajustar</strong> abre o popup para mudar.
         </p>
       </div>
 
@@ -159,7 +145,7 @@ export function CartaoRegistroRapido() {
 
       <div className="flex flex-col gap-1.5">
         <span id="titulo-modo-rapido" className="px-1 text-label text-muted-foreground">
-          Modo
+          Quando mostrar
         </span>
         <div
           role="radiogroup"
@@ -190,7 +176,7 @@ export function CartaoRegistroRapido() {
         </div>
       </div>
 
-      {servicoAtivo ? (
+      {notificacoes ? (
         <div className="flex min-h-12 items-center gap-3 px-1" role="status">
           {status}
         </div>
@@ -209,15 +195,14 @@ export function CartaoRegistroRapido() {
       )}
 
       <Button variant="secondary" onClick={() => abrir(registroRapido().testarPopup)}>
-        Testar agora
+        Testar o popup
       </Button>
 
       <div className="flex flex-col gap-1 px-1 text-label text-muted-foreground">
         <p>
-          O Bora lê só a tecla de volume +. Não lê a tela, não lê o que você digita e nada sai do
-          celular.
+          O cartão mostra só o exercício, a carga e as repetições. O Bora não pede acesso especial
+          ao celular e nada sai dele.
         </p>
-        <p>Com a tela apagada o Android não avisa o app. Acenda a tela e dê os dois toques.</p>
       </div>
 
       <GuiaRegistroRapido aberta={guia} aoFechar={() => setGuia(false)} />

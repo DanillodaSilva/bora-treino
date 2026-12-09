@@ -1,4 +1,4 @@
-import { Volume2 } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { DUR_BASE, EASE_SAIDA, fadeReduzido } from '@/app/movimento'
 import { Button } from '@/components/ui/button'
@@ -25,9 +25,10 @@ export function DicaVolume() {
           }
           transition={reduzido ? fadeReduzido : { duration: DUR_BASE, ease: EASE_SAIDA }}
         >
-          <Volume2 className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
+          <Smartphone className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
           <p className="min-w-0 flex-1 text-body">
-            Celular no bolso? Acenda a tela e dê dois toques no volume + para anotar a série.
+            Celular no bolso? Acenda a tela e toque em <strong>Feita</strong> no cartão do Bora para
+            anotar a série sem desbloquear.
           </p>
           <Button
             variant="ghost"

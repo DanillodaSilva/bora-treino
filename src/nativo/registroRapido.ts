@@ -22,7 +22,7 @@ export interface EntradaRapida {
 }
 
 export interface EstadoRegistroRapido {
-  servicoAtivo: boolean
+  notificacoes: boolean
   ligado: boolean
 }
 
@@ -32,7 +32,7 @@ export interface RegistroRapidoPlugin {
   confirmar(opcoes: { ids: string[] }): Promise<void>
   definirLigado(opcoes: { ligado: boolean }): Promise<void>
   estado(): Promise<EstadoRegistroRapido>
-  abrirAcessibilidade(): Promise<void>
+  pedirNotificacoes(): Promise<{ notificacoes: boolean }>
   abrirInfoApp(): Promise<void>
   testarPopup(): Promise<void>
   addListener(evento: 'pendentesAtualizados', ouvinte: () => void): Promise<PluginListenerHandle>
@@ -49,8 +49,8 @@ const vazio: RegistroRapidoPlugin = {
   lerPendentes: async () => ({ pendentes: [] }),
   confirmar: async () => undefined,
   definirLigado: async () => undefined,
-  estado: async () => ({ servicoAtivo: simulandoRegistroRapido(), ligado: false }),
-  abrirAcessibilidade: async () => undefined,
+  estado: async () => ({ notificacoes: simulandoRegistroRapido(), ligado: false }),
+  pedirNotificacoes: async () => ({ notificacoes: simulandoRegistroRapido() }),
   abrirInfoApp: async () => undefined,
   testarPopup: async () => undefined,
   addListener: async () => ({ remove: async () => undefined }),

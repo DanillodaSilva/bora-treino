@@ -1,4 +1,4 @@
-import { Sparkles, Trash2, Volume2 } from 'lucide-react'
+import { Sparkles, Trash2, Smartphone } from 'lucide-react'
 import {
   animate,
   AnimatePresence,
@@ -162,8 +162,8 @@ export function LinhaSerie({
                 exit={{ opacity: 0 }}
                 transition={reduzido ? { duration: 0.15 } : mola}
               >
-                <Volume2 className="size-3.5" aria-hidden />
-                pelo volume
+                <Smartphone className="size-3.5" aria-hidden />
+                pelo cartão
               </motion.span>
             )}
           </AnimatePresence>

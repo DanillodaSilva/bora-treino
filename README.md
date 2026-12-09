@@ -17,7 +17,7 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
 - **Moedas e loja:** treino concluído, dias seguidos, meta da semana e cardio dão moedas. Elas compram 12 itens para vestir a Capi.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
-- **Registro rápido pelo volume:** dois toques no volume + abrem um popup por cima de qualquer app (ou da tela de bloqueio) para anotar a série sem abrir o Bora.
+- **Cartão na tela de bloqueio:** durante o treino, um cartão do Bora mostra a próxima série sem desbloquear o celular. **Feita** anota a série e **Ajustar** abre um popup para mudar a carga ou as repetições.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
 
@@ -78,18 +78,17 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
 
-## Registro rápido pelo volume
+## Cartão na tela de bloqueio
 
-Com a tela acesa, dois toques rápidos no **volume +** abrem um popup nativo já no exercício e na série certos do treino do dia, com peso e repetições sugeridos. Um toque e segurar continuam mudando o volume, e ligações não são interceptadas.
+Com o treino em andamento, o Bora mostra uma notificação fixa com a próxima série: exercício, número da série, carga e repetições. Ela aparece na tela de bloqueio, então basta acender a tela.
 
-- **Ativar:** Perfil → "Registro rápido pelo volume" → Ativar, e siga o guia para ligar o serviço de acessibilidade **Bora — registro rápido**. No Android 13 ou mais novo, como o APK não vem da Play Store, pode aparecer "Configuração restrita": abra as informações do app, toque em ⋮ e em "Permitir configurações restritas".
-- **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, o primeiro "Salvar série" do popup cria o treino do dia.
-- **Privacidade:** o serviço lê só a tecla de volume +. Não lê a tela, não lê o que você digita e não faz chamada de rede. As séries ficam numa fila no celular e entram no treino quando o Bora abre ou volta para a frente, sem duplicar.
-- **Limitações:**
-  - com a **tela apagada** o Android não entrega as teclas ao serviço: acenda a tela e dê os dois toques;
-  - enquanto o recurso está ativo, o volume + **não funciona como disparador da câmera**;
-  - um toque no volume + sobe o volume com cerca de 350 ms de atraso;
-  - alguns fabricantes (Xiaomi, Samsung, Motorola) desligam serviços em segundo plano: tire o Bora da otimização de bateria.
+- **Feita:** anota a série com a carga e as repetições do cartão, sem abrir o app, e o cartão passa para a série seguinte.
+- **Ajustar:** abre o popup por cima da tela de bloqueio para mudar a carga ou as repetições, trocar de exercício ou pular a série.
+- **Ativar:** Perfil → "Cartão na tela de bloqueio" → Ativar, e permita as notificações. Se o cartão aparecer sem a série, ligue "mostrar conteúdo" das notificações na tela de bloqueio.
+- **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, a primeira série anotada pelo cartão cria o treino do dia.
+- **Carga sugerida:** a do último treino daquele exercício. Se a série anterior ficou sem carga, vale a última carga registrada do exercício.
+- **Privacidade:** o Bora não usa serviço de acessibilidade nem permissão especial, só notificações. As séries ficam numa fila no celular e entram no treino quando o Bora abre ou volta para a frente, sem duplicar.
+- **Até a versão 1.2.0** o registro era por dois toques no volume +, com um serviço de acessibilidade. Ele foi retirado na 1.2.1 porque bancos e o Play Protect bloqueiam apps instalados por fora da loja que usam essa permissão.
 
 ## Onde ficam os arquivos no celular
 
