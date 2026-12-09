@@ -17,7 +17,7 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
 - **Moedas e loja:** treino concluído, dias seguidos, meta da semana e cardio dão moedas. Elas compram 12 itens para vestir a Capi.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
-- **Cartão na tela de bloqueio:** durante o treino, um cartão do Bora mostra a próxima série sem desbloquear o celular. **Feita** anota a série e **Ajustar** abre um popup para mudar a carga ou as repetições.
+- **Dois toques no botão de ligar:** no Samsung, abrem um popup por cima da tela de bloqueio para anotar a série sem desbloquear o celular.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
 
@@ -67,28 +67,27 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.2-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.3-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.2.2-debug.apk
-   apksigner verify apk/Bora-1.2.2-debug.apk
+   aapt2 dump badging apk/Bora-1.2.3-debug.apk
+   apksigner verify apk/Bora-1.2.3-debug.apk
    ```
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
 
-## Cartão na tela de bloqueio
+## Dois toques no botão de ligar
 
-Com o treino em andamento, o Bora mostra uma notificação fixa com a próxima série: exercício, número da série, carga e repetições. Ela aparece na tela de bloqueio, então basta acender a tela.
+Com o celular bloqueado, dois toques no botão de ligar abrem um popup nativo já no exercício e na série certos do treino do dia, com o peso do último treino e as repetições sugeridas.
 
-- **Feita:** anota a série com a carga e as repetições do cartão, sem abrir o app, e o cartão passa para a série seguinte.
-- **Ajustar:** abre o popup por cima da tela de bloqueio para mudar a carga ou as repetições, trocar de exercício ou pular a série.
-- **Ativar:** Perfil → "Cartão na tela de bloqueio" → Ativar, e permita as notificações. "Mostrar cartão de teste" mostra um cartão de exemplo para conferir a tela de bloqueio sem começar um treino. Se o cartão aparecer sem a série, ligue "mostrar conteúdo" das notificações na tela de bloqueio; com Não perturbe ou o modo Sono, libere o Bora nas exceções.
-- **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, a primeira série anotada pelo cartão cria o treino do dia.
-- **Carga sugerida:** a do último treino daquele exercício. Se a série anterior ficou sem carga, vale a última carga registrada do exercício.
-- **Privacidade:** o Bora não usa serviço de acessibilidade nem permissão especial, só notificações. As séries ficam numa fila no celular e entram no treino quando o Bora abre ou volta para a frente, sem duplicar.
-- **Até a versão 1.2.0** o registro era por dois toques no volume +, com um serviço de acessibilidade. Ele foi retirado na 1.2.1 porque bancos e o Play Protect bloqueiam apps instalados por fora da loja que usam essa permissão.
+- **Como funciona:** o Bora instala uma segunda entrada, **Bora Série**, que abre direto o popup. No Samsung, a função "Pressionar duas vezes" da tecla lateral pode abrir qualquer app; basta escolher o Bora Série.
+- **Ativar:** Perfil → "Dois toques no botão de ligar" → Ativar → **Configurar o botão de ligar**. O botão abre a tela da tecla lateral; lá, ligue "Pressionar duas vezes", toque em "Abrir app" e escolha "Bora Série". O Android não deixa um app mudar essa configuração sozinho.
+- **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, a primeira série salva pelo popup cria o treino do dia.
+- **Privacidade:** quem lê o botão é o próprio celular. O Bora não usa serviço de acessibilidade, não lê botões nem a tela e não pede permissão especial. As séries ficam numa fila no celular e entram no treino quando o Bora abre, sem duplicar.
+- **Limitações:** o duplo toque deixa de abrir a câmera; em celulares que não são Samsung, o botão de ligar costuma abrir só a câmera.
+- **Histórico:** até a 1.2.0 o registro era por dois toques no volume +, com um serviço de acessibilidade. Ele saiu na 1.2.1 porque bancos e o Play Protect bloqueiam apps instalados por fora da loja que usam essa permissão. A 1.2.1 e a 1.2.2 usavam um cartão fixo nas notificações, que saiu na 1.2.3.
 
 ## Onde ficam os arquivos no celular
 
