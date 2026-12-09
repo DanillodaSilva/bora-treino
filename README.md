@@ -67,13 +67,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.1-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.2.2-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.2.1-debug.apk
-   apksigner verify apk/Bora-1.2.1-debug.apk
+   aapt2 dump badging apk/Bora-1.2.2-debug.apk
+   apksigner verify apk/Bora-1.2.2-debug.apk
    ```
 
 Para instalar, passe o APK para o celular e permita "instalar apps desconhecidos" para o app que vai abri-lo.
@@ -84,7 +84,7 @@ Com o treino em andamento, o Bora mostra uma notificação fixa com a próxima s
 
 - **Feita:** anota a série com a carga e as repetições do cartão, sem abrir o app, e o cartão passa para a série seguinte.
 - **Ajustar:** abre o popup por cima da tela de bloqueio para mudar a carga ou as repetições, trocar de exercício ou pular a série.
-- **Ativar:** Perfil → "Cartão na tela de bloqueio" → Ativar, e permita as notificações. Se o cartão aparecer sem a série, ligue "mostrar conteúdo" das notificações na tela de bloqueio.
+- **Ativar:** Perfil → "Cartão na tela de bloqueio" → Ativar, e permita as notificações. "Mostrar cartão de teste" mostra um cartão de exemplo para conferir a tela de bloqueio sem começar um treino. Se o cartão aparecer sem a série, ligue "mostrar conteúdo" das notificações na tela de bloqueio; com Não perturbe ou o modo Sono, libere o Bora nas exceções.
 - **Modos:** "Só com treino em andamento" (padrão) ou "O dia todo em dia de treino". No segundo, a primeira série anotada pelo cartão cria o treino do dia.
 - **Carga sugerida:** a do último treino daquele exercício. Se a série anterior ficou sem carga, vale a última carga registrada do exercício.
 - **Privacidade:** o Bora não usa serviço de acessibilidade nem permissão especial, só notificações. As séries ficam numa fila no celular e entram no treino quando o Bora abre ou volta para a frente, sem duplicar.
