@@ -163,7 +163,7 @@ export function LinhaSerie({
                 transition={reduzido ? { duration: 0.15 } : mola}
               >
                 <Smartphone className="size-3.5" aria-hidden />
-                pelo cartão
+                pelo atalho
               </motion.span>
             )}
           </AnimatePresence>

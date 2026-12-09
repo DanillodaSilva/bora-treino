@@ -131,7 +131,6 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        CartaoTreino.atualizar(this);
         if (!isChangingConfigurations() && !isFinishing()) finish();
     }
 
@@ -425,7 +424,6 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         }
         salvar.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
         RegistroRapidoPlugin.avisar();
-        CartaoTreino.atualizar(this);
         recarregar();
         mostrarSalvo(feito, ProximaSerie.calcular(retrato, hoje));
         handler.postDelayed(this::fechar, MS_SALVO);
@@ -461,7 +459,6 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         if (saindo || alvo == null || alvo.estado != ProximaSerie.Estado.SERIE || alvo.extra) return;
         esconderTeclado();
         Retrato.pularSerie(prefs, alvo.chave, alvo.ordemSerie);
-        CartaoTreino.atualizar(this);
         recarregar();
         mostrar(ProximaSerie.calcular(retrato, Retrato.hoje()));
         nome.announceForAccessibility(alvo.estado == ProximaSerie.Estado.SERIE ? alvo.nome + ", " + textoSerie(alvo) : avisoTexto.getText());

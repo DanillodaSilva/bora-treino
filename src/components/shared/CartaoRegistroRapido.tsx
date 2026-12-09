@@ -1,14 +1,11 @@
-import { ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react'
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { atualizarEstadoServico } from '@/app/useRegistroRapido'
 import { Folha } from '@/components/shared/Folha'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import type { ModoRegistroRapido } from '@/dominio/registroRapido'
 import { cn } from '@/lib/utils'
 import { registroRapido } from '@/nativo/registroRapido'
-import { useRegistroRapido } from '@/store/registroRapido'
 import { useUi } from '@/store/ui'
 
 const FOCO = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -43,39 +40,26 @@ export function GuiaRegistroRapido({
   aberta: boolean
   aoFechar: () => void
 }) {
-  const plugin = registroRapido()
   return (
-    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Como ativar o cartão">
+    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Não achou a tecla lateral?">
       <ol className="flex flex-col gap-5 pt-2 pb-4">
         <Passo numero={1}>
           <p>
-            Toque em <strong>Abrir configurações do app</strong>, entre em{' '}
-            <strong>Notificações</strong> e permita as notificações do Bora.
+            Abra <strong>Configurações</strong> e procure por <strong>Tecla lateral</strong> (no
+            Samsung fica em <strong>Recursos avançados</strong>).
           </p>
-          <Button
-            variant="secondary"
-            className="self-start"
-            onClick={() => abrir(plugin.abrirInfoApp)}
-          >
-            Abrir configurações do app
-          </Button>
         </Passo>
         <Passo numero={2}>
           <p>
-            Nas configurações do celular, em <strong>Tela de bloqueio</strong> (ou{' '}
-            <strong>Notificações</strong>), deixe ligado <strong>mostrar conteúdo</strong> das
-            notificações. Sem isso o cartão aparece sem a série.
+            Ligue <strong>Pressionar duas vezes</strong>, toque em <strong>Abrir app</strong> e
+            escolha <strong>Bora Série</strong>.
           </p>
         </Passo>
         <Passo numero={3}>
           <p>
-            Com <strong>Não perturbe</strong> ou o modo <strong>Sono</strong> ligado, muitos
-            celulares escondem as notificações da tela de bloqueio. Desligue ou libere o Bora nas
-            exceções.
+            Em celulares que não são Samsung, o botão de ligar costuma abrir só a câmera. Nesse
+            caso, use o popup pelo Bora.
           </p>
-        </Passo>
-        <Passo numero={4}>
-          <p>Comece um treino. O cartão aparece na tela de bloqueio com a próxima série.</p>
         </Passo>
       </ol>
     </Folha>
@@ -87,37 +71,21 @@ export function CartaoRegistroRapido() {
   const modo = useUi((s) => s.rapidoModo)
   const definirLigado = useUi((s) => s.definirRapidoLigado)
   const definirModo = useUi((s) => s.definirRapidoModo)
-  const notificacoes = useRegistroRapido((s) => s.notificacoes)
   const [guia, setGuia] = useState(false)
 
-  useEffect(() => {
-    void atualizarEstadoServico().catch(() => undefined)
-  }, [])
-
-  async function alternar(valor: boolean) {
+  function alternar(valor: boolean) {
     definirLigado(valor)
-    const plugin = registroRapido()
-    await plugin.definirLigado({ ligado: valor }).catch(() => undefined)
-    if (!valor) return
-    const estado = await plugin.pedirNotificacoes().catch(() => ({ notificacoes: false }))
-    useRegistroRapido.getState().definirNotificacoes(estado.notificacoes)
-    if (!estado.notificacoes) setGuia(true)
+    void registroRapido()
+      .definirLigado({ ligado: valor })
+      .catch(() => undefined)
   }
 
-  async function testarCartao() {
-    const estado = await registroRapido()
-      .testarCartao()
+  async function configurar() {
+    const resposta = await registroRapido()
+      .abrirTeclaLateral()
       .catch(() => null)
-    if (!estado) {
-      toast.error('Não deu para mostrar o cartão agora. Tente de novo.')
-      return
-    }
-    useRegistroRapido.getState().definirNotificacoes(estado.notificacoes)
-    if (!estado.notificacoes) {
-      setGuia(true)
-      return
-    }
-    toast('Cartão de teste enviado. Bloqueie o celular e acenda a tela para ver.')
+    if (resposta?.tela === 'teclaLateral') return
+    setGuia(true)
   }
 
   function setas(e: KeyboardEvent<HTMLDivElement>) {
@@ -130,22 +98,6 @@ export function CartaoRegistroRapido() {
     e.currentTarget.querySelector<HTMLButtonElement>(`[data-modo="${proximo.valor}"]`)?.focus()
   }
 
-  const status = (
-    <>
-      {notificacoes ? (
-        <CircleCheck className="size-5 shrink-0 text-sucesso" aria-hidden />
-      ) : (
-        <TriangleAlert className="size-5 shrink-0 text-perigo" aria-hidden />
-      )}
-      <span className="flex-1 text-body">
-        Notificações:{' '}
-        <strong className={notificacoes ? 'text-sucesso' : 'text-perigo'}>
-          {notificacoes ? 'permitidas' : 'bloqueadas'}
-        </strong>
-      </span>
-    </>
-  )
-
   return (
     <section
       className="cartao mt-3 flex flex-col gap-3 p-3"
@@ -153,80 +105,80 @@ export function CartaoRegistroRapido() {
     >
       <div className="flex flex-col gap-0.5 px-1">
         <h2 id="titulo-registro-rapido" className="text-heading">
-          Cartão na tela de bloqueio
+          Dois toques no botão de ligar
         </h2>
         <p className="text-body text-muted-foreground">
-          Mostra a próxima série sem desbloquear o celular. <strong>Feita</strong> anota com a carga
-          sugerida e <strong>Ajustar</strong> abre o popup para mudar.
+          Abrem o popup para anotar a série, mesmo com o celular bloqueado.
         </p>
       </div>
 
       <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-campo bg-card-2 px-3">
         <span className="flex-1 text-body font-semibold">Ativar</span>
-        <Switch checked={ligado} onCheckedChange={(v) => void alternar(v)} />
+        <Switch checked={ligado} onCheckedChange={alternar} />
       </label>
 
-      <div className="flex flex-col gap-1.5">
-        <span id="titulo-modo-rapido" className="px-1 text-label text-muted-foreground">
-          Quando mostrar
-        </span>
-        <div
-          role="radiogroup"
-          aria-labelledby="titulo-modo-rapido"
-          onKeyDown={setas}
-          className="grid grid-cols-2 gap-1 rounded-botao bg-card-2 p-1"
-        >
-          {MODOS.map(({ valor, rotulo }) => (
-            <button
-              key={valor}
-              type="button"
-              role="radio"
-              data-modo={valor}
-              aria-checked={modo === valor}
-              tabIndex={modo === valor ? 0 : -1}
-              onClick={() => definirModo(valor)}
-              className={cn(
-                'flex min-h-12 items-center justify-center rounded-campo px-2 py-1.5 text-center text-label leading-tight transition-colors',
-                FOCO,
-                modo === valor
-                  ? 'bg-card font-semibold text-foreground shadow-sm'
-                  : 'text-muted-foreground',
-              )}
-            >
-              {rotulo}
-            </button>
-          ))}
-        </div>
-      </div>
+      {ligado && (
+        <>
+          <div className="flex flex-col gap-2 rounded-campo bg-card-2 p-3">
+            <p className="text-body font-semibold">Falta só um passo no celular</p>
+            <ol className="flex list-decimal flex-col gap-1 pl-5 text-body text-muted-foreground">
+              <li>Toque em Configurar o botão de ligar.</li>
+              <li>
+                Ligue <strong className="text-foreground">Pressionar duas vezes</strong> e toque em{' '}
+                <strong className="text-foreground">Abrir app</strong>.
+              </li>
+              <li>
+                Escolha <strong className="text-foreground">Bora Série</strong>.
+              </li>
+            </ol>
+            <Button className="mt-1" onClick={() => void configurar()}>
+              Configurar o botão de ligar
+            </Button>
+          </div>
 
-      {notificacoes ? (
-        <div className="flex min-h-12 items-center gap-3 px-1" role="status">
-          {status}
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setGuia(true)}
-          className={cn(
-            '-mx-0.5 flex min-h-12 items-center gap-3 rounded-campo px-1.5 text-left active:bg-card-2',
-            FOCO,
-          )}
-        >
-          {status}
-          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        </button>
+          <div className="flex flex-col gap-1.5">
+            <span id="titulo-modo-rapido" className="px-1 text-label text-muted-foreground">
+              Quando funciona
+            </span>
+            <div
+              role="radiogroup"
+              aria-labelledby="titulo-modo-rapido"
+              onKeyDown={setas}
+              className="grid grid-cols-2 gap-1 rounded-botao bg-card-2 p-1"
+            >
+              {MODOS.map(({ valor, rotulo }) => (
+                <button
+                  key={valor}
+                  type="button"
+                  role="radio"
+                  data-modo={valor}
+                  aria-checked={modo === valor}
+                  tabIndex={modo === valor ? 0 : -1}
+                  onClick={() => definirModo(valor)}
+                  className={cn(
+                    'flex min-h-12 items-center justify-center rounded-campo px-2 py-1.5 text-center text-label leading-tight transition-colors',
+                    FOCO,
+                    modo === valor
+                      ? 'bg-card font-semibold text-foreground shadow-sm'
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Button variant="secondary" onClick={() => abrir(registroRapido().testarPopup)}>
+            Testar o popup
+          </Button>
+        </>
       )}
 
-      <Button variant="secondary" onClick={() => void testarCartao()}>
-        Mostrar cartão de teste
-      </Button>
-
-      <div className="flex flex-col gap-1 px-1 text-label text-muted-foreground">
-        <p>
-          O cartão mostra só o exercício, a carga e as repetições. O Bora não pede acesso especial
-          ao celular e nada sai dele.
-        </p>
-      </div>
+      <p className="px-1 text-label text-muted-foreground">
+        Quem abre o popup é o próprio celular. O Bora não lê botões nem a tela, não pede permissão
+        especial e nada sai do celular.
+      </p>
 
       <GuiaRegistroRapido aberta={guia} aoFechar={() => setGuia(false)} />
     </section>

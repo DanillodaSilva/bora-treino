@@ -27,8 +27,8 @@ export function DicaVolume() {
         >
           <Smartphone className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
           <p className="min-w-0 flex-1 text-body">
-            Celular no bolso? Acenda a tela e toque em <strong>Feita</strong> no cartão do Bora para
-            anotar a série sem desbloquear.
+            Celular no bolso? Dê dois toques no <strong>botão de ligar</strong> para anotar a série
+            sem desbloquear.
           </p>
           <Button
             variant="ghost"
