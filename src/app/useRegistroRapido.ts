@@ -39,6 +39,12 @@ export async function atualizarEstadoServico(): Promise<void> {
   useEstadoRapido.getState().definirNotificacoes(notificacoes)
 }
 
+export async function garantirNotificacoes(): Promise<void> {
+  if (!useUi.getState().rapidoLigado) return atualizarEstadoServico()
+  const { notificacoes } = await registroRapido().pedirNotificacoes()
+  useEstadoRapido.getState().definirNotificacoes(notificacoes)
+}
+
 export function useRegistroRapido(): void {
   useEffect(() => {
     if (!registroRapidoDisponivel()) return
@@ -53,7 +59,7 @@ export function useRegistroRapido(): void {
     }
     void plugin.definirLigado({ ligado: useUi.getState().rapidoLigado }).catch(() => undefined)
     void sincronizar()
-    void atualizarEstadoServico().catch(() => undefined)
+    void garantirNotificacoes().catch(() => undefined)
 
     const assinatura = liveQuery(() =>
       Promise.all([

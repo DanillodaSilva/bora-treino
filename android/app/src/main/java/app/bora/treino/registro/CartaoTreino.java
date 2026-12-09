@@ -82,6 +82,34 @@ public final class CartaoTreino {
         }
     }
 
+    public static boolean mostrarExemplo(Context contexto) {
+        Context app = contexto.getApplicationContext();
+        NotificationManagerCompat gerente = NotificationManagerCompat.from(app);
+        if (!gerente.areNotificationsEnabled()) return false;
+        criarCanal(app);
+        Intent intent = new Intent(app, CartaoTreinoReceiver.class).setAction(ACAO_FEITA).putExtra(EXTRA_CHAVE, "exemplo");
+        NotificationCompat.Builder b = new NotificationCompat.Builder(app, CANAL)
+            .setSmallIcon(R.drawable.rr_ic_notificacao)
+            .setColor(0xFFF97316)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setSubText(app.getString(R.string.cartao_teste))
+            .setContentTitle(app.getString(R.string.cartao_exemplo_titulo))
+            .setContentText(app.getString(R.string.cartao_exemplo_texto))
+            .setContentIntent(popup(app))
+            .addAction(R.drawable.rr_ic_check, app.getString(R.string.cartao_feita), PendingIntent.getBroadcast(app, 4, intent, flags()))
+            .addAction(R.drawable.rr_ic_mais, app.getString(R.string.cartao_ajustar), popup(app));
+        try {
+            gerente.notify(ID, b.build());
+            return true;
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
     public static void esconder(Context contexto) {
         NotificationManagerCompat.from(contexto.getApplicationContext()).cancel(ID);
     }

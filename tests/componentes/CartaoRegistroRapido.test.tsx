@@ -12,6 +12,7 @@ const plugin = vi.hoisted(() => ({
   definirLigado: vi.fn(async () => undefined),
   estado: vi.fn(async () => ({ notificacoes: false, ligado: false })),
   pedirNotificacoes: vi.fn(async () => ({ notificacoes: false })),
+  testarCartao: vi.fn(async () => ({ notificacoes: false })),
   abrirInfoApp: vi.fn(async () => undefined),
   testarPopup: vi.fn(async () => undefined),
   addListener: vi.fn(async () => ({ remove: async () => undefined })),
@@ -50,11 +51,24 @@ describe('CartaoRegistroRapido', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('troca o modo e testa o popup', async () => {
+  it('troca o modo', async () => {
     render(<CartaoRegistroRapido />)
     await userEvent.click(screen.getByRole('radio', { name: 'O dia todo em dia de treino' }))
     expect(useUi.getState().rapidoModo).toBe('diaTodo')
-    await userEvent.click(screen.getByRole('button', { name: 'Testar o popup' }))
-    expect(plugin.testarPopup).toHaveBeenCalled()
+  })
+
+  it('o cartão de teste com as notificações bloqueadas abre o guia', async () => {
+    render(<CartaoRegistroRapido />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar cartão de teste' }))
+    expect(plugin.testarCartao).toHaveBeenCalled()
+    expect(await screen.findByRole('dialog', { name: 'Como ativar o cartão' })).toBeInTheDocument()
+  })
+
+  it('o cartão de teste com as notificações permitidas não abre o guia', async () => {
+    plugin.testarCartao.mockResolvedValue({ notificacoes: true })
+    render(<CartaoRegistroRapido />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar cartão de teste' }))
+    await waitFor(() => expect(useRegistroRapido.getState().notificacoes).toBe(true))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

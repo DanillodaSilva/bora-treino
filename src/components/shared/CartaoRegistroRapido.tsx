@@ -68,6 +68,13 @@ export function GuiaRegistroRapido({
           </p>
         </Passo>
         <Passo numero={3}>
+          <p>
+            Com <strong>Não perturbe</strong> ou o modo <strong>Sono</strong> ligado, muitos
+            celulares escondem as notificações da tela de bloqueio. Desligue ou libere o Bora nas
+            exceções.
+          </p>
+        </Passo>
+        <Passo numero={4}>
           <p>Comece um treino. O cartão aparece na tela de bloqueio com a próxima série.</p>
         </Passo>
       </ol>
@@ -95,6 +102,22 @@ export function CartaoRegistroRapido() {
     const estado = await plugin.pedirNotificacoes().catch(() => ({ notificacoes: false }))
     useRegistroRapido.getState().definirNotificacoes(estado.notificacoes)
     if (!estado.notificacoes) setGuia(true)
+  }
+
+  async function testarCartao() {
+    const estado = await registroRapido()
+      .testarCartao()
+      .catch(() => null)
+    if (!estado) {
+      toast.error('Não deu para mostrar o cartão agora. Tente de novo.')
+      return
+    }
+    useRegistroRapido.getState().definirNotificacoes(estado.notificacoes)
+    if (!estado.notificacoes) {
+      setGuia(true)
+      return
+    }
+    toast('Cartão de teste enviado. Bloqueie o celular e acenda a tela para ver.')
   }
 
   function setas(e: KeyboardEvent<HTMLDivElement>) {
@@ -194,8 +217,8 @@ export function CartaoRegistroRapido() {
         </button>
       )}
 
-      <Button variant="secondary" onClick={() => abrir(registroRapido().testarPopup)}>
-        Testar o popup
+      <Button variant="secondary" onClick={() => void testarCartao()}>
+        Mostrar cartão de teste
       </Button>
 
       <div className="flex flex-col gap-1 px-1 text-label text-muted-foreground">

@@ -132,6 +132,13 @@ public class RegistroRapidoPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void testarCartao(PluginCall call) {
+        JSObject resposta = new JSObject();
+        resposta.put("notificacoes", CartaoTreino.mostrarExemplo(getContext()));
+        call.resolve(resposta);
+    }
+
+    @PluginMethod
     public void testarPopup(PluginCall call) {
         abrir(new Intent(getContext(), RegistroRapidoActivity.class), call);
     }

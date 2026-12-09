@@ -33,6 +33,7 @@ export interface RegistroRapidoPlugin {
   definirLigado(opcoes: { ligado: boolean }): Promise<void>
   estado(): Promise<EstadoRegistroRapido>
   pedirNotificacoes(): Promise<{ notificacoes: boolean }>
+  testarCartao(): Promise<{ notificacoes: boolean }>
   abrirInfoApp(): Promise<void>
   testarPopup(): Promise<void>
   addListener(evento: 'pendentesAtualizados', ouvinte: () => void): Promise<PluginListenerHandle>
@@ -51,6 +52,7 @@ const vazio: RegistroRapidoPlugin = {
   definirLigado: async () => undefined,
   estado: async () => ({ notificacoes: simulandoRegistroRapido(), ligado: false }),
   pedirNotificacoes: async () => ({ notificacoes: simulandoRegistroRapido() }),
+  testarCartao: async () => ({ notificacoes: simulandoRegistroRapido() }),
   abrirInfoApp: async () => undefined,
   testarPopup: async () => undefined,
   addListener: async () => ({ remove: async () => undefined }),
