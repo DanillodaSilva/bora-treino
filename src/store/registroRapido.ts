@@ -4,12 +4,16 @@ import { agora as relogio } from '@/dominio/datas'
 export const MS_SELO_VOLUME = 3000
 
 interface EstadoRegistroRapido {
+  sobreposicao: boolean
+  definirSobreposicao: (permitida: boolean) => void
   peloVolume: Record<string, number>
   marcarPeloVolume: (ids: string[], agora?: number) => void
   limparPeloVolume: (agora?: number) => void
 }
 
 export const useRegistroRapido = create<EstadoRegistroRapido>()((set) => ({
+  sobreposicao: false,
+  definirSobreposicao: (sobreposicao) => set({ sobreposicao }),
   peloVolume: {},
   marcarPeloVolume: (ids, agora = relogio().getTime()) =>
     set((s) => ({

@@ -34,6 +34,11 @@ export function sincronizar(): Promise<unknown> {
   })
 }
 
+export async function atualizarSobreposicao(): Promise<void> {
+  const { sobreposicao } = await registroRapido().estado()
+  useEstadoRapido.getState().definirSobreposicao(sobreposicao)
+}
+
 export function useRegistroRapido(): void {
   useEffect(() => {
     if (!registroRapidoDisponivel()) return
@@ -48,6 +53,7 @@ export function useRegistroRapido(): void {
     }
     void plugin.definirLigado({ ligado: useUi.getState().rapidoLigado }).catch(() => undefined)
     void sincronizar()
+    void atualizarSobreposicao().catch(() => undefined)
 
     const assinatura = liveQuery(() =>
       Promise.all([
@@ -72,6 +78,7 @@ export function useRegistroRapido(): void {
       App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) return
         void sincronizar()
+        void atualizarSobreposicao().catch(() => undefined)
       }),
       plugin.addListener('pendentesAtualizados', () => void sincronizar()),
     ]

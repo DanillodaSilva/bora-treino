@@ -23,6 +23,7 @@ export interface EntradaRapida {
 
 export interface EstadoRegistroRapido {
   ligado: boolean
+  sobreposicao: boolean
 }
 
 export interface RegistroRapidoPlugin {
@@ -31,7 +32,7 @@ export interface RegistroRapidoPlugin {
   confirmar(opcoes: { ids: string[] }): Promise<void>
   definirLigado(opcoes: { ligado: boolean }): Promise<void>
   estado(): Promise<EstadoRegistroRapido>
-  abrirTeclaLateral(): Promise<{ tela: 'teclaLateral' | 'configuracoes' }>
+  abrirSobreposicao(): Promise<void>
   abrirInfoApp(): Promise<void>
   testarPopup(): Promise<void>
   addListener(evento: 'pendentesAtualizados', ouvinte: () => void): Promise<PluginListenerHandle>
@@ -48,8 +49,8 @@ const vazio: RegistroRapidoPlugin = {
   lerPendentes: async () => ({ pendentes: [] }),
   confirmar: async () => undefined,
   definirLigado: async () => undefined,
-  estado: async () => ({ ligado: false }),
-  abrirTeclaLateral: async () => ({ tela: 'teclaLateral' as const }),
+  estado: async () => ({ ligado: false, sobreposicao: simulandoRegistroRapido() }),
+  abrirSobreposicao: async () => undefined,
   abrirInfoApp: async () => undefined,
   testarPopup: async () => undefined,
   addListener: async () => ({ remove: async () => undefined }),

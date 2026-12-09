@@ -43,6 +43,7 @@ public class RegistroRapidoPlugin extends Plugin {
             return;
         }
         Retrato.publicar(prefs(), json);
+        TreinoAtivoService.atualizar(getContext());
         call.resolve();
     }
 
@@ -83,12 +84,14 @@ public class RegistroRapidoPlugin extends Plugin {
         synchronized (Retrato.TRAVA) {
             prefs.edit().putBoolean(Retrato.CHAVE_LIGADO, ligado).commit();
         }
+        TreinoAtivoService.atualizar(getContext());
         call.resolve();
     }
 
     @PluginMethod
     public void estado(PluginCall call) {
         JSObject resposta = new JSObject();
+        resposta.put("sobreposicao", TreinoAtivoService.podeSobrepor(getContext()));
         resposta.put("ligado", prefs().getBoolean(Retrato.CHAVE_LIGADO, false));
         call.resolve(resposta);
     }
@@ -99,34 +102,12 @@ public class RegistroRapidoPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void abrirTeclaLateral(PluginCall call) {
-        String[] telas = { "com.android.settings.Settings$SideKeySettingsActivity", "com.android.settings.Settings$FunctionKeySettingsActivity" };
-        for (String tela : telas) {
-            if (tentar(new Intent().setClassName("com.android.settings", tela))) {
-                responderTela(call, "teclaLateral");
-                return;
-            }
-        }
-        if (tentar(new Intent(Settings.ACTION_SETTINGS))) {
-            responderTela(call, "configuracoes");
+    public void abrirSobreposicao(PluginCall call) {
+        if (TreinoAtivoService.podeSobrepor(getContext())) {
+            call.resolve();
             return;
         }
-        call.reject("Não foi possível abrir");
-    }
-
-    private boolean tentar(Intent intent) {
-        try {
-            getContext().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            return true;
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
-    private void responderTela(PluginCall call, String tela) {
-        JSObject resposta = new JSObject();
-        resposta.put("tela", tela);
-        call.resolve(resposta);
+        abrir(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName())), call);
     }
 
     @PluginMethod

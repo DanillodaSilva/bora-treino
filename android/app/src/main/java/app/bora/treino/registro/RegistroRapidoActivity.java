@@ -1,8 +1,10 @@
 package app.bora.treino.registro;
 
 import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
@@ -65,6 +67,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private final DecimalFormat formato = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("pt-BR")));
 
     private SharedPreferences prefs;
+    private BroadcastReceiver desbloqueio;
     private Retrato retrato;
     private ProximaSerie.Resultado alvo;
     private boolean saindo;
@@ -126,6 +129,22 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         mostrar(ProximaSerie.calcular(retrato, Retrato.hoje()));
         raiz.requestFocus();
         entrar();
+        desbloqueio = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context contexto, Intent intent) {
+                sairAoDesbloquear();
+            }
+        };
+        ContextCompat.registerReceiver(this, desbloqueio, new IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private void sairAoDesbloquear() {
+        if (saindo) return;
+        saindo = true;
+        handler.removeCallbacksAndMessages(null);
+        esconderTeclado();
+        finish();
+        overridePendingTransition(0, 0);
     }
 
     @Override
@@ -136,6 +155,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (desbloqueio != null) unregisterReceiver(desbloqueio);
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
@@ -423,6 +443,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
             return;
         }
         salvar.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
+        prefs.edit().putLong(AberturaAutomatica.CHAVE_ULTIMO_SALVO, System.currentTimeMillis()).apply();
         RegistroRapidoPlugin.avisar();
         recarregar();
         mostrarSalvo(feito, ProximaSerie.calcular(retrato, hoje));

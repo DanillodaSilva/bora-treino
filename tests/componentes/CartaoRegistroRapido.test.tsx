@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
+import { useRegistroRapido } from '@/store/registroRapido'
 import { useUi } from '@/store/ui'
 
 const plugin = vi.hoisted(() => ({
@@ -9,10 +10,8 @@ const plugin = vi.hoisted(() => ({
   lerPendentes: vi.fn(async () => ({ pendentes: [] })),
   confirmar: vi.fn(async () => undefined),
   definirLigado: vi.fn(async () => undefined),
-  estado: vi.fn(async () => ({ ligado: false })),
-  abrirTeclaLateral: vi.fn(async () => ({
-    tela: 'teclaLateral' as 'teclaLateral' | 'configuracoes',
-  })),
+  estado: vi.fn(async () => ({ ligado: false, sobreposicao: false })),
+  abrirSobreposicao: vi.fn(async () => undefined),
   abrirInfoApp: vi.fn(async () => undefined),
   testarPopup: vi.fn(async () => undefined),
   addListener: vi.fn(async () => ({ remove: async () => undefined })),
@@ -26,43 +25,37 @@ vi.mock('@/nativo/registroRapido', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
-  useUi.setState({ rapidoLigado: false, rapidoModo: 'andamento' })
+  useUi.setState({ rapidoLigado: false })
+  useRegistroRapido.setState({ sobreposicao: false })
 })
 
 describe('CartaoRegistroRapido', () => {
-  it('desligado mostra só o switch e nenhum pedido de permissão', () => {
+  it('desligado mostra só o switch', () => {
     render(<CartaoRegistroRapido />)
     expect(screen.getByRole('switch', { name: 'Ativar' })).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Configurar o botão de ligar' }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Permitir' })).not.toBeInTheDocument()
   })
 
-  it('ao ativar mostra o passo e abre a tecla lateral do celular', async () => {
+  it('ao ativar sem a permissão pede a sobreposição', async () => {
     render(<CartaoRegistroRapido />)
     await userEvent.click(screen.getByRole('switch', { name: 'Ativar' }))
     expect(plugin.definirLigado).toHaveBeenCalledWith({ ligado: true })
-    expect(useUi.getState().rapidoLigado).toBe(true)
-    await userEvent.click(screen.getByRole('button', { name: 'Configurar o botão de ligar' }))
-    expect(plugin.abrirTeclaLateral).toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(plugin.estado).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Permitir' }))
+    expect(plugin.abrirSobreposicao).toHaveBeenCalled()
   })
 
-  it('se o celular não tem a tela da tecla lateral, abre o guia', async () => {
-    plugin.abrirTeclaLateral.mockResolvedValue({ tela: 'configuracoes' })
-    useUi.setState({ rapidoLigado: true })
+  it('com a permissão dada mostra que está pronto', async () => {
+    plugin.estado.mockResolvedValue({ ligado: true, sobreposicao: true })
     render(<CartaoRegistroRapido />)
-    await userEvent.click(screen.getByRole('button', { name: 'Configurar o botão de ligar' }))
-    expect(
-      await screen.findByRole('dialog', { name: 'Não achou a tecla lateral?' }),
-    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: 'Ativar' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Pronto.'))
+    expect(screen.queryByRole('button', { name: 'Permitir' })).not.toBeInTheDocument()
   })
 
-  it('troca o modo e testa o popup', async () => {
+  it('testa o popup', async () => {
     useUi.setState({ rapidoLigado: true })
     render(<CartaoRegistroRapido />)
-    await userEvent.click(screen.getByRole('radio', { name: 'O dia todo em dia de treino' }))
-    expect(useUi.getState().rapidoModo).toBe('diaTodo')
     await userEvent.click(screen.getByRole('button', { name: 'Testar o popup' }))
     expect(plugin.testarPopup).toHaveBeenCalled()
   })

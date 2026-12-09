@@ -41,7 +41,7 @@ describe('DicaVolume', () => {
   })
 })
 
-describe('selo "pelo atalho"', () => {
+describe('selo "pelo popup"', () => {
   it('mostra o selo só quando a série veio do popup', () => {
     const props = {
       serie,
@@ -53,8 +53,8 @@ describe('selo "pelo atalho"', () => {
       aoApagar: vi.fn(),
     }
     const { rerender } = render(<LinhaSerie {...props} peloVolume />)
-    expect(screen.getByText('pelo atalho')).toBeInTheDocument()
+    expect(screen.getByText('pelo popup')).toBeInTheDocument()
     rerender(<LinhaSerie {...props} peloVolume={false} />)
-    return waitFor(() => expect(screen.queryByText('pelo atalho')).not.toBeInTheDocument())
+    return waitFor(() => expect(screen.queryByText('pelo popup')).not.toBeInTheDocument())
   })
 })
