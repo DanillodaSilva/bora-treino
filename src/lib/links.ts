@@ -1,0 +1,13 @@
+export const SITE = 'https://bora-treino.vercel.app'
+
+export const LINKS = {
+  privacidade: `${SITE}/privacidade`,
+  termos: `${SITE}/termos`,
+  excluirConta: `${SITE}/excluir-conta`,
+  redefinirSenha: `${SITE}/redefinir-senha`,
+} as const
+
+export async function abrirLink(url: string): Promise<void> {
+  const { Browser } = await import('@capacitor/browser')
+  await Browser.open({ url })
+}

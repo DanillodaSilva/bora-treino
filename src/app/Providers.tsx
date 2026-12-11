@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { pedirPersistencia } from '@/db/banco'
 import { aplicarBarraStatus } from '@/nativo/barraStatus'
 import { useTecladoNativo } from '@/nativo/teclado'
+import { iniciarConta } from '@/nuvem/conta'
 import { useUi } from '@/store/ui'
 import { useRegistroRapido } from './useRegistroRapido'
 
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useTecladoNativo()
   useRegistroRapido()
   useEffect(() => {
+    iniciarConta()
     void pedirPersistencia()
   }, [])
   return (

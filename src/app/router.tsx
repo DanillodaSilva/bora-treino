@@ -2,6 +2,9 @@ import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { usePerfil } from '@/db/consultas'
 import { useVoltarAndroid } from '@/nativo/voltar'
+import { contaFalsaAtiva, useConta } from '@/nuvem/conta'
+import { nuvemConfigurada } from '@/nuvem/supabase'
+import { Carregando, ConfiguracaoAusente } from '@/pages/entrada/Carregando'
 import Hoje from '@/pages/Hoje'
 import Sessao from '@/pages/Sessao'
 import { Layout, Pilha } from './Layout'
@@ -12,11 +15,19 @@ function pagina(carregar: () => Promise<Modulo>) {
   return () => carregar().then((m) => ({ Component: m.default }))
 }
 
-function ExigePerfil() {
+const ROTAS_LIVRES = ['/entrar', '/entrar/email', '/criar-conta', '/esqueci-senha']
+
+function ExigeConta() {
   useVoltarAndroid()
+  const conta = useConta()
   const perfil = usePerfil()
   const { pathname } = useLocation()
-  if (perfil === undefined) return <main className="min-h-dvh bg-background" aria-busy="true" />
+  const livre = ROTAS_LIVRES.includes(pathname)
+  if (import.meta.env.DEV && !nuvemConfigurada && !contaFalsaAtiva()) return <ConfiguracaoAusente />
+  if (conta.estado === 'carregando' || perfil === undefined) return <Carregando />
+  if (conta.estado === 'fora') return livre ? <Outlet /> : <Navigate to="/entrar" replace />
+  if (livre) return <Navigate to="/" replace />
+  if (pathname === '/primeiro-acesso') return <Outlet />
   if (perfil === null && pathname !== '/abertura') return <Navigate to="/abertura" replace />
   if (perfil !== null && pathname === '/abertura') return <Navigate to="/" replace />
   return <Outlet />
@@ -24,7 +35,7 @@ function ExigePerfil() {
 
 export const router = createBrowserRouter([
   {
-    element: <ExigePerfil />,
+    element: <ExigeConta />,
     children: [
       {
         element: <Layout />,
@@ -39,6 +50,14 @@ export const router = createBrowserRouter([
         element: <Pilha />,
         children: [
           { path: '/abertura', lazy: pagina(() => import('@/pages/Abertura')) },
+          { path: '/entrar', lazy: pagina(() => import('@/pages/entrada/Entrar')) },
+          { path: '/entrar/email', lazy: pagina(() => import('@/pages/entrada/EntrarEmail')) },
+          { path: '/criar-conta', lazy: pagina(() => import('@/pages/entrada/CriarConta')) },
+          { path: '/esqueci-senha', lazy: pagina(() => import('@/pages/entrada/EsqueciSenha')) },
+          {
+            path: '/primeiro-acesso',
+            lazy: pagina(() => import('@/pages/entrada/PrimeiroAcesso')),
+          },
           { path: '/sessao/:id', element: <Sessao /> },
           { path: '/sessao/:id/resumo', lazy: pagina(() => import('@/pages/ResumoSessao')) },
           { path: '/ficha', lazy: pagina(() => import('@/pages/Ficha')) },

@@ -50,6 +50,18 @@ export function contaFalsaAtiva(): boolean {
   return sessionStorage.getItem('bora-conta-falsa') === '1'
 }
 
+function sessaoGuardada(): EstadoConta {
+  try {
+    const salvo = JSON.parse(localStorage.getItem('bora-conta') ?? 'null') as {
+      user?: User
+    } | null
+    if (salvo?.user) return { estado: 'dentro', usuario: paraUsuario(salvo.user) }
+  } catch {
+    /* sessão guardada ilegível */
+  }
+  return { estado: 'fora', usuario: null }
+}
+
 let iniciada = false
 
 export function iniciarConta(): void {
@@ -63,6 +75,9 @@ export function iniciarConta(): void {
     useConta.setState({ estado: 'fora', usuario: null })
     return
   }
+  setTimeout(() => {
+    if (useConta.getState().estado === 'carregando') useConta.setState(sessaoGuardada())
+  }, 3000)
   supabase().auth.onAuthStateChange((_evento, sessao) => {
     useConta.setState(
       sessao?.user
