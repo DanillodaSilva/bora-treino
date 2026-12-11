@@ -1,13 +1,16 @@
 import { Check, Dumbbell, FileUp, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAgora } from '@/lib/useAgora'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
 import { useMissoes } from '@/app/useMissoes'
-import { useEstreiaHumor } from '@/components/capi/estreia'
+import { CartaoMissoes } from '@/components/motivacao/CartaoMissoes'
+import { ChipSemanas, FolhaSemanas } from '@/components/motivacao/Semanas'
+import { semanasSeguidas } from '@/dominio/semanas'
+import { DURACAO_ESTREIA_MS, msDesdeEstreia, useEstreiaHumor } from '@/components/capi/estreia'
 import { FALA_CARINHO, FALA_VOLTOU, falaAleatoria } from '@/components/capi/falas'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
@@ -99,6 +102,11 @@ export default function Hoje() {
     [sessoes, series, perfil?.diasPorSemana, treinos, instante, missoes],
   )
   const faixaXp = estadoDoXp(mascote.xp)
+  const seguidas = useMemo(
+    () => semanasSeguidas(sessoes, perfil?.diasPorSemana ?? 3, hoje),
+    [sessoes, perfil?.diasPorSemana, hoje],
+  )
+  const [vendoSemanas, setVendoSemanas] = useState(false)
 
   if (perfil === undefined || ficha === undefined || historico === undefined) {
     return <main className="min-h-dvh bg-background" aria-busy="true" />
@@ -149,6 +157,7 @@ export default function Hoje() {
           humor={mascote.humor}
           xpNoEstagio={faixaXp.xpNoEstagio}
           tamanhoEstagio={faixaXp.tamanhoEstagio}
+          chip={<ChipSemanas dados={seguidas} onAbrir={() => setVendoSemanas(true)} />}
         />
 
         <section className="cartao p-4" aria-labelledby="titulo-treino">
@@ -232,6 +241,8 @@ export default function Hoje() {
           </AnimatePresence>
         </section>
 
+        {missoes && <CartaoMissoes semana={missoes.semana} hoje={hoje} />}
+
         {treinos.length > 0 && (
           <section className="cartao px-2 pt-3 pb-2" aria-labelledby="titulo-semana">
             <h2 id="titulo-semana" className="mb-1 px-2 text-label text-muted-foreground">
@@ -310,6 +321,12 @@ export default function Hoje() {
       />
 
       <FolhaPesagem aberta={pesando} hoje={hoje} aoFechar={() => setPesando(false)} />
+      <FolhaSemanas
+        aberta={vendoSemanas}
+        aoFechar={() => setVendoSemanas(false)}
+        dados={seguidas}
+        meta={perfil?.diasPorSemana ?? 3}
+      />
     </main>
   )
 }
@@ -330,6 +347,7 @@ function CartaoCapi(props: {
   humor: Parameters<typeof falaAleatoria>[0]
   xpNoEstagio: number
   tamanhoEstagio: number | null
+  chip: ReactNode
 }) {
   const estreia = useEstreiaHumor(props.humor)
   const [fala, setFala] = useState(() =>
@@ -337,7 +355,8 @@ function CartaoCapi(props: {
   )
   useEffect(() => {
     if (fala !== FALA_VOLTOU) return
-    const t = setTimeout(() => setFala(falaAleatoria(props.humor)), 3000)
+    const resta = DURACAO_ESTREIA_MS - (msDesdeEstreia(props.humor) ?? DURACAO_ESTREIA_MS)
+    const t = setTimeout(() => setFala(falaAleatoria(props.humor)), Math.max(0, resta))
     return () => clearTimeout(t)
   }, [fala, props.humor])
   return (
@@ -378,6 +397,7 @@ function CartaoCapi(props: {
           </div>
         </div>
       </div>
+      <div className="mt-2 flex">{props.chip}</div>
       <BarraXp atual={props.xpNoEstagio} total={props.tamanhoEstagio} className="mt-3" />
     </section>
   )

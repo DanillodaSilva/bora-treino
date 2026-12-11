@@ -1,10 +1,12 @@
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
 import type { ExercicioPlano, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import { somarDias } from '@/dominio/datas'
 import { db, novoId } from './banco'
 import { apagarTudo } from './backup'
 
-export type CenarioDemo = 'treino' | 'feito' | 'descanso' | 'andamento' | 'nivel' | 'vazio'
+export type CenarioDemo =
+  'treino' | 'feito' | 'descanso' | 'andamento' | 'nivel' | 'vazio' | 'voltou' | 'embalada'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -105,6 +107,28 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       sessaoDemo(a, exA, '2026-11-20', '07:00', '07:55', REPS_A),
     )
   }
+  if (cenario === 'voltou') {
+    blocos.push(sessaoDemo(b, exB, '2026-12-09', '07:00', '07:50', {}))
+  }
+  if (cenario === 'embalada') {
+    const rodizio = [
+      [a, exA],
+      [b, exB],
+      [c, exC],
+    ] as const
+    for (let semana = 0; semana < 7; semana++) {
+      const segunda = somarDias('2026-10-05', semana * 7)
+      const dias = semana === 4 ? [0] : [0, 2, 4]
+      for (const [i, d] of dias.entries()) {
+        const [t, ex] = rodizio[i]
+        blocos.unshift(sessaoDemo(t, ex, somarDias(segunda, d), '07:00', '07:50', {}))
+      }
+    }
+    blocos.push(
+      sessaoDemo(c, exC, '2026-12-04', '07:00', '07:52', {}),
+      sessaoDemo(a, exA, '2026-12-07', '07:05', '07:58', REPS_A),
+    )
+  }
   if (cenario === 'andamento' || cenario === 'nivel') {
     blocos.push(sessaoDemo(a, exA, '2026-12-07', '09:16', null, REPS_A, {}, 2))
   }
@@ -150,6 +174,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
         experiencia: 'intermediario',
         nomeMascote: 'Capi',
         criadoEm: '2026-11-12T08:00:00',
+        missoesDesde: '2026-12-07',
       })
       await db.fichas.add(ficha)
       await db.treinos.bulkAdd(treinos)

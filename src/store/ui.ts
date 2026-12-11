@@ -27,8 +27,14 @@ interface EstadoUi {
   definirLembrete: (
     mudanca: Partial<Pick<EstadoUi, 'lembreteLigado' | 'lembreteHora' | 'lembreteDias'>>,
   ) => void
-  exibicoesHumor: Partial<Record<Humor, DataISO>>
-  marcarExibicaoHumor: (humor: Humor, data: DataISO) => void
+  exibicoesHumor: Partial<Record<Humor, { dia: DataISO; em: number }>>
+  marcarExibicaoHumor: (humor: Humor, vista: { dia: DataISO; em: number }) => void
+  missoesVistas: DataISO | null
+  marcarMissoesVistas: (semana: DataISO) => void
+  missoesAvisadas: string[]
+  marcarMissoesAvisadas: (chaves: string[]) => void
+  escudoAvisado: DataISO | null
+  marcarEscudoAvisado: (semana: DataISO) => void
 }
 
 export const useUi = create<EstadoUi>()(
@@ -53,8 +59,14 @@ export const useUi = create<EstadoUi>()(
       lembreteDias: null,
       definirLembrete: (mudanca) => set(mudanca),
       exibicoesHumor: {},
-      marcarExibicaoHumor: (humor, data) =>
-        set((s) => ({ exibicoesHumor: { ...s.exibicoesHumor, [humor]: data } })),
+      marcarExibicaoHumor: (humor, vista) =>
+        set((s) => ({ exibicoesHumor: { ...s.exibicoesHumor, [humor]: vista } })),
+      missoesVistas: null,
+      marcarMissoesVistas: (missoesVistas) => set({ missoesVistas }),
+      missoesAvisadas: [],
+      marcarMissoesAvisadas: (missoesAvisadas) => set({ missoesAvisadas }),
+      escudoAvisado: null,
+      marcarEscudoAvisado: (escudoAvisado) => set({ escudoAvisado }),
     }),
     {
       name: 'bora-ui',
@@ -69,6 +81,9 @@ export const useUi = create<EstadoUi>()(
         lembreteHora: s.lembreteHora,
         lembreteDias: s.lembreteDias,
         exibicoesHumor: s.exibicoesHumor,
+        missoesVistas: s.missoesVistas,
+        missoesAvisadas: s.missoesAvisadas,
+        escudoAvisado: s.escudoAvisado,
       }),
     },
   ),

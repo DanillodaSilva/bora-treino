@@ -9,7 +9,9 @@ import { useMotorNuvem } from '@/nuvem/motor'
 import { useUi } from '@/store/ui'
 import { useLinksBora } from './linksBora'
 import { useDescansoNativo } from './useDescansoNativo'
+import { useAvisosMotivacao } from './useAvisosMotivacao'
 import { useLembretes } from './useLembretes'
+import { useMissoesDesde } from './useMissoes'
 import { useWidget } from './useWidget'
 import { useRegistroRapido } from './useRegistroRapido'
 
@@ -37,6 +39,8 @@ export function Providers({ children }: { children: ReactNode }) {
   useWidget()
   useLembretes()
   useMotorNuvem()
+  useMissoesDesde()
+  useAvisosMotivacao()
   useEffect(() => {
     iniciarConta()
     void pedirPersistencia()
