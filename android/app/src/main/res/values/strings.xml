@@ -5,6 +5,8 @@
     <string name="package_name">app.bora.treino</string>
     <string name="custom_url_scheme">app.bora.treino</string>
     <string name="servico_canal">Treino aberto</string>
+    <string name="descanso_canal">Descanso</string>
+    <string name="descanso_fim_canal">Fim do descanso</string>
     <string name="servico_canal_descricao">Aviso discreto enquanto o Bora espera a tela acender para abrir o registro da série.</string>
     <string name="servico_titulo">Treino em andamento</string>
     <string name="servico_texto">Acenda a tela para anotar a série.</string>

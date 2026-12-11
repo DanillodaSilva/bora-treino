@@ -27,6 +27,7 @@ import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoConta } from '@/components/shared/CartaoConta'
 import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
+import { CartaoTreino } from '@/components/shared/CartaoTreino'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { Folha } from '@/components/shared/Folha'
 import { Button } from '@/components/ui/button'
@@ -152,6 +153,7 @@ export default function Perfil() {
 
       <SecaoFicha temFicha={!!ficha} />
       <CartaoRegistroRapido />
+      <CartaoTreino />
       <SecaoTema />
       <SecaoBackup />
 

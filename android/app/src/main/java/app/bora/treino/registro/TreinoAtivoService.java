@@ -26,6 +26,8 @@ public class TreinoAtivoService extends Service {
     public static final int ID = 7102;
     public static final String EXTRA_AUTOMATICO = "automatico";
 
+    public static volatile boolean rodando = false;
+
     private BroadcastReceiver tela;
 
     public static void atualizar(Context contexto) {
@@ -57,6 +59,7 @@ public class TreinoAtivoService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        rodando = true;
         entrarEmPrimeiroPlano();
         tela = new BroadcastReceiver() {
             @Override
@@ -76,6 +79,7 @@ public class TreinoAtivoService extends Service {
 
     @Override
     public void onDestroy() {
+        rodando = false;
         if (tela != null) unregisterReceiver(tela);
         super.onDestroy();
     }

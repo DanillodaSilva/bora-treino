@@ -26,6 +26,7 @@ import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
 import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
 import { useHistoricoChaves, usePerfil, useSessao, type HistoricoChave } from '@/db/consultas'
 import {
@@ -47,6 +48,7 @@ import { NOMES_GRUPO } from '@/dominio/grupos'
 import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
 import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
+import { avisoDescanso } from '@/dominio/descanso'
 import { cn } from '@/lib/utils'
 import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
@@ -241,7 +243,11 @@ export default function Sessao() {
       vibrar.sucesso()
       setExplosoes((e) => ({ ...e, [serie.id]: (e[serie.id] ?? 0) + 1 }))
     }
-    iniciarDescanso(sessao.id, b.plano?.descansoSeg ?? DESCANSO_PADRAO)
+    iniciarDescanso(
+      sessao.id,
+      b.plano?.descansoSeg ?? DESCANSO_PADRAO,
+      avisoDescanso(blocos, serie.id),
+    )
     const proxima = b.series.find((s) => !s.feita && s.id !== serie.id)
     setLinhas((l) => ({ ...l, [b.ordem]: proxima?.id ?? null }))
     if (!proxima) setAbertos((a) => ({ ...a, [b.ordem]: undefined }))
@@ -479,6 +485,7 @@ export default function Sessao() {
       </Button>
 
       <CronometroDescanso sessaoId={sessao.id} />
+      <FolhaPermissaoDescanso />
 
       <Folha aberta={menu !== null} aoFechar={() => setMenu(null)} titulo={blocoMenu?.nome ?? ''}>
         <ul className="flex flex-col gap-1 pb-2">

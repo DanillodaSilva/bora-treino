@@ -7,6 +7,8 @@ import { useTecladoNativo } from '@/nativo/teclado'
 import { iniciarConta } from '@/nuvem/conta'
 import { useMotorNuvem } from '@/nuvem/motor'
 import { useUi } from '@/store/ui'
+import { useLinksBora } from './linksBora'
+import { useDescansoNativo } from './useDescansoNativo'
 import { useRegistroRapido } from './useRegistroRapido'
 
 function useTemaAplicado() {
@@ -28,6 +30,8 @@ export function Providers({ children }: { children: ReactNode }) {
   useTemaAplicado()
   useTecladoNativo()
   useRegistroRapido()
+  useDescansoNativo()
+  useLinksBora()
   useMotorNuvem()
   useEffect(() => {
     iniciarConta()

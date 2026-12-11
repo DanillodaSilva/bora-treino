@@ -1,5 +1,6 @@
 import { apagarTudo } from '@/db/backup'
 import { db } from '@/db/banco'
+import { descansoNativo } from '@/nativo/descanso'
 import { registroRapido } from '@/nativo/registroRapido'
 import { useDescanso } from '@/store/descanso'
 import { useUi } from '@/store/ui'
@@ -33,11 +34,16 @@ const UI_INICIAL = {
   rapidoLigado: false,
   rapidoModo: 'andamento',
   dicaVolumeVista: false,
+  descansoBloqueio: true,
+  descansoPerguntadoEm: null,
 } as const
 
 export async function limparLocal(): Promise<void> {
   desligarNuvem()
   useDescanso.getState().encerrar()
+  await descansoNativo()
+    .encerrar()
+    .catch(() => undefined)
   useDescanso.persist.clearStorage()
   useUi.setState(UI_INICIAL)
   useUi.persist.clearStorage()

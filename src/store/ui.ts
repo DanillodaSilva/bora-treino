@@ -15,6 +15,10 @@ interface EstadoUi {
   definirRapidoLigado: (ligado: boolean) => void
   definirRapidoModo: (modo: ModoRegistroRapido) => void
   dispensarDicaVolume: () => void
+  descansoBloqueio: boolean
+  descansoPerguntadoEm: number | null
+  definirDescansoBloqueio: (ligado: boolean) => void
+  marcarDescansoPerguntado: () => void
 }
 
 export const useUi = create<EstadoUi>()(
@@ -30,6 +34,10 @@ export const useUi = create<EstadoUi>()(
       definirRapidoLigado: (rapidoLigado) => set({ rapidoLigado }),
       definirRapidoModo: (rapidoModo) => set({ rapidoModo }),
       dispensarDicaVolume: () => set({ dicaVolumeVista: true }),
+      descansoBloqueio: true,
+      descansoPerguntadoEm: null,
+      definirDescansoBloqueio: (descansoBloqueio) => set({ descansoBloqueio }),
+      marcarDescansoPerguntado: () => set({ descansoPerguntadoEm: Date.now() }),
     }),
     {
       name: 'bora-ui',
@@ -38,6 +46,8 @@ export const useUi = create<EstadoUi>()(
         rapidoLigado: s.rapidoLigado,
         rapidoModo: s.rapidoModo,
         dicaVolumeVista: s.dicaVolumeVista,
+        descansoBloqueio: s.descansoBloqueio,
+        descansoPerguntadoEm: s.descansoPerguntadoEm,
       }),
     },
   ),
