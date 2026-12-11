@@ -5,9 +5,11 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  UserX,
   WifiOff,
 } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -67,6 +69,7 @@ function Avatar({ nome, foto }: { nome: string; foto: string | null }) {
 }
 
 export function CartaoConta() {
+  const navigate = useNavigate()
   const usuario = useConta((c) => c.usuario)
   const estado = useEstadoSync()
   const sincronizando = useMotor((m) => m.sincronizando)
@@ -155,6 +158,16 @@ export function CartaoConta() {
         <Button variant="ghost" size="lg" disabled={saindo} onClick={() => void sair()}>
           {saindo ? <Loader2 className="animate-spin" aria-hidden /> : <LogOut aria-hidden />}
           Sair da conta
+        </Button>
+        <Button
+          variant="ghost"
+          size="lg"
+          className="text-perigo"
+          disabled={saindo}
+          onClick={() => navigate('/excluir-conta')}
+        >
+          <UserX aria-hidden />
+          Excluir conta
         </Button>
       </div>
       <Dialog open={aviso !== null} onOpenChange={(v) => !v && setAviso(null)}>

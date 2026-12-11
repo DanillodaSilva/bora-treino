@@ -30,16 +30,8 @@ import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { Folha } from '@/components/shared/Folha'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { apagarTudo, esquemaBackup, exportarBackup, importarBackup } from '@/db/backup'
+import { esquemaBackup, exportarBackup, importarBackup } from '@/db/backup'
 import { useFichaAtiva, useFichas, useHistorico, usePerfil } from '@/db/consultas'
 import { apagarFicha, ativarFicha, salvarPerfil } from '@/db/repositorios'
 import { dataCurta, hojeISO } from '@/dominio/datas'
@@ -579,7 +571,6 @@ function SecaoBackup() {
   const navigate = useNavigate()
   const entrada = useRef<HTMLInputElement>(null)
   const [pendente, setPendente] = useState<unknown>(null)
-  const [apagando, setApagando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
   async function exportar() {
@@ -633,12 +624,6 @@ function SecaoBackup() {
           aoClicar={() => void exportar()}
         />
         <Acao icone={Upload} rotulo="Importar backup" aoClicar={() => entrada.current?.click()} />
-        <Acao
-          icone={Trash2}
-          rotulo="Apagar todos os dados"
-          perigo
-          aoClicar={() => setApagando(true)}
-        />
       </Secao>
       <input
         ref={entrada}
@@ -661,58 +646,6 @@ function SecaoBackup() {
         confirmar="Substituir"
         perigo
       />
-      <DialogoApagar aberto={apagando} aoFechar={() => setApagando(false)} />
     </>
-  )
-}
-
-function DialogoApagar({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
-  const [texto, setTexto] = useState('')
-  const navigate = useNavigate()
-  const pode = texto.trim() === 'APAGAR'
-
-  async function apagar() {
-    await apagarTudo()
-    toast('Todos os dados foram apagados')
-    aoFechar()
-    navigate('/abertura', { replace: true })
-  }
-
-  return (
-    <Dialog
-      open={aberto}
-      onOpenChange={(v) => {
-        if (!v) {
-          setTexto('')
-          aoFechar()
-        }
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Apagar todos os dados?</DialogTitle>
-          <DialogDescription>
-            Perfil, fichas, treinos e pesagens somem deste aparelho. Exporte um backup antes se
-            quiser guardar. Para confirmar, digite APAGAR.
-          </DialogDescription>
-        </DialogHeader>
-        <Input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          autoCapitalize="characters"
-          autoComplete="off"
-          aria-label="Digite APAGAR para confirmar"
-          className="h-12 rounded-campo text-body"
-        />
-        <DialogFooter>
-          <Button variant="destructive" disabled={!pode} onClick={() => void apagar()}>
-            Apagar tudo
-          </Button>
-          <Button variant="secondary" onClick={aoFechar}>
-            Cancelar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

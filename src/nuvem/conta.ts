@@ -152,6 +152,27 @@ export async function esqueciSenha(email: string, redirecionar: string): Promise
   if (error && error.status !== 429 && error.name !== 'AuthApiError') throw error
 }
 
+export class ContaDiferente extends Error {
+  constructor() {
+    super('Escolha a mesma conta do Google.')
+  }
+}
+
+export async function reautenticar(usuario: Usuario, senha: string | null): Promise<void> {
+  if (contaFalsaAtiva()) return
+  if (usuario.provedor === 'email') {
+    await entrarComEmail(usuario.email, senha ?? '')
+    return
+  }
+  if (!Capacitor.isNativePlatform()) return
+  await entrarComGoogle()
+  const { data } = await supabase().auth.getUser()
+  if (data.user?.id !== usuario.uid) {
+    await sairDoLogin()
+    throw new ContaDiferente()
+  }
+}
+
 export async function sairDoLogin(): Promise<void> {
   if (contaFalsaAtiva()) {
     sessionStorage.removeItem('bora-conta-falsa')

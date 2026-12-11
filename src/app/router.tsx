@@ -71,6 +71,7 @@ export const router = createBrowserRouter([
           { path: '/progresso/exercicio/:chave', lazy: pagina(() => import('@/pages/Exercicio')) },
           { path: '/corpo', lazy: pagina(() => import('@/pages/Corpo')) },
           { path: '/loja', lazy: pagina(() => import('@/pages/Loja')) },
+          { path: '/excluir-conta', lazy: pagina(() => import('@/pages/ExcluirConta')) },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
