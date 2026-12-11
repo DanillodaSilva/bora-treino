@@ -1,5 +1,6 @@
 import { treinoDoDia } from '@/dominio/plano'
-import { sequencia, type SessaoBase } from '@/dominio/estatisticas'
+import type { SessaoBase } from '@/dominio/estatisticas'
+import { semanasSeguidas } from '@/dominio/semanas'
 import { somarDias } from '@/dominio/datas'
 import type { DataISO, DiaSemana, Sessao, Treino } from '@/tipos'
 
@@ -45,7 +46,7 @@ export function montarDadosWidget(e: EntradaWidget): DadosWidget {
     semana,
     emAndamento: andamento ? { data: andamento.data, nome: andamento.nomeTreino } : null,
     feitoEm,
-    sequencia: sequencia(e.sessoes, e.diasPorSemana, e.hoje),
+    sequencia: semanasSeguidas(e.sessoes, e.diasPorSemana, e.hoje).semanas,
     capiPng: e.capiPng,
   }
 }

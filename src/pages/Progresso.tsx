@@ -20,10 +20,9 @@ import {
   destaquesCargas,
   frequenciaSemanal,
   mapaConstancia,
-  maiorSequencia,
-  sequencia,
   seriesPorGrupo,
 } from '@/dominio/estatisticas'
+import { semanasSeguidas } from '@/dominio/semanas'
 import { fmtInteiro, fmtVolume, numeroCarga } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { historicoPorChave, variacaoPct } from '@/dominio/progressao'
@@ -223,6 +222,7 @@ function Constancia({
       const data = datas.get(s.sessaoId)
       return s.feita && data ? [{ grupo: s.grupo, data }] : []
     })
+    const seguidas = semanasSeguidas(historico.sessoes, perfil.diasPorSemana, hoje)
     return {
       semanas: frequenciaSemanal(historico.sessoes, hoje, 12).map((w) => ({
         rotulo: dataCurta(w.inicio),
@@ -234,8 +234,8 @@ function Constancia({
         atual: g.atual,
         media: g.media,
       })),
-      atual: sequencia(historico.sessoes, perfil.diasPorSemana, hoje),
-      maior: maiorSequencia(historico.sessoes, perfil.diasPorSemana, hoje),
+      atual: seguidas.semanas,
+      maior: seguidas.maior,
     }
   }, [perfil, ficha, historico, hoje])
 

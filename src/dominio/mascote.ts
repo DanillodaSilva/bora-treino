@@ -1,6 +1,7 @@
 import type { DataISO, DiaSemana, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
 import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
 import { diasPlanejados } from './plano'
+import { semanasSeguidas } from './semanas'
 import { e1rm, ehRecordeSobre, somarMaximos, type Maximos, type SerieBase } from './progressao'
 
 export const LIMITES = [0, 30, 80, 160, 280, 450, 700, 1000, 1400, 2000]
@@ -165,7 +166,9 @@ export function humorDa(entrada: EntradaMascote): Humor {
   if (datas.has(hoje)) return emSaudade(datas, planejados, hoje) ? 'voltou' : 'orgulhosa'
   if (emSaudade(datas, planejados, hoje)) return 'saudade'
   if (planejados.size && !planejados.has(diaSemana(hoje))) return 'descanso'
-  return (entrada.semanasSeguidas ?? 0) >= SEMANAS_EMBALADA ? 'embalada' : 'feliz'
+  const semanas =
+    entrada.semanasSeguidas ?? semanasSeguidas(entrada.sessoes, entrada.diasPorSemana, hoje).semanas
+  return semanas >= SEMANAS_EMBALADA ? 'embalada' : 'feliz'
 }
 
 export function estadoDoXp(xp: number) {

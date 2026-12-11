@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil, type FichaCompleta } from '@/db/consultas'
 import { definirTreinoDoDia } from '@/db/repositorios'
 import { hojeISO, inicioMes, NOMES_DIAS, nomeMes, somarMeses } from '@/dominio/datas'
-import { diasTreinados, resumoDoMes, sequencia } from '@/dominio/estatisticas'
+import { diasTreinados, resumoDoMes } from '@/dominio/estatisticas'
+import { semanasSeguidas } from '@/dominio/semanas'
 import { fmtPct } from '@/dominio/formatos'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
@@ -42,7 +43,7 @@ export default function Calendario() {
     [sessoes, treinos, mes, hoje, desde],
   )
   const semanas = useMemo(
-    () => sequencia(sessoes, perfil?.diasPorSemana ?? 3, hoje),
+    () => semanasSeguidas(sessoes, perfil?.diasPorSemana ?? 3, hoje).semanas,
     [sessoes, perfil, hoje],
   )
 
