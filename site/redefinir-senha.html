@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-radius="round" data-buttons="arrow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nova senha · Bora</title>
+<meta name="description" content="Crie uma nova senha para a sua conta do Bora.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fafafa">
+<meta name="site-kind" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="css/paginas.css">
+</head>
+<body>
+<header class="nav nav--simples">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <a class="nav__logo" href="./"><span class="mark" data-mark="stack" aria-hidden="true"></span>Bora</a>
+    <nav class="nav__simples" aria-label="Páginas">
+      <a href="privacidade">Privacidade</a>
+      <a href="termos">Termos</a>
+      <a href="excluir-conta">Excluir conta</a>
+    </nav>
+  </div>
+</header>
+<main id="conteudo" class="leitura">
+  <div class="wrap texto">
+    <h1>Nova senha</h1>
+
+    <section class="caixa" data-etapa="carregando" aria-live="polite">
+      <p>Abrindo o link…</p>
+    </section>
+
+    <section class="caixa" data-etapa="form" hidden aria-labelledby="form-h">
+      <h2 id="form-h">Crie uma senha nova</h2>
+      <p>Use pelo menos 8 caracteres.</p>
+      <form class="form form--uma" data-form="senha" novalidate>
+        <label class="field">Nova senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="field">Repita a senha<input name="repetir" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn btn--primary" type="submit">Salvar nova senha</button>
+      </form>
+    </section>
+
+    <section class="caixa" data-etapa="feito" hidden aria-labelledby="feito-h">
+      <h2 id="feito-h">Senha trocada</h2>
+      <p>Volte ao app e entre com o seu e-mail e a nova senha.</p>
+    </section>
+
+    <section class="caixa" data-etapa="expirado" hidden aria-labelledby="expirado-h">
+      <h2 id="expirado-h">Este link não vale mais</h2>
+      <p>Ele expirou ou já foi usado. Peça outro no app, em Entrar com e-mail → Esqueci a senha.</p>
+    </section>
+
+    <p class="aviso" role="status" aria-live="polite" data-status></p>
+  </div>
+</main>
+<footer class="rodape">
+  <div class="wrap rodape__linha">
+    <span>&copy; 2026 Bora</span>
+    <a href="./">Início</a>
+    <a href="privacidade">Privacidade</a>
+    <a href="termos">Termos</a>
+    <a href="mailto:contato@bora.example">Contato</a>
+  </div>
+</footer>
+<script src="config.js"></script>
+<script type="module" src="js/redefinir-senha.js"></script>
+</body>
+</html>

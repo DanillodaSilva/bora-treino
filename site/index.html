@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-radius="round" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bora: app de treino de academia com a Capi, para Android</title>
+<meta name="description" content="Importe a ficha em PDF, anote carga e repetições de cada série e acompanhe a semana. A Capi cresce com a sua frequência.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bora: app de treino de academia com a Capi">
+<meta property="og:description" content="Ficha por PDF, séries anotadas em segundos e uma mascote que fica mais forte a cada treino.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fafafa">
+<!-- <link rel="canonical" href="https://bora-treino.vercel.app/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #fafafa; --p-surface: #ececed; --p-ink: #0e0e11; --p-muted: #656567;
+  --p-accent: #f97316; --p-accent-ink: #0e0e11; --p-action: #f97316; --p-action-ink: #0e0e11;
+  --p-inv-bg: #0e0e11; --p-inv-surface: #1b1b1e; --p-inv-ink: #fafafa; --p-inv-muted: #969698;
+  --p-inv-accent: #f97316; --p-inv-accent-ink: #0e0e11; --p-inv-action: #f97316; --p-inv-action-ink: #0e0e11;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-text: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<style>
+  :focus-visible { outline-color: var(--p-ink); }
+  .ground-inverse :focus-visible { outline-color: var(--p-inv-ink); }
+  /* the collage's pieces: phones with real captures of the app, the Capi and small app cards, sized in % of the collage */
+  .ly-collage { container-type: inline-size; }
+  .ly-collage .ly-piece { box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 22px 48px -22px rgb(0 0 0 / .35); }
+  .tela { background: #0e0e11; border-radius: 6cqw; padding: 1.4cqw; }
+  .tela img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 4.8cqw; }
+  .ly-collage .pc-capi { background: #fff; display: grid; place-items: center; }
+  .pc-capi img { width: 86%; height: 86%; object-fit: contain; }
+  .ly-collage .pc-nota { background: #fff; color: #0e0e11; padding: 3cqw 3.4cqw; display: grid; gap: 1cqw; font: 500 max(13px, 2.2cqw)/1.3 var(--font-text); }
+  .pc-nota small { color: #656567; font-size: max(13px, 1.8cqw); font-weight: 400; }
+  .pc-nota strong { font-size: max(13px, 3cqw); font-weight: 600; }
+  .pc-nota em { font-style: normal; color: #c2410c; font-weight: 600; }
+  @media (max-width: 639px) { .pc-nota small { display: none; } }
+  /* chapters and cards: the app's own screens in a phone frame, the whole screen in view */
+  @media (min-width: 1024px) { main > #como-funciona[data-moment]:not(.is-live) { min-height: 200svh; } }
+  [data-moment="pinned-chapters"]:not(.is-live) .mo-pc__visual.mo-pc__visual--lit { aspect-ratio: auto; padding: var(--s-5); }
+  .mo-pc__visual .tela { height: 25svh; width: auto; aspect-ratio: 390 / 844; border-radius: 28px; padding: 7px; }
+  [data-moment="pinned-chapters"].is-live .mo-pc__visual .tela { height: 100%; border-radius: 36px; padding: 9px; }
+  .mo-pc__visual .tela img { border-radius: 22px; }
+  main > section#recursos .card--open > .panel { --p-h: 300px; display: grid; place-items: center; overflow: hidden; }
+  #recursos .panel .tela { height: 252px; aspect-ratio: 390 / 844; border-radius: 28px; padding: 7px; }
+  #recursos .panel .tela img { border-radius: 22px; }
+  .aviso { width: min(360px, 86%); background: #fff; color: #0e0e11; border-radius: 18px; padding: 16px 18px; display: grid; gap: 6px; box-shadow: 0 18px 40px -24px rgb(0 0 0 / .35); font-size: 15px; line-height: 1.4; }
+  .aviso__app { display: flex; align-items: center; gap: 8px; color: #656567; font-size: 13px; }
+  .aviso__app i { width: 18px; height: 18px; border-radius: 6px; background: #f97316; display: inline-block; }
+  .aviso b { font-weight: 600; }
+  .aviso__acoes { display: flex; gap: 20px; margin-top: 4px; color: #c2410c; font-weight: 600; font-size: 14px; }
+  .aviso__tempo { font: 500 22px/1 var(--font-mono); letter-spacing: -0.02em; }
+  .status-nuvem { width: min(360px, 86%); display: grid; gap: 10px; }
+  .status-nuvem .aviso { gap: 4px; }
+  .status-nuvem .ok { color: #15803d; font-weight: 600; }
+  .estagios { display: grid; grid-template-columns: .7fr .9fr 1.25fr; align-items: end; align-content: center; gap: var(--s-3); padding: var(--s-6) var(--s-5); height: 100%; }
+  .estagios img { width: 100%; height: auto; display: block; }
+  .faq-capi { display: grid; place-items: center; }
+  .close__word { padding-block: .12em .16em; }
+  .faq-capi { min-height: 420px; }
+  .faq-capi img { width: min(320px, 70%); height: auto; }
+  @media (max-width: 639px) { main > section#recursos .card--open > .panel { --p-h: 220px; } #recursos .panel .tela { height: 192px; } .faq-capi { min-height: 0; height: 440px; } .faq-capi img { width: auto; height: 360px; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero triptych, nav nav-mega, close close-word, footer footer-dark, rhythm surface-pairs, buttons arrow,
+     mark stack, grounds none, effect none (a consumer phone app: its own screens carry the page)
+     palette: the client's own colours through start.mjs brand (#FAFAFA, #0E0E11, #F97316), type Plus Jakarta Sans
+     from the client's DESIGN.md in place of the dealt pairing
+     moments: pinned-chapters in #como-funciona (the three steps of using the app beside one phone) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Pular para o conteúdo</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>Bora</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item">
+        <a class="nav__link" href="#recursos">Recursos <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">No treino</p>
+              <a href="#como-funciona">Ficha por PDF<span>O app lê o seu arquivo</span></a>
+              <a href="#como-funciona">Séries e cargas<span>Um toque por série feita</span></a>
+              <a href="#recursos">Descanso<span>O tempo na tela de bloqueio</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Fora do treino</p>
+              <a href="#recursos">Lembretes<span>Na hora e nos dias escolhidos</span></a>
+              <a href="#capi">Capi e loja<span>Moedas a cada treino feito</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#capi">
+              <div class="panel"><img class="frame__img" src="img/capi-8.svg" alt="A Capi no nível mais alto, com faixa, regata e halter"></div>
+              <span class="t-card">A Capi em 10 estágios</span>
+              <span class="t-small muted">Do filhote à lenda</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#como-funciona">Passos</a></div>
+      <div class="nav__item"><a class="nav__link" href="#capi">Capi</a></div>
+      <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#como-funciona">Conhecer o Bora</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+<main id="top">
+  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="span-3">
+        <h1 id="hero-h">App de treino de academia</h1>
+        <p class="hero__lead">Importe a ficha em PDF, anote carga e repetições de cada série e veja a Capi crescer em 10 estágios. Grátis, no Android.</p>
+      </div>
+      <div class="ly-collage span-6 start-4" role="img" aria-label="Telas do Bora: o treino do dia, uma sessão com as séries marcadas, a ficha importada e a loja da Capi">
+        <div class="ly-collage__set is-on">
+          <div class="ly-piece tela" style="left: 4%; top: 4%; width: 40%; height: 76%"><img src="img/app-hoje.webp" alt=""></div>
+          <div class="ly-piece tela" style="left: 56%; top: 20%; width: 40%; height: 76%"><img src="img/app-sessao.webp" alt=""></div>
+          <div class="ly-piece pc-nota" style="left: 22%; top: 80%; width: 32%"><small>Supino reto com barra</small><strong>Tente <em>42,5 kg</em></strong></div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece tela" style="left: 4%; top: 4%; width: 40%; height: 76%"><img src="img/app-importar.webp" alt=""></div>
+          <div class="ly-piece tela" style="left: 56%; top: 20%; width: 40%; height: 76%"><img src="img/app-ficha.webp" alt=""></div>
+          <div class="ly-piece pc-nota" style="left: 22%; top: 80%; width: 32%"><small>Ficha lida</small><strong>Treinos A, B e C</strong></div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece pc-capi" style="left: 4%; top: 4%; width: 46%; height: 46%"><img src="img/capi-8.svg" alt=""></div>
+          <div class="ly-piece tela" style="left: 56%; top: 20%; width: 40%; height: 76%"><img src="img/app-loja.webp" alt=""></div>
+          <div class="ly-piece pc-nota" style="left: 4%; top: 58%; width: 46%"><small>Treino concluído</small><strong>+10 moedas</strong></div>
+        </div>
+      </div>
+      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#como-funciona">Conhecer o Bora<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="como-funciona" style="--h: 2" data-moment="pinned-chapters" data-big-scene-opts='{"hold": 1}' aria-labelledby="como-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="como-h">Como o Bora funciona</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Importe a ficha do seu PDF</h3>
+            <p>Mande o PDF que o professor passou. O Bora lê treinos, séries e cargas, e você confere antes de salvar.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="tela"><img src="img/app-importar.webp" alt="A tela de importar a ficha em PDF" width="390" height="844"></div></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Anote cada série em segundos</h3>
+            <p>Toque na série feita e o descanso começa a contar. A carga sugerida vem da última vez.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="tela"><img src="img/app-sessao.webp" alt="Um treino em andamento, com duas séries marcadas e a sugestão de 42,5 kg" width="390" height="844"></div></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Acompanhe a semana e a Capi</h3>
+            <p>A tela Hoje mostra o treino do dia, a semana inteira e quanto falta para a Capi subir de nível.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="tela"><img src="img/app-hoje.webp" alt="A tela Hoje com a Capi, o treino em andamento e a semana" width="390" height="844"></div></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section g2 ground-surface" id="recursos" aria-labelledby="recursos-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="recursos-h">Recursos do Bora. <span class="muted">Feitos para o meio do treino.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Mostra a ficha da semana</h3>
+            <p>Cada treino com os dias, as séries, as repetições e o descanso, do jeito que veio no PDF.</p>
+            <div class="panel"><div class="tela"><img src="img/app-ficha.webp" alt="A ficha com os treinos A e B e os exercícios de cada um" loading="lazy"></div></div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Conta o descanso na tela de bloqueio</h3>
+            <p>O tempo corre na notificação, com +30 s e Pular, e o celular vibra quando acaba.</p>
+            <div class="panel">
+              <div class="aviso" role="img" aria-label="Notificação do descanso: faltam 1:24, próxima série 3 de 4 do supino reto">
+                <span class="aviso__app"><i></i>Bora · Descanso</span>
+                <span class="aviso__tempo">1:24</span>
+                <span>Próxima: série 3 de 4 do Supino reto com barra</span>
+                <span class="aviso__acoes"><span>+30 s</span><span>Pular</span></span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Lembra de treinar na hora certa</h3>
+          <p>Escolha a hora e os dias. O lembrete diz qual é o treino de hoje.</p>
+          <div class="panel">
+            <div class="aviso" role="img" aria-label="Lembrete às 18:00: hoje é dia de Treino A, peito e tríceps">
+              <span class="aviso__app"><i></i>Bora · 18:00</span>
+              <b>Bora, Dani?</b>
+              <span>Hoje é dia de Treino A · Peito e tríceps. A Capi tá te esperando.</span>
+            </div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Guarda tudo na sua conta</h3>
+          <p>Os treinos ficam no celular e vão para a nuvem quando há internet. Sem sinal na academia, nada se perde.</p>
+          <div class="panel">
+            <div class="status-nuvem" role="img" aria-label="Status da conta: tudo salvo na nuvem há 2 minutos">
+              <div class="aviso"><span class="aviso__app"><i></i>Sua conta</span><span class="ok">Tudo salvo na nuvem · há 2 min</span></div>
+              <div class="aviso"><span class="aviso__app"><i></i>Sem internet</span><span>3 alterações esperando</span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="capi" aria-labelledby="capi-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-5 stack-6">
+          <h2 id="capi-h">A Capi fica mais forte a cada treino</h2>
+          <p>Treino concluído, dias seguidos e meta da semana dão XP e moedas. As moedas compram faixas, bonés e óculos na loja, de 50 a 120 moedas cada.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Filhote</span><span class="rows__value">nível 1</span></li>
+            <li><span class="rows__name">Em forma</span><span class="rows__value">nível 4</span></li>
+            <li><span class="rows__name">Lenda</span><span class="rows__value">nível 9</span></li>
+          </ul>
+        </div>
+        <div class="panel span-6 start-7" role="img" aria-label="A Capi em três estágios: filhote, em forma e lenda, cada vez maior e mais forte">
+          <div class="estagios"><img src="img/capi-0.svg" alt=""><img src="img/capi-3.svg" alt=""><img src="img/capi-8.svg" alt=""></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="perguntas" style="--hm: 2" aria-labelledby="perguntas-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-6 stack-6">
+          <h2 id="perguntas-h">Perguntas sobre o Bora</h2>
+          <div class="faq">
+            <div class="faq__item"><h3>Quanto custa?</h3><p>Nada. O Bora é grátis e sem anúncios.</p></div>
+            <div class="faq__item"><h3>Tem para iPhone?</h3><p>Ainda não. Só Android, em breve na Google Play.</p></div>
+            <div class="faq__item"><h3>Onde ficam meus dados?</h3><p>No celular e na sua conta. Veja a <a class="link" href="privacidade">política de privacidade</a>.</p></div>
+            <div class="faq__item"><h3>Como apago minha conta?</h3><p>No app, em Perfil, ou em <a class="link" href="excluir-conta">Excluir conta</a>.</p></div>
+          </div>
+        </div>
+        <div class="panel faq-capi span-6 start-7"><img src="img/capi-3.svg" alt="A Capi em forma, com faixa na cabeça e halter"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Bora treinar com a Capi</h2><p class="t-lead">Em breve na Google Play. Grátis, para Android.</p></div>
+        <a class="btn btn--primary" href="#como-funciona">Conhecer o Bora<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Bora</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>Bora</a>
+          <p class="footer__lede">App de treino de academia com a Capi, para Android.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#como-funciona">Passos</a></li><li><a href="#recursos">Recursos</a></li><li><a href="#capi">Capi</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Ajuda</h3><ul><li><a href="#perguntas">Perguntas</a></li><li><a href="excluir-conta">Excluir conta</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Legal</h3><ul><li><a href="privacidade">Privacidade</a></li><li><a href="termos">Termos</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Contato</h3><ul><li><a href="mailto:contato@bora.example">Mande um e-mail</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Bora</span>
+        <a href="privacidade">Privacidade</a>
+        <a href="termos">Termos</a>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>

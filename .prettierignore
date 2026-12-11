@@ -7,3 +7,6 @@ shots
 apk
 tests/fixtures
 *.pdf
+site/assets
+site/*.html
+site/config.js

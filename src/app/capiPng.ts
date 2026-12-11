@@ -25,20 +25,27 @@ export function extrairSvg(html: string): string | null {
   return svg
 }
 
-export async function capiEmPng(props: Omit<CapiProps, 'tamanho'>): Promise<string> {
+export async function capiEmSvg(
+  props: Omit<CapiProps, 'tamanho'>,
+  lado: number = LADO_CAPI_PNG,
+): Promise<string> {
   const [{ createElement }, { renderToStaticMarkup }, { Capi }] = await Promise.all([
     import('react'),
     import('react-dom/server'),
     import('@/components/capi/Capi'),
   ])
-  const html = renderToStaticMarkup(createElement(Capi, { ...props, tamanho: LADO_CAPI_PNG }))
-  const bruto = extrairSvg(html)
+  const bruto = extrairSvg(renderToStaticMarkup(createElement(Capi, { ...props, tamanho: lado })))
   if (!bruto) return ''
   const estilo = getComputedStyle(document.documentElement)
-  const svg = resolverVariaveis(bruto, (nome) => estilo.getPropertyValue(nome))
+  return resolverVariaveis(bruto, (nome) => estilo.getPropertyValue(nome))
     .replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1')
     .replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1')
-    .replace('<svg', `<svg width="${LADO_CAPI_PNG}" height="${LADO_CAPI_PNG}"`)
+    .replace('<svg', `<svg width="${lado}" height="${lado}"`)
+}
+
+export async function capiEmPng(props: Omit<CapiProps, 'tamanho'>): Promise<string> {
+  const svg = await capiEmSvg(props)
+  if (!svg) return ''
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   try {
     const imagem = new Image()
