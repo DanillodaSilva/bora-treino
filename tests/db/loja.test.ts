@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { apagarTudo, exportarBackup, importarBackup } from '@/db/backup'
 import { db } from '@/db/banco'
-import { comprarItem, equiparItem } from '@/db/repositorios'
+import { comprarItem, equiparItem, usarItemDeMedalha } from '@/db/repositorios'
 import type { Perfil } from '@/tipos'
 
 const perfil: Perfil = {
@@ -72,5 +72,27 @@ describe('compras da loja', () => {
     const p = await db.perfil.get('perfil')
     expect(p?.compras).toEqual(['garrafinha'])
     expect(p?.visual).toEqual({ mao: 'garrafinha' })
+  })
+
+  it('item de medalha liberado veste sem gastar moedas', async () => {
+    await usarItemDeMedalha('capa-heroi')
+    const p = await db.perfil.get('perfil')
+    expect(p?.visual).toEqual({ costas: 'capa-heroi' })
+    expect(p?.compras).toEqual(['capa-heroi'])
+    await usarItemDeMedalha('coroa')
+    expect((await db.perfil.get('perfil'))?.visual).toEqual({ costas: 'capa-heroi' })
+  })
+
+  it('missoesDesde e medalhasVistas entram no backup e voltam iguais', async () => {
+    await db.perfil.update('perfil', {
+      missoesDesde: '2026-12-07',
+      medalhasVistas: ['treino-1', 'forte'],
+    })
+    const antes = await exportarBackup()
+    await apagarTudo()
+    await importarBackup(JSON.parse(JSON.stringify(antes)))
+    const p = await db.perfil.get('perfil')
+    expect(p?.missoesDesde).toBe('2026-12-07')
+    expect(p?.medalhasVistas).toEqual(['treino-1', 'forte'])
   })
 })

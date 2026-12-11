@@ -4,6 +4,7 @@ import {
   ITENS_COMPRAVEIS,
   ITENS_DE_MEDALHA,
   ITENS_LOJA,
+  itemDaMedalha,
   moedasGastas,
   saldoDaLoja,
   visualValido,
@@ -47,5 +48,15 @@ describe('loja', () => {
         'faixa-verde',
       ]),
     ).toEqual({ cabeca: 'coroa' })
+  })
+
+  it('item de medalha não soma no gasto e não pode ser comprado', () => {
+    expect(moedasGastas(['medalha-ouro', 'coroa'])).toBe(400)
+    expect(avaliarCompra('capa-heroi', 99999, [])).toBe('inexistente')
+  })
+
+  it('cada medalha que desbloqueia item aponta para o item certo', () => {
+    expect(itemDaMedalha('missoes-4')?.id).toBe('capa-heroi')
+    expect(itemDaMedalha('treino-1')).toBeUndefined()
   })
 })
