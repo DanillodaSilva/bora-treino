@@ -35,6 +35,9 @@ const NOMES_HUMOR: Record<Humor, string> = {
   saudade: 'com saudade',
   dormindo: 'dormindo',
   comemorando: 'comemorando',
+  recorde: 'comemorando um recorde',
+  voltou: 'feliz com a sua volta',
+  embalada: 'embalada',
 }
 
 const ANGULOS: Record<'repouso' | 'flexao' | 'alto', number> = {

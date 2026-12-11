@@ -1,6 +1,27 @@
 import type { Humor } from '@/tipos'
 
 export const FALAS: Record<Humor, string[]> = {
+  recorde: [
+    'Recorde! Eu vi, eu vi!',
+    'Mais forte que ontem, literalmente',
+    'Novo recorde! Que braço é esse?',
+    'Isso merece uma foto do placar',
+    'Recorde batido, Capi orgulhosa!',
+  ],
+  voltou: [
+    'Que saudade! Bora retomar?',
+    'Você voltou! Eu sabia',
+    'Senti sua falta! Que bom te ver',
+    'Voltou com tudo, hein?',
+    'Recomeçar também é treino',
+  ],
+  embalada: [
+    'Tá embalado, hein? Não para',
+    '3 semanas seguidas, que fase',
+    'Essa constância tá linda',
+    'Ninguém segura a gente agora',
+    'Mais uma semana pra coleção?',
+  ],
   feliz: [
     'Bora pro treino de hoje?',
     'Hoje tem! Tô pronta quando você estiver',

@@ -1,4 +1,4 @@
-import type { DataISO, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
+import type { DataISO, DiaSemana, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
 import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
 import { diasPlanejados } from './plano'
 import { e1rm, ehRecordeSobre, somarMaximos, type Maximos, type SerieBase } from './progressao'
@@ -30,6 +30,7 @@ export interface EntradaMascote {
   diasPorSemana: number
   treinos: Pick<Treino, 'dias'>[]
   agora: Date
+  semanasSeguidas?: number
 }
 
 export interface GanhoDia {
@@ -130,32 +131,41 @@ export function estagioDoXp(xp: number): number {
   return estagio
 }
 
+export const SEMANAS_EMBALADA = 3
+
+function emSaudade(datas: Set<DataISO>, planejados: Set<DiaSemana>, hoje: DataISO): boolean {
+  const ultimo = [...datas]
+    .filter((d) => d < hoje)
+    .sort()
+    .at(-1)
+  if (!ultimo || diferencaDias(hoje, ultimo) < 4) return false
+  for (let d = somarDias(ultimo, 1); d < hoje; d = somarDias(d, 1)) {
+    if (planejados.has(diaSemana(d))) return true
+  }
+  return false
+}
+
 export function humorDa(entrada: EntradaMascote): Humor {
   const { agora } = entrada
   const hoje = hojeISO(agora)
   const concluidas = entrada.sessoes.filter((s) => s.status === 'concluida')
-  const ultimaFim = concluidas
-    .map((s) => s.fim)
-    .filter((f): f is string => !!f)
-    .sort()
-    .at(-1)
-  if (ultimaFim) {
-    const minutos = (agora.getTime() - new Date(ultimaFim).getTime()) / 60000
-    if (minutos >= 0 && minutos <= JANELA_COMEMORACAO_MIN) return 'comemorando'
+  const naJanela = concluidas.filter((s) => {
+    if (!s.fim) return false
+    const minutos = (agora.getTime() - new Date(s.fim).getTime()) / 60000
+    return minutos >= 0 && minutos <= JANELA_COMEMORACAO_MIN
+  })
+  if (naJanela.length) {
+    const recordes = sessoesComRecorde(concluidas, entrada.series)
+    return naJanela.some((s) => recordes.has(s.id)) ? 'recorde' : 'comemorando'
   }
   const hora = agora.getHours()
   if (hora >= 22 || hora < 6) return 'dormindo'
   const datas = new Set(concluidas.map((s) => s.data))
-  if (datas.has(hoje)) return 'orgulhosa'
   const planejados = diasPlanejados(entrada.treinos)
-  const ultimo = [...datas].sort().at(-1)
-  if (ultimo && diferencaDias(hoje, ultimo) >= 4) {
-    for (let d = somarDias(ultimo, 1); d < hoje; d = somarDias(d, 1)) {
-      if (planejados.has(diaSemana(d))) return 'saudade'
-    }
-  }
+  if (datas.has(hoje)) return emSaudade(datas, planejados, hoje) ? 'voltou' : 'orgulhosa'
+  if (emSaudade(datas, planejados, hoje)) return 'saudade'
   if (planejados.size && !planejados.has(diaSemana(hoje))) return 'descanso'
-  return 'feliz'
+  return (entrada.semanasSeguidas ?? 0) >= SEMANAS_EMBALADA ? 'embalada' : 'feliz'
 }
 
 export function estadoDoXp(xp: number) {

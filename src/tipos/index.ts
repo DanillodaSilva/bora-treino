@@ -134,7 +134,16 @@ export interface Pesagem {
   nota: string | null
 }
 
-export type Humor = 'comemorando' | 'dormindo' | 'orgulhosa' | 'saudade' | 'descanso' | 'feliz'
+export type Humor =
+  | 'recorde'
+  | 'comemorando'
+  | 'dormindo'
+  | 'voltou'
+  | 'orgulhosa'
+  | 'saudade'
+  | 'descanso'
+  | 'embalada'
+  | 'feliz'
 
 export interface EstadoMascote {
   xp: number
