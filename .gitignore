@@ -33,3 +33,10 @@ RELATORIO.md
 
 # Ferramentas locais
 .claude/
+
+# Chaves locais e relatórios
+.env.local
+android/app/google-services.json
+RELATORIO-*.md
+site/.vercel/
+site/config.js
