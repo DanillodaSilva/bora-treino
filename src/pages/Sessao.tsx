@@ -26,6 +26,7 @@ import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
 import { useHistoricoChaves, usePerfil, useSessao, type HistoricoChave } from '@/db/consultas'
 import {
   adicionarExercicioNaSessao,
@@ -38,7 +39,8 @@ import {
   definirUnidade,
   pularExercicio,
   restaurarSeries,
-  trocarExercicioNaSessao,
+  desfazerTroca,
+  trocarExercicio,
 } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
@@ -64,6 +66,7 @@ interface Bloco {
   plano: ExercicioPlano | null
   series: Serie[]
   feitas: number
+  trocado: boolean
 }
 
 function cronometro(ms: number): string {
@@ -173,14 +176,17 @@ export default function Sessao() {
       .map(([ordem, lista]) => {
         const ordenadas = [...lista].sort((a, b) => a.ordem - b.ordem)
         const primeira = ordenadas[0]
+        const atual = ordenadas.find((s) => !s.feita) ?? primeira
+        const exercicioId = ordenadas.find((s) => s.exercicioId)?.exercicioId
         return {
           ordem,
-          nome: primeira.nomeExercicio,
-          chave: primeira.chave,
-          grupo: primeira.grupo,
-          plano: dados?.exercicios.find((e) => e.id === primeira.exercicioId) ?? null,
+          nome: atual.nomeExercicio,
+          chave: atual.chave,
+          grupo: atual.grupo,
+          plano: dados?.exercicios.find((e) => e.id === exercicioId) ?? null,
           series: ordenadas,
           feitas: ordenadas.filter((s) => s.feita).length,
+          trocado: ordenadas.some((s) => !!s.trocadoDe),
         }
       })
   }, [series, dados])
@@ -272,7 +278,16 @@ export default function Sessao() {
     })
   }
 
+  async function trocar(ordem: number, nome: string, naFicha: boolean) {
+    const troca = await trocarExercicio(sessao.id, ordem, nome, naFicha)
+    toast(`Trocado por ${nome}`, {
+      duration: 5000,
+      action: { label: 'Desfazer', onClick: () => void desfazerTroca(troca) },
+    })
+  }
+
   const blocoMenu = blocos.find((b) => b.ordem === menu) ?? null
+  const blocoTrocando = blocos.find((b) => b.ordem === trocando) ?? null
   const blocoUnidade = blocos.find((b) => b.ordem === unidadeDe) ?? null
   const blocoObs = blocos.find((b) => b.ordem === observando) ?? null
 
@@ -333,7 +348,14 @@ export default function Sessao() {
                   aria-expanded={aberto}
                   onClick={() => setAbertos((a) => ({ ...a, [b.ordem]: !aberto }))}
                 >
-                  <span className="line-clamp-2 text-heading">{b.nome}</span>
+                  <span className="line-clamp-2 text-heading">
+                    {b.nome}
+                    {b.trocado && (
+                      <span className="ml-2 inline-block rounded-full bg-muted px-2 py-0.5 align-middle text-micro font-medium text-muted-foreground">
+                        trocado
+                      </span>
+                    )}
+                  </span>
                   <span className="tabular text-label text-muted-foreground">
                     {NOMES_GRUPO[b.grupo]} · {alvo(b)}
                   </span>
@@ -470,7 +492,7 @@ export default function Sessao() {
           />
           <OpcaoMenu
             icone={<Repeat2 aria-hidden />}
-            texto="Trocar por outro"
+            texto="Trocar exercício"
             onClick={() => {
               setTrocando(menu)
               setMenu(null)
@@ -495,14 +517,16 @@ export default function Sessao() {
         </ul>
       </Folha>
 
-      <FolhaNome
+      <FolhaTrocar
         aberta={trocando !== null}
-        titulo="Trocar por outro"
-        descricao="A troca vale só neste treino."
-        acao="Trocar"
+        nome={blocoTrocando?.nome ?? ''}
+        sessaoId={sessao.id}
+        temFicha={!!blocoTrocando?.plano}
         aoFechar={() => setTrocando(null)}
-        aoSalvar={async (nome) => {
-          if (trocando !== null) await trocarExercicioNaSessao(sessao.id, trocando, nome)
+        aoEscolher={(nome, naFicha) => {
+          const ordem = trocando
+          setTrocando(null)
+          if (ordem !== null) void trocar(ordem, nome, naFicha)
         }}
       />
 

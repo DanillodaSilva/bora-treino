@@ -3,6 +3,7 @@ import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
 import { avaliarCompra, itemPorId, saldoDaLoja, type ResultadoCompra } from '@/dominio/loja'
 import { normalizarNome } from '@/dominio/formatos'
+import { noCatalogo } from '@/dominio/equivalentes'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { preencher } from '@/dominio/progressao'
 import {
@@ -461,30 +462,63 @@ export async function restaurarSeries(series: Serie[]): Promise<void> {
   await db.series.bulkPut(series)
 }
 
-export async function trocarExercicioNaSessao(
+export interface TrocaFeita {
+  series: Serie[]
+  plano: ExercicioPlano | null
+}
+
+export async function trocarExercicio(
   sessaoId: Id,
   ordemExercicio: number,
   nome: string,
-): Promise<void> {
-  const chave = normalizarNome(nome)
-  const grupo = grupoAutomatico(nome)
+  naFicha = false,
+): Promise<TrocaFeita> {
+  const nomeLimpo = nome.trim()
+  const chave = normalizarNome(nomeLimpo)
+  const grupo = noCatalogo(nomeLimpo)?.grupo ?? grupoAutomatico(nomeLimpo)
   const config = configDaChave(await obterPerfil(), chave)
   const ultimas = naUnidade(await ultimasSeriesDaChave(chave, sessaoId), config.unidade)
-  const reserva = await reservaDaChave(chave, config, sessaoId)
-  await db.transaction('rw', db.series, async () => {
+  return db.transaction('rw', db.series, db.exercicios, async () => {
     const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
       .filter((s) => s.ordemExercicio === ordemExercicio)
       .sort((a, b) => a.ordem - b.ordem)
-    for (const [i, s] of doExercicio.entries()) {
+    const pendentes = doExercicio.filter((s) => !s.feita)
+    for (const [i, s] of pendentes.entries()) {
       const anterior = ultimas[i] ?? ultimas[ultimas.length - 1]
-      const valor = anterior?.cargaKg && anterior.cargaKg > 0 ? anterior.cargaKg : reserva
+      const valor = anterior?.cargaKg && anterior.cargaKg > 0 ? anterior.cargaKg : null
+      const original = s.trocadoDe ?? s.chave
       await db.series.update(s.id, {
-        nomeExercicio: nome.trim(),
+        nomeExercicio: nomeLimpo,
         chave,
         grupo,
-        exercicioId: null,
-        ...(s.feita ? {} : { ...cargaDaSerie(valor, config), reps: anterior?.reps ?? s.reps }),
+        trocadoDe: original === chave ? null : original,
+        exercicioId: naFicha ? s.exercicioId : null,
+        ...(valor === null ? { cargaKg: null, placas: null } : cargaDaSerie(valor, config)),
+        reps: anterior?.reps ?? s.reps,
       })
     }
+    let plano: ExercicioPlano | null = null
+    const exercicioId = doExercicio.find((s) => s.exercicioId)?.exercicioId
+    if (naFicha && exercicioId) {
+      plano = (await db.exercicios.get(exercicioId)) ?? null
+      if (plano) await db.exercicios.update(plano.id, { nome: nomeLimpo, chave, grupo })
+    }
+    return { series: pendentes, plano }
   })
+}
+
+export async function desfazerTroca(troca: TrocaFeita): Promise<void> {
+  await db.transaction('rw', db.series, db.exercicios, async () => {
+    await db.series.bulkPut(troca.series)
+    if (troca.plano) await db.exercicios.put(troca.plano)
+  })
+}
+
+export async function ultimaVezDaChave(
+  chave: string,
+  sessaoId?: Id,
+): Promise<{ cargaKg: number | null; reps: number | null } | null> {
+  const ultimas = await ultimasSeriesDaChave(chave, sessaoId)
+  const melhor = [...ultimas].sort((a, b) => (b.cargaKg ?? 0) - (a.cargaKg ?? 0))[0]
+  return melhor ? { cargaKg: melhor.cargaKg, reps: melhor.reps } : null
 }
