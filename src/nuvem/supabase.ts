@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -13,7 +14,7 @@ export function supabase(): SupabaseClient {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: !Capacitor.isNativePlatform(),
       storageKey: 'bora-conta',
     },
   })
