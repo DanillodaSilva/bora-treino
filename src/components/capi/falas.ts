@@ -17,7 +17,7 @@ export const FALAS: Record<Humor, string[]> = {
   ],
   embalada: [
     'Tá embalado, hein? Não para',
-    '3 semanas seguidas, que fase',
+    'Semanas seguidas, que fase',
     'Essa constância tá linda',
     'Ninguém segura a gente agora',
     'Mais uma semana pra coleção?',
