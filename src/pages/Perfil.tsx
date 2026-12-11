@@ -60,7 +60,7 @@ import { sincronizarAgora } from '@/nuvem/motor'
 import { useUi, type Tema } from '@/store/ui'
 import type { Ficha, OrigemFicha, Perfil as TipoPerfil } from '@/tipos'
 
-const VERSAO = '1.4.0'
+const VERSAO = '1.5.0'
 
 const ORIGENS: Record<OrigemFicha, string> = {
   modelo: 'Modelo do Bora',
