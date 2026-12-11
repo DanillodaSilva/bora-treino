@@ -25,8 +25,14 @@ export function mensagemDoErro(erro) {
   return 'Não deu certo. Tente de novo em instantes.'
 }
 
-export function mostrarEtapa(nome) {
+export function mostrarEtapa(nome, focar = false) {
   for (const el of document.querySelectorAll('[data-etapa]')) el.hidden = el.dataset.etapa !== nome
+  if (!focar) return
+  const titulo = document.querySelector(`[data-etapa="${nome}"] h2`)
+  if (titulo) {
+    titulo.tabIndex = -1
+    titulo.focus()
+  }
 }
 
 export function avisar(texto, tom) {

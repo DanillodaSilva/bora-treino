@@ -89,7 +89,7 @@ export function CartaoLembretes() {
             <div
               role="group"
               aria-labelledby="rotulo-dias-lembrete"
-              className="grid grid-cols-7 gap-1"
+              className="grid grid-cols-4 gap-1.5 min-[412px]:grid-cols-7 min-[412px]:gap-0.5"
             >
               {DIAS.map((d) => {
                 const ativo = dias.includes(d)

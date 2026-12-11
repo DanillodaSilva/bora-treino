@@ -121,7 +121,6 @@ export function CartaoConta() {
         </div>
       </div>
       <div
-        role="status"
         className={cn(
           'flex min-h-12 items-center gap-2 rounded-campo bg-muted px-3',
           CORES[status.tipo],
@@ -131,16 +130,16 @@ export function CartaoConta() {
           className={cn('size-5 shrink-0', status.tipo === 'sincronizando' && 'animate-spin')}
           aria-hidden
         />
-        <span className="min-w-0 flex-1 text-label font-medium">
+        <span className="min-w-0 flex-1 text-label font-medium" aria-hidden>
           {saindo && status.tipo === 'sincronizando' ? 'Salvando na nuvem…' : status.texto}
         </span>
+        <span role="status" className="sr-only">
+          {saindo && status.tipo === 'sincronizando'
+            ? 'Salvando na nuvem…'
+            : status.texto.split(' · ')[0]}
+        </span>
         {status.tipo === 'erro' && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-mr-2 text-perigo"
-            onClick={() => void agora()}
-          >
+          <Button variant="ghost" className="-mr-2 text-perigo" onClick={() => void agora()}>
             Tentar de novo
           </Button>
         )}

@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Coins,
   Download,
+  ExternalLink,
   FileDown,
   FileText,
   FileUp,
@@ -164,14 +165,14 @@ export default function Perfil() {
       <SecaoBackup />
       <SecaoSobre />
 
-      <section className="mt-6 flex flex-col items-center gap-1 pb-2 text-center">
+      <footer className="mt-6 flex flex-col items-center gap-1 pb-2 text-center">
         <p className="text-label font-semibold">Bora</p>
         <p className="text-micro text-muted-foreground">Versão {VERSAO}</p>
         <p className="max-w-xs text-micro text-muted-foreground">
           Seus treinos ficam no celular e numa cópia na nuvem, ligada à sua conta. Só você tem
           acesso.
         </p>
-      </section>
+      </footer>
 
       <FolhaDados aberta={editando} perfil={perfil} aoFechar={() => setEditando(false)} />
       <FolhaEvolucao
@@ -227,12 +228,14 @@ function Acao({
   aoClicar,
   perigo,
   desabilitado,
+  externo,
 }: {
   icone: LucideIcon
   rotulo: string
   aoClicar: () => void
   perigo?: boolean
   desabilitado?: boolean
+  externo?: boolean
 }) {
   return (
     <li className="border-t border-border">
@@ -247,7 +250,11 @@ function Acao({
       >
         <Icone className={cn('size-5', !perigo && 'text-accent-text')} aria-hidden />
         <span className="flex-1">{rotulo}</span>
-        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+        {externo ? (
+          <ExternalLink className="size-4 text-muted-foreground" aria-hidden />
+        ) : (
+          <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+        )}
       </button>
     </li>
   )
@@ -586,12 +593,14 @@ function SecaoSobre() {
   return (
     <Secao titulo="Sobre">
       <Acao
+        externo
         icone={ShieldCheck}
         rotulo="Política de privacidade"
         aoClicar={() => abrir(LINKS.privacidade)}
       />
-      <Acao icone={FileText} rotulo="Termos de uso" aoClicar={() => abrir(LINKS.termos)} />
+      <Acao externo icone={FileText} rotulo="Termos de uso" aoClicar={() => abrir(LINKS.termos)} />
       <Acao
+        externo
         icone={UserX}
         rotulo="Excluir conta pelo site"
         aoClicar={() => abrir(LINKS.excluirConta)}

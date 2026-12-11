@@ -24,14 +24,15 @@ if (!sb) {
   if (data.session) prontoParaExcluir(data.session.user.email)
 
   document.querySelector('[data-google]').addEventListener('click', async (e) => {
-    ocupado(e.currentTarget, true)
+    const botao = e.currentTarget
+    ocupado(botao, true)
     const volta = location.origin + location.pathname
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: volta },
     })
     if (error) {
-      ocupado(e.currentTarget, false)
+      ocupado(botao, false)
       avisar(mensagemDoErro(error), 'erro')
     }
   })
@@ -51,12 +52,12 @@ if (!sb) {
   })
 
   campoConfirmar.addEventListener('input', () => {
-    botaoExcluir.disabled = campoConfirmar.value.trim() !== 'EXCLUIR'
+    botaoExcluir.disabled = campoConfirmar.value.trim().toUpperCase() !== 'EXCLUIR'
   })
 
   formExcluir.addEventListener('submit', async (e) => {
     e.preventDefault()
-    if (campoConfirmar.value.trim() !== 'EXCLUIR') return
+    if (campoConfirmar.value.trim().toUpperCase() !== 'EXCLUIR') return
     ocupado(botaoExcluir, true)
     avisar('Excluindo…')
     const { error } = await sb.rpc('excluir_conta')
@@ -65,7 +66,7 @@ if (!sb) {
       return avisar(mensagemDoErro(error), 'erro')
     }
     await sb.auth.signOut({ scope: 'local' })
-    mostrarEtapa('feito')
+    mostrarEtapa('feito', true)
     avisar('')
   })
 

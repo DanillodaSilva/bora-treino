@@ -270,13 +270,13 @@ Telas sem navegação inferior, `TelaEntrada` (largura máxima 512 px, respiro d
 - **Primeiro acesso:** uma folha decide o que fazer com os treinos que já estão no celular. "Trazendo seus treinos…", "Levar seus treinos para a conta?" (com "Levar meus treinos" e "Cancelar"), "Sem internet" e "Outra conta". A folha não fecha tocando fora enquanto a escolha está pendente.
 - **Conta no Perfil:** o primeiro cartão. Foto ou inicial em 48 px, nome em `text-heading` e e-mail em `text-label`. Abaixo, a linha de status da nuvem com ícone:
 
-| Status        | Texto                                   | Ícone e cor                              |
-| ------------- | --------------------------------------- | ---------------------------------------- |
-| Salvo         | "Tudo salvo na nuvem · há 2 min"        | nuvem com check, `--sucesso`             |
-| Esperando     | "3 alterações esperando"                | nuvem, `--muted-foreground`              |
-| Sem internet  | "Sem internet · 3 alterações esperando" | nuvem riscada, `--muted-foreground`      |
-| Sincronizando | "Sincronizando…"                        | setas girando, `--muted-foreground`      |
-| Erro          | "Erro ao salvar na nuvem"               | alerta, `--perigo`, com "Tentar de novo" |
+| Status        | Texto                                   | Ícone e cor                                      |
+| ------------- | --------------------------------------- | ------------------------------------------------ |
+| Salvo         | "Tudo salvo na nuvem · há 2 min"        | círculo com check, `--sucesso`                   |
+| Esperando     | "3 alterações esperando"                | nuvem com seta, `--aviso`                        |
+| Sem internet  | "Sem internet · 3 alterações esperando" | wi-fi riscado, `--aviso`                         |
+| Sincronizando | "Sincronizando…"                        | carregando girando, `--muted-foreground`         |
+| Erro          | "Erro ao salvar na nuvem"               | alerta, `--perigo`, com o botão "Tentar de novo" |
 
 Depois vêm "Sincronizar agora", "Sair da conta" e "Excluir conta" (em `--perigo`). Com alterações esperando, "Sair da conta" pergunta antes e avisa que elas se perdem ("Ficar" ou "Sair mesmo assim").
 

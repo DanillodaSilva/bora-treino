@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MailCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -15,6 +15,10 @@ type Dados = z.infer<typeof esquema>
 
 export default function EsqueciSenha() {
   const [enviado, setEnviado] = useState(false)
+  const aviso = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (enviado) aviso.current?.focus()
+  }, [enviado])
   const {
     register,
     handleSubmit,
@@ -36,7 +40,7 @@ export default function EsqueciSenha() {
       {enviado ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <MailCheck className="size-12 text-sucesso" aria-hidden />
-          <p role="status" className="max-w-xs text-body">
+          <p ref={aviso} tabIndex={-1} role="status" className="max-w-xs text-body outline-none">
             Se existir uma conta com esse e-mail, o link chega em alguns minutos.
           </p>
         </div>

@@ -354,15 +354,13 @@ export default function Sessao() {
                   aria-expanded={aberto}
                   onClick={() => setAbertos((a) => ({ ...a, [b.ordem]: !aberto }))}
                 >
-                  <span className="line-clamp-2 text-heading">
-                    {b.nome}
+                  <span className="line-clamp-2 text-heading">{b.nome}</span>
+                  <span className="tabular flex flex-wrap items-center gap-x-2 text-label text-muted-foreground">
                     {b.trocado && (
-                      <span className="ml-2 inline-block rounded-full bg-muted px-2 py-0.5 align-middle text-micro font-medium text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-medium">
                         trocado
                       </span>
                     )}
-                  </span>
-                  <span className="tabular text-label text-muted-foreground">
                     {NOMES_GRUPO[b.grupo]} · {alvo(b)}
                   </span>
                 </button>

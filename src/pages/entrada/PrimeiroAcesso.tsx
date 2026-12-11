@@ -101,7 +101,9 @@ export default function PrimeiroAcesso() {
           setOcupado(true)
           examinar()
         }}
-        aoSair={() => void sairDoLogin()}
+        aoSair={() => {
+          sairDoLogin().catch(() => toast.error('Não deu para sair agora. Tente de novo.'))
+        }}
       />
       <Confirmar
         aberto={confirmar === 'usarSoConta'}
@@ -121,10 +123,11 @@ export default function PrimeiroAcesso() {
         aoFechar={() => setConfirmar(null)}
         aoConfirmar={() => {
           setConfirmar(null)
-          void (async () => {
-            await apagarTudoDe(db)
-            examinar()
-          })()
+          setOcupado(true)
+          apagarTudoDe(db).then(examinar, () => {
+            setOcupado(false)
+            toast.error('Não deu para apagar. Tente de novo.')
+          })
         }}
         titulo="Apagar os dados deste celular?"
         descricao="Os treinos da outra conta serão apagados deste celular. Não dá para desfazer."

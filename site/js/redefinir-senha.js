@@ -21,6 +21,7 @@ if (!sb) {
     if (data.session && temLink) {
       pronto = true
       mostrarEtapa('form')
+      form.elements.senha.focus()
     } else {
       mostrarEtapa('expirado')
     }
@@ -40,7 +41,7 @@ if (!sb) {
     if (error) return avisar(mensagemDoErro(error), 'erro')
     form.reset()
     await sb.auth.signOut({ scope: 'local' })
-    mostrarEtapa('feito')
+    mostrarEtapa('feito', true)
     avisar('')
   })
 }

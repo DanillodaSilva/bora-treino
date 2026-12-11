@@ -19,7 +19,7 @@ export default function ExcluirConta() {
   const [senha, setSenha] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const pedeSenha = usuario?.provedor === 'email'
-  const pode = texto.trim() === 'EXCLUIR' && (!pedeSenha || senha.length > 0)
+  const pode = texto.trim().toUpperCase() === 'EXCLUIR' && (!pedeSenha || senha.length > 0)
 
   async function excluir() {
     if (!usuario || !pode) return

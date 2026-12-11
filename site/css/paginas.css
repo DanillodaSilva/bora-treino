@@ -13,6 +13,9 @@
   --display-tracking: -0.03em;
   --perigo: #b42318;
 }
+html {
+  scroll-padding-top: calc(var(--nav, 72px) + 16px);
+}
 :focus-visible {
   outline-color: var(--p-ink);
 }
@@ -166,9 +169,6 @@ body {
 @media (max-width: 639px) {
   .nav__simples {
     gap: var(--s-4);
-  }
-  .nav__simples a:not([aria-current]) {
-    font-size: 13px;
   }
   .leitura {
     padding-block: var(--s-6) var(--s-8);

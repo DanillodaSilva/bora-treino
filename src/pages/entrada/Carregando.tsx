@@ -8,6 +8,9 @@ export function Carregando() {
       aria-label="Carregando"
     >
       <Capi estagio={0} humor="feliz" tamanho={120} />
+      <p role="status" className="sr-only">
+        Carregando…
+      </p>
     </main>
   )
 }

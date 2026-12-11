@@ -11,7 +11,7 @@ import { BotaoEnviar, Campo, CampoSenha, CampoTexto, TelaEntrada } from './compo
 
 const esquema = z.object({
   email: z.email('Digite um e-mail válido.'),
-  senha: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres.'),
+  senha: z.string().min(1, 'Digite sua senha.'),
 })
 
 type Dados = z.infer<typeof esquema>

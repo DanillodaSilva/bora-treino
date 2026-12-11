@@ -73,15 +73,43 @@ export function FolhaTrocar({ aberta, nome, sessaoId, temFicha, aoFechar, aoEsco
   const [naFicha, setNaFicha] = useState(false)
   const opcoes = useMemo(() => equivalentes(nome), [nome])
 
-  function escolher(escolhido: string) {
-    aoEscolher(escolhido, naFicha)
+  function limpar() {
     setOutro('')
     setNaFicha(false)
   }
 
+  function escolher(escolhido: string) {
+    aoEscolher(escolhido, temFicha && naFicha)
+    limpar()
+  }
+
+  function fechar() {
+    limpar()
+    aoFechar()
+  }
+
   return (
-    <Folha aberta={aberta} aoFechar={aoFechar} titulo="Trocar exercício" descricao={nome}>
+    <Folha aberta={aberta} aoFechar={fechar} titulo="Trocar exercício" descricao={nome}>
       <div className="flex flex-col gap-2 pb-2">
+        {temFicha && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={naFicha}
+            onClick={() => setNaFicha((v) => !v)}
+            className="flex min-h-12 items-center gap-3 px-1 text-left text-body"
+          >
+            <span
+              className={cn(
+                'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
+                naFicha ? 'border-primary bg-primary' : 'border-input',
+              )}
+            >
+              {naFicha && <Check className="size-4 text-primary-foreground" strokeWidth={3} />}
+            </span>
+            Trocar também na ficha
+          </button>
+        )}
         <Lista
           titulo="Parecidos"
           itens={opcoes.parecidos}
@@ -107,6 +135,8 @@ export function FolhaTrocar({ aberta, nome, sessaoId, temFicha, aoFechar, aoEsco
           <div className="flex gap-2">
             <Input
               id="trocar-outro"
+              name="outro"
+              enterKeyHint="done"
               value={outro}
               maxLength={60}
               autoComplete="off"
@@ -118,25 +148,6 @@ export function FolhaTrocar({ aberta, nome, sessaoId, temFicha, aoFechar, aoEsco
             </Button>
           </div>
         </form>
-        {temFicha && (
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={naFicha}
-            onClick={() => setNaFicha((v) => !v)}
-            className="flex min-h-12 items-center gap-3 px-1 text-left text-body"
-          >
-            <span
-              className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                naFicha ? 'border-primary bg-primary' : 'border-input',
-              )}
-            >
-              {naFicha && <Check className="size-4 text-primary-foreground" strokeWidth={3} />}
-            </span>
-            Trocar também na ficha
-          </button>
-        )}
       </div>
     </Folha>
   )

@@ -86,6 +86,7 @@ export default function CriarConta() {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-start gap-3">
                 <button
+                  ref={field.ref}
                   type="button"
                   role="checkbox"
                   aria-checked={field.value}
