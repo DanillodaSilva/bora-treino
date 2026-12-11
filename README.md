@@ -4,7 +4,7 @@
 
 App Android de treino de academia com a **Capi**, uma capivara que cresce conforme você treina.
 
-Importe a ficha do personal em PDF, registre cada série com carga e repetições, receba a sugestão de carga do próximo treino e acompanhe a evolução em gráficos. Tudo funciona **offline**: os dados ficam só no celular e o app não faz nenhuma chamada de rede.
+Importe a ficha do personal em PDF, registre cada série com carga e repetições, receba a sugestão de carga do próximo treino e acompanhe a evolução em gráficos. Funciona **offline**: os treinos ficam no celular e, com a conta, vão para a nuvem quando há internet.
 
 ## O que o app faz
 
@@ -18,12 +18,17 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Moedas e loja:** treino concluído, dias seguidos, meta da semana e cardio dão moedas. Elas compram 12 itens para vestir a Capi.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
 - **Registro rápido:** com um treino em andamento, acender a tela abre um popup por cima da tela de bloqueio para anotar a série sem desbloquear. Desbloqueando, ele some.
+- **Conta e nuvem:** entra com Google ou e-mail e senha. Os treinos ficam no celular e são copiados para a nuvem, para não se perderem e aparecerem em outro celular.
+- **Trocar exercício:** troca um exercício do treino por um parecido, só nas séries que faltam, e opcionalmente também na ficha.
+- **Descanso na tela de bloqueio:** o tempo de descanso aparece numa notificação com "+30 s" e "Pular", e o celular vibra no fim.
+- **Widget:** mostra o treino de hoje, a sequência e a Capi na tela inicial, com o botão para começar.
+- **Lembretes:** avisa nos dias da ficha, na hora escolhida.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
 
 ## Tecnologia
 
-React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Motion, Dexie (IndexedDB), Zustand, React Hook Form + Zod, pdf-lib, pdfjs-dist, Recharts e Capacitor 8. Testes com Vitest e Testing Library.
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Motion, Dexie (IndexedDB), Zustand, React Hook Form + Zod, pdf-lib, pdfjs-dist, Recharts, Capacitor 8 e Supabase (login e banco). Testes com Vitest e Testing Library.
 
 O sistema visual está em [`DESIGN.md`](DESIGN.md).
 
@@ -48,6 +53,7 @@ Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de
 | `npm run format:check` | Prettier                                                |
 | `npm run contraste`    | Confere o contraste dos tokens de cor                   |
 | `npm run fixtures`     | Regera os PDFs de teste em `tests/fixtures`             |
+| `npm run site:config`  | Gera `site/config.js` a partir do `.env.local`          |
 | `npm run icones`       | Gera ícone e abertura do Android a partir de `assets/`  |
 | `npm run apk`          | Build, sincroniza o Capacitor e gera o APK de depuração |
 
@@ -102,6 +108,41 @@ Com um treino em andamento, acender a tela do celular abre um popup nativo por c
 - **Como funciona:** enquanto o treino está aberto, um serviço do Bora espera a tela acender e abre o popup. Ele mostra um aviso discreto só na cortina ("Treino em andamento"), escondido da tela de bloqueio, e para sozinho ao concluir ou cancelar o treino ou ao virar o dia.
 - **Privacidade:** sem serviço de acessibilidade e sem ler botões ou a tela. As séries ficam numa fila no celular e entram no treino quando o Bora abre, sem duplicar.
 - **Histórico:** até a 1.2.0 o registro era por dois toques no volume +, com um serviço de acessibilidade, que saiu porque bancos e o Play Protect bloqueiam apps de fora da loja que usam essa permissão. A 1.2.1 e a 1.2.2 usavam um cartão nas notificações, e a 1.2.3 usava dois toques no botão de ligar, que na Samsung só abre o app depois do desbloqueio. A 1.3.0 troca tudo isso por acender a tela.
+
+## Conta e nuvem
+
+O login e o banco são do [Supabase](https://supabase.com), no plano grátis.
+
+1. Crie o `.env.local` na raiz (ignorado pelo Git) com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_GOOGLE_WEB_CLIENT_ID`. Use a chave **publicável** (`sb_publishable_`). A chave secreta, a senha do banco e o secret do Google nunca entram no app.
+2. Cole `supabase/esquema.sql` no SQL Editor do Supabase. Ele cria a tabela `registros`, as regras que só deixam cada conta ler e gravar as próprias linhas e a função `excluir_conta`. Pode rodar de novo.
+3. Em Authentication → URL Configuration, coloque o endereço do site e as páginas `/excluir-conta` e `/redefinir-senha`.
+
+Como a sincronização funciona:
+
+- o celular é a fonte: tudo é gravado primeiro no Dexie, e cada alteração ganha uma marca de tempo;
+- quando há internet, o app envia o que mudou e recebe o que mudou em outro celular;
+- em conflito, vale a alteração mais nova. Exclusões viajam como marcas, para não ressuscitar nada;
+- sair da conta apaga os dados do celular, mas mantém a conta e a nuvem.
+
+No plano grátis, o Supabase pausa o projeto depois de 7 dias sem uso. O app continua funcionando no celular, mas a nuvem e o login de quem entra pela primeira vez param até alguém religar o projeto no painel.
+
+## Notificações
+
+- **Descanso:** com a permissão de notificações, o descanso aparece na tela de bloqueio com a contagem, "+30 s" e "Pular". O aviso de fim é preciso enquanto o treino está aberto, porque o serviço do treino fica rodando. Sem ele, o Android usa o `AlarmManager.setAndAllowWhileIdle`, que **pode atrasar alguns segundos** com o celular parado.
+- **Lembretes:** agendados para os próximos 14 dias nos dias marcados, com `@capacitor/local-notifications`. São reagendados ao abrir o app, ao concluir um treino e ao mudar a ficha ou o lembrete. Não lembra num dia em que você já treinou.
+- **Widget:** o app publica os dados da semana para o widget, que calcula o dia sozinho e funciona sem abrir o app. Ele se atualiza a cada 30 min para virar o dia.
+
+## Site
+
+O site fica em `site/`: HTML e CSS estáticos, com a página inicial, a política de privacidade, os termos, a exclusão de conta e a página de nova senha. É publicado na Vercel como o projeto `bora-treino`.
+
+```bash
+npm run site:config
+cd site
+vercel
+```
+
+O `site:config` grava `site/config.js` com a URL e a chave publicável do Supabase, sem mostrar nada no terminal. O arquivo fica fora do Git.
 
 ## Onde ficam os arquivos no celular
 

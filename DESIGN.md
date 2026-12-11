@@ -257,3 +257,61 @@ Contraste conferido: menor par de texto é o nome atual no claro (4,79:1); borda
 **Abertura ao acender a tela (1.3.0).** Com treino em andamento, o serviço `TreinoAtivoService` (primeiro plano, aviso de importância mínima escondido da tela de bloqueio) abre o popup acima quando a tela acende com o celular bloqueado, se a última série salva tem mais de 20 s. O popup fecha sem animação quando o usuário desbloqueia (`ACTION_USER_PRESENT`). Precisa da permissão "Sobrepor a outros apps". Sem notificação visível na tela de bloqueio e sem serviço de acessibilidade.
 
 **No app (web).** Cartão "Registro rápido" no Perfil: switch "Ativar" numa linha inteira de 48 dp. Ligado e sem a permissão, aparece um bloco `--card-2` "Falta uma permissão" com uma frase e o botão principal "Permitir" (abre a tela de sobreposição do Android); com a permissão, uma linha de status com ícone `--sucesso` e "Pronto. Acenda a tela durante o treino." "Testar o popup" em botão secundário. O texto de privacidade fica sempre visível em `text-label` secundário. Na Sessão, a dica fica num `cartao` abaixo do topo, com saída por opacidade + 8 px em 200 ms; o selo "pelo popup" usa `--card-2` e texto secundário, entra como o selo de recorde e some em 3 s.
+
+---
+
+## Entrada e conta
+
+Telas sem navegação inferior, `TelaEntrada` (largura máxima 512 px, respiro de 16 px e margem da barra de gestos). As que têm volta usam a barra empilhada de 48 px.
+
+- **Entrar (`/entrar`):** a Capi da conta em 200 px no centro, `text-display` "Bora treinar?" e uma linha em `--muted-foreground`. Embaixo, três ações de 52 px em coluna: "Entrar com Google", "Entrar com e-mail" (secundário) e "Criar conta" (fantasma, `--accent-text`), e dois links de 48 px, "Privacidade" e "Termos".
+- **Botão do Google:** segue a marca do Google. Fundo `#FFFFFF`, borda `#747775` (`#8E918F` no escuro), texto `#1F1F1F` em Roboto 500 e o "G" colorido de 20 px. Não muda de cor com o tema do Bora.
+- **Formulários (`/entrar/email`, `/criar-conta`, `/esqueci-senha`):** rótulo `text-label` acima do campo de 48 px com raio `--radius-campo`, erro em `--perigo` embaixo com `role="alert"`. A senha tem um botão de olho de 48 × 48 dentro do campo. O botão principal fica no fim da tela, com carregando no lugar do ícone.
+- **Primeiro acesso:** uma folha decide o que fazer com os treinos que já estão no celular. "Trazendo seus treinos…", "Levar seus treinos para a conta?" (com "Levar meus treinos" e "Cancelar"), "Sem internet" e "Outra conta". A folha não fecha tocando fora enquanto a escolha está pendente.
+- **Conta no Perfil:** o primeiro cartão. Foto ou inicial em 48 px, nome em `text-heading` e e-mail em `text-label`. Abaixo, a linha de status da nuvem com ícone:
+
+| Status        | Texto                                   | Ícone e cor                              |
+| ------------- | --------------------------------------- | ---------------------------------------- |
+| Salvo         | "Tudo salvo na nuvem · há 2 min"        | nuvem com check, `--sucesso`             |
+| Esperando     | "3 alterações esperando"                | nuvem, `--muted-foreground`              |
+| Sem internet  | "Sem internet · 3 alterações esperando" | nuvem riscada, `--muted-foreground`      |
+| Sincronizando | "Sincronizando…"                        | setas girando, `--muted-foreground`      |
+| Erro          | "Erro ao salvar na nuvem"               | alerta, `--perigo`, com "Tentar de novo" |
+
+Depois vêm "Sincronizar agora", "Sair da conta" e "Excluir conta" (em `--perigo`). Com alterações esperando, "Sair da conta" pergunta antes e avisa que elas se perdem ("Ficar" ou "Sair mesmo assim").
+
+- **Excluir conta:** tela empilhada com um bloco `--perigo` 8% que lista o que é apagado, o campo "Digite EXCLUIR para confirmar" e o botão destrutivo no fim. Contas de e-mail pedem a senha também.
+- **Movimento:** a Capi da tela Entrar cai e quica uma vez (`y` −60 → 0 → −14 → 0 em 900 ms). Com "Remover animações", só aparece em 150 ms.
+
+## Trocar exercício
+
+Na Sessão, o menu "…" de cada exercício tem "Trocar exercício", que abre uma folha:
+
+- "Parecidos" e "Mesmo músculo", em linhas de 56 px com o nome em `text-body` e "Última vez: 30 kg × 10" em `text-label` secundário quando há histórico;
+- "Outro nome": campo de 48 px e botão "Usar";
+- a caixa "Trocar também na ficha", desmarcada.
+
+Ao trocar, o nome ganha o selo "trocado" (pílula `--muted`, `text-micro` 500, texto secundário), e um aviso traz "Desfazer" por 5 s. Só as séries que ainda não foram feitas mudam.
+
+## Notificações
+
+Todas usam o ícone monocromático `rr_ic_notificacao` e o laranja `--primary` como cor de destaque.
+
+| Canal           | Importância                         | Conteúdo                                                                                                           |
+| --------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Descanso        | baixa, sem som, na tela de bloqueio | contagem regressiva do Android ("1:24"), "Próxima: série 3 de 4 do Supino reto com barra", ações "+30 s" e "Pular" |
+| Fim do descanso | alta, vibra `[0, 400, 150, 400]`    | "Descanso acabou" e "Bora pra série 3 de 4 do Supino reto". Some depois de 30 s. O toque abre a Sessão             |
+| Lembretes       | padrão                              | "Bora, Dani?" e "Hoje é dia de Treino A · Peito e tríceps. A Capi tá te esperando." O toque abre o Hoje            |
+
+- **Folha de permissão:** antes do primeiro descanso, "Quer ver o descanso na tela de bloqueio?" e "O Bora mostra o tempo contando e vibra no fim.", com "Permitir" e "Agora não". Se a pessoa recusar, ela não volta por 30 dias.
+- **Perfil:** cartão "Treino" com o switch "Descanso na tela de bloqueio" e cartão "Lembretes" com o switch "Lembrar de treinar", a hora e os chips dos dias. Sem permissão, aparece "Permita as notificações nas configurações do Android." com "Abrir configurações".
+
+## Widget
+
+Widget nativo de 4 × 2 células (mínimo 250 × 110 dp), feito em XML. Não lê o CSS: usa as cores do registro rápido (`rr_*`), com variantes de noite.
+
+- **Fundo:** cartão `#FFFFFF` / `#17171C`, cantos de 24 dp, respiro de 16 dp.
+- **Esquerda:** a Capi em PNG de 256 px gerado pelo app, com o estágio e os itens vestidos. Sem dados, o ícone do Bora.
+- **Direita:** linha 1 em 16 sp 700 ("Hoje: Treino A", "Treino em andamento", "Hoje é descanso", "Treino de hoje feito!"); linha 2 em 14 sp secundário (o nome do treino ou "Volta amanhã: Treino B"); linha 3 em 13 sp secundário ("Sequência: 4 semanas").
+- **Botão:** "Começar", "Continuar" ou "Abrir", laranja `#F97316` com texto `#1C0A00`, 48 dp de altura e raio de 14 dp.
+- **Fora da conta:** só "Entre no Bora para ver seu treino" e o botão "Abrir".
