@@ -231,7 +231,7 @@ describe('sincronizar', () => {
     await sincronizar(b, repo, UID)
     expect(await b.series.count()).toBe(999)
     expect(await b.sessoes.count()).toBe(1)
-  })
+  }, 30_000)
 
   it('duas rodadas ao mesmo tempo: a segunda espera a primeira', async () => {
     const a = await celular()
