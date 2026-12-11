@@ -32,7 +32,7 @@ describe('backup com datas de alteração', () => {
   it('exporta atualizadoEm e nunca a marca local da sincronização', async () => {
     const s = sessao()
     await db.sessoes.add(s)
-    await db.sessoes.toCollection().modify({ sincronizadoEm: '2026-12-11T08:00:00.000Z' })
+    await db.table('sessoes').toCollection().modify({ sincronizadoEm: '2026-12-11T08:00:00.000Z' })
     const dados = await exportarBackup()
     expect(dados.sessoes[0].atualizadoEm).toBe('2026-12-11T08:00:00.000Z')
     expect(dados.sessoes[0]).not.toHaveProperty('sincronizadoEm')
