@@ -13,9 +13,12 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Progressão de carga:** sugestão para o próximo treino a partir da última sessão e da faixa de repetições da ficha.
 - **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
-- **Capi:** 10 estágios de evolução por XP e 6 humores que reagem à sua rotina. O Perfil mostra todas as formas, com o XP que falta para cada uma.
+- **Capi:** 10 estágios de evolução por XP e 9 humores que reagem à sua rotina. O Perfil mostra todas as formas, com o XP que falta para cada uma.
 - **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
-- **Moedas e loja:** treino concluído, dias seguidos, meta da semana e cardio dão moedas. Elas compram 12 itens para vestir a Capi.
+- **Missões da semana:** 3 missões sorteadas toda segunda, com XP e moedas. A mesma conta recebe as mesmas missões em qualquer celular.
+- **Semanas seguidas:** conta as semanas em que a meta foi batida. A cada 4, um escudo (até 2) salva a sequência numa semana difícil.
+- **Medalhas:** 21 medalhas de treinos, constância, recordes, volume, missões e horários. Valem também para os treinos antigos.
+- **Moedas e loja:** treino concluído, dias seguidos, meta da semana, cardio e missões dão moedas. Elas compram 16 itens para vestir a Capi, e outros 6 vêm com medalhas.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
 - **Registro rápido:** com um treino em andamento, acender a tela abre um popup por cima da tela de bloqueio para anotar a série sem desbloquear. Desbloqueando, ele some.
 - **Conta e nuvem:** entra com Google ou e-mail e senha. Os treinos ficam no celular e são copiados para a nuvem, para não se perderem e aparecerem em outro celular.
@@ -143,6 +146,14 @@ vercel
 ```
 
 O `site:config` grava `site/config.js` com a URL e a chave publicável do Supabase, sem mostrar nada no terminal. O arquivo fica fora do Git.
+
+## Missões, semanas e medalhas
+
+Nada disso é gravado pronto: missões, semanas, medalhas e moedas são recalculadas a partir dos treinos. No perfil ficam só `missoesDesde` (a segunda-feira em que as missões começaram) e `medalhasVistas`.
+
+- **Mudar os dias por semana:** a meta nova vale também para as semanas passadas. É uma simplificação: o app não guarda a meta que valia em cada semana.
+- **Treino apagado:** a missão ou medalha que dependia dele volta a não cumprida, e o saldo da loja pode ficar negativo. Os itens comprados continuam.
+- **Dois celulares:** ao sincronizar, vale o `missoesDesde` mais antigo, e as medalhas vistas dos dois são somadas.
 
 ## Onde ficam os arquivos no celular
 

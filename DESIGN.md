@@ -190,6 +190,31 @@ Braços escalam de 1,0 (estágio 0) a 1,6 (estágio 9); ombros alargam a partir 
 
 Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a cada 3–6 s, toque = flexão de 400 ms + fala nova, segurar 600 ms = corações e "Valeu! 💪". Tamanhos: 160 (Hoje), 96 (cartões e galeria), 240 (subida de nível), 120 (abertura); legível a 48 px.
 
+### Humores novos
+
+| Humor      | Quando                                                    | Visual                                                                            |
+| ---------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `recorde`  | treino com recorde que acabou agora                       | Halter acima da cabeça, olhos sorrindo em arco e uma explosão de confete, uma vez |
+| `voltou`   | treino depois de 5 dias parada, com dia planejado no meio | As pálpebras abrem em 0,5 s e o balão diz "Você voltou!"                          |
+| `embalada` | 3 semanas seguidas ou mais, em dia de treino              | Sobrancelhas firmes e aura laranja-500 que acende em 0,8 s e para em 20%          |
+
+A entrada de cada humor toca uma vez por dia (`exibicoesHumor`). Com movimento reduzido, aparece direto o estado final.
+
+### Itens de medalha
+
+A loja tem 16 itens à venda (50 a 400 moedas) e 6 exclusivos de medalha, sem preço:
+
+| Item            | Encaixe | Medalha                  |
+| --------------- | ------- | ------------------------ |
+| Medalha de ouro | pescoço | 100 treinos              |
+| Faixa de campeã | corpo   | Três meses firme         |
+| Capacete viking | cabeça  | 50 recordes              |
+| Halter de ouro  | mão     | Dez toneladas            |
+| Capa de herói   | costas  | Quatro semanas perfeitas |
+| Óculos neon     | rosto   | Capi Titã                |
+
+Bloqueado: a Capi em silhueta e "Conquiste: <medalha>", e o toque abre a medalha. Liberado: "Usar". Todo item novo é conferido nos estágios 1, 5 e 10, e usa só as cores de `itens.tsx`.
+
 ### Ícone e abertura do Android
 
 - `assets/icon.svg`: só o rosto da Capi no estágio 2 sobre laranja-500, recortado do mesmo SVG do app. A faixa da testa vira **branca** no ícone porque a laranja some sobre o fundo laranja.
@@ -282,6 +307,38 @@ Depois vêm "Sincronizar agora", "Sair da conta" e "Excluir conta" (em `--perigo
 
 - **Excluir conta:** tela empilhada com um bloco `--perigo` 8% que lista o que é apagado, o campo "Digite EXCLUIR para confirmar" e o botão destrutivo no fim. Contas de e-mail pedem a senha também.
 - **Movimento:** a Capi da tela Entrar cai e quica uma vez (`y` −60 → 0 → −14 → 0 em 900 ms). Com "Remover animações", só aparece em 150 ms.
+
+## Missões
+
+Cartão "Missões da semana" no Hoje, com 3 linhas de ícone (40 px, `--card-2`), texto em `text-body` 600, placar em `text-label` `tabular` e barra de 6 px.
+
+- **Em progresso:** ícone `--accent-text`, barra `--primary`, placar "2/3".
+- **Cumprida:** ícone de check e barra em `--sucesso`, texto riscado e "+20".
+- **Rodapé:** "Faltam 3 dias · Todas: +30 moedas", "Último dia" ou "Todas cumpridas · +30 moedas".
+- **Entrada:** cascata de 40 ms entre as linhas, só na primeira vez em cada semana.
+- **Aviso:** "Missão cumprida: …" com "+15 XP · +20 moedas" e uma Capi pequena, uma vez por missão.
+
+## Semanas seguidas
+
+- **Chip no Hoje:** pílula `--card-2` de 48 px numa linha própria abaixo da Capi, com a chama em `--accent-text` e os escudos guardados em `--info`.
+- **Folha:** 12 quadrados das últimas semanas. Meta batida em `--primary`, escudo em `--info` a 15% com o ícone, não bateu em `--xp-trilho` e a atual com borda tracejada. A legenda repete os três estados em texto, para a cor não ser o único sinal.
+- **Regra:** cada 4 semanas batidas dão um escudo, até 2. A mesma contagem vale no Calendário, no Progresso e no widget.
+
+## Medalhas
+
+Medalha em SVG de 64 × 64: fita azul e vermelha, disco na cor do nível, borda do mesmo tom 38% mais escuro e estrela branca.
+
+| Nível  | Cor       |
+| ------ | --------- |
+| Bronze | `#B87333` |
+| Prata  | `#9CA3AF` |
+| Ouro   | `#EAB308` |
+
+As cores de nível só pintam o desenho; nome, data e placar usam as cores de texto do tema.
+
+- **Bloqueada:** disco em `--xp-trilho` com um cadeado.
+- **Tela `/medalhas`:** grade de 3 colunas por grupo, com a data ou o placar. O toque abre a folha com a condição, a barra e o item que ela libera.
+- **Modal "Medalha nova!":** a medalha gira uma volta no eixo Y em 700 ms, com brilho na cor do nível. Com 3 ou mais de uma vez, um modal só: "Você já tinha N medalhas!".
 
 ## Trocar exercício
 
