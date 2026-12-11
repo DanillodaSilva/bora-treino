@@ -164,16 +164,29 @@ function maisRecente(a: string | null, b: string): string {
   return a && Date.parse(a) > Date.parse(b) ? a : b
 }
 
-async function receber(banco: BancoBora, repo: RepositorioNuvem, uid: string, estado: EstadoSync) {
+export interface OpcoesRodada {
+  aoReceber?: (recebidos: number) => void
+}
+
+async function receber(
+  banco: BancoBora,
+  repo: RepositorioNuvem,
+  uid: string,
+  estado: EstadoSync,
+  opcoes: OpcoesRodada,
+) {
   const desde = estado.ultimoRecebimento
     ? new Date(Date.parse(estado.ultimoRecebimento) - SOBREPOSICAO_MS).toISOString()
     : null
   let apos: Cursor | null = null
   let ultimo = estado.ultimoRecebimento
+  let recebidos = 0
   for (;;) {
     const docs = await repo.receberDesde(uid, desde, apos, PAGINA_RECEBIMENTO)
     if (!docs.length) break
     await aplicarDocumentos(banco, docs)
+    recebidos += docs.length
+    opcoes.aoReceber?.(recebidos)
     const fim = docs[docs.length - 1]
     apos = { servidorEm: fim.servidorEm, tabela: fim.tabela, id: fim.id }
     ultimo = maisRecente(ultimo, fim.servidorEm)
@@ -186,6 +199,7 @@ async function rodada(
   banco: BancoBora,
   repo: RepositorioNuvem,
   uid: string,
+  opcoes: OpcoesRodada,
 ): Promise<ResultadoRodada> {
   const salvo = await banco.sync.get('estado')
   if (!salvo || salvo.uid !== uid)
@@ -193,7 +207,7 @@ async function rodada(
   const estado = { ...salvo }
   try {
     estado.ultimoEnvio = await enviar(banco, repo, uid, estado)
-    estado.ultimoRecebimento = await receber(banco, repo, uid, estado)
+    estado.ultimoRecebimento = await receber(banco, repo, uid, estado, opcoes)
     estado.ultimoErro = null
     estado.pendentes = await contarPendentes(banco, estado)
     await banco.sync.put(estado)
@@ -213,9 +227,10 @@ export function sincronizar(
   banco: BancoBora,
   repo: RepositorioNuvem,
   uid: string,
+  opcoes: OpcoesRodada = {},
 ): Promise<ResultadoRodada> {
   const anterior = travas.get(banco) ?? Promise.resolve()
-  const atual = anterior.catch(() => undefined).then(() => rodada(banco, repo, uid))
+  const atual = anterior.catch(() => undefined).then(() => rodada(banco, repo, uid, opcoes))
   travas.set(banco, atual)
   return atual
 }

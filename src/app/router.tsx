@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { usePerfil } from '@/db/consultas'
+import { useEstadoSync, usePerfil } from '@/db/consultas'
 import { useVoltarAndroid } from '@/nativo/voltar'
 import { contaFalsaAtiva, useConta } from '@/nuvem/conta'
 import { nuvemConfigurada } from '@/nuvem/supabase'
@@ -21,13 +21,17 @@ function ExigeConta() {
   useVoltarAndroid()
   const conta = useConta()
   const perfil = usePerfil()
+  const sync = useEstadoSync()
   const { pathname } = useLocation()
   const livre = ROTAS_LIVRES.includes(pathname)
   if (import.meta.env.DEV && !nuvemConfigurada && !contaFalsaAtiva()) return <ConfiguracaoAusente />
-  if (conta.estado === 'carregando' || perfil === undefined) return <Carregando />
+  if (conta.estado === 'carregando' || perfil === undefined || sync === undefined)
+    return <Carregando />
   if (conta.estado === 'fora') return livre ? <Outlet /> : <Navigate to="/entrar" replace />
   if (livre) return <Navigate to="/" replace />
   if (pathname === '/primeiro-acesso') return <Outlet />
+  if (sync?.uid !== conta.usuario.uid && !contaFalsaAtiva())
+    return <Navigate to="/primeiro-acesso" replace />
   if (perfil === null && pathname !== '/abertura') return <Navigate to="/abertura" replace />
   if (perfil !== null && pathname === '/abertura') return <Navigate to="/" replace />
   return <Outlet />

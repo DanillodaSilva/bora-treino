@@ -33,6 +33,7 @@ export interface RepositorioNuvem {
     limite: number,
   ): Promise<DocumentoNuvem[]>
   existePerfil(uid: string): Promise<boolean>
+  contar(uid: string): Promise<number>
   apagarTudo(uid: string): Promise<void>
 }
 
@@ -101,6 +102,11 @@ export class MemoriaRepositorio implements RepositorioNuvem {
     this.conferirRede()
     const doc = this.docs.get(`${uid}|perfil|perfil`)
     return Boolean(doc && !doc.excluido)
+  }
+
+  async contar(uid: string): Promise<number> {
+    this.conferirRede()
+    return [...this.docs.values()].filter((d) => d.uid === uid).length
   }
 
   async apagarTudo(uid: string): Promise<void> {

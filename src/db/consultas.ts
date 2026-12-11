@@ -6,6 +6,10 @@ import { db } from './banco'
 import { empacotar, lerPacote } from './pacotes'
 import { fichaAtiva, seriesAnterioresDaChave, ultimasSeriesDaChave } from './repositorios'
 
+export function useEstadoSync() {
+  return useLiveQuery(async () => (await db.sync.get('estado')) ?? null, [])
+}
+
 export function usePerfil(): Perfil | null | undefined {
   return useLiveQuery(async () => (await db.perfil.get('perfil')) ?? null, [])
 }

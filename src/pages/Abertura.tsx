@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input'
 import { importarBackup } from '@/db/backup'
 import { novoId } from '@/db/banco'
 import { salvarFichaCompleta, salvarPerfil, salvarPesagem } from '@/db/repositorios'
+import { useConta } from '@/nuvem/conta'
 import { agora, hojeISO } from '@/dominio/datas'
 import { baixarModelo } from '@/importacao/baixarModelo'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
@@ -63,7 +64,7 @@ export default function Abertura() {
     resolver: zodResolver(esquema),
     mode: 'onTouched',
     defaultValues: {
-      nome: '',
+      nome: useConta.getState().usuario?.nome ?? '',
       nascimento: '',
       alturaCm: 170,
       pesoKg: undefined,

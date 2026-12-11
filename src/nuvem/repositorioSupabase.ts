@@ -99,6 +99,14 @@ export class SupabaseRepositorio implements RepositorioNuvem {
     return (count ?? 0) > 0
   }
 
+  async contar(uid: string): Promise<number> {
+    const { count, error } = await chamar(() =>
+      this.cliente.from('registros').select('id', { count: 'exact', head: true }).eq('uid', uid),
+    )
+    if (error) falha(error)
+    return count ?? 0
+  }
+
   async apagarTudo(): Promise<void> {
     const { error } = await chamar(() => this.cliente.rpc('excluir_conta'))
     if (error) falha(error)
