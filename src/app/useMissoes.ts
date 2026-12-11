@@ -1,7 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { db } from '@/db/banco'
 import { useFichaAtiva, useHistorico, usePerfil, usePesagens } from '@/db/consultas'
+import { visualValido } from '@/dominio/loja'
 import { hojeISO, inicioSemana } from '@/dominio/datas'
+import { calcularMascote, ganhosPorDia } from '@/dominio/mascote'
+import { calcularMedalhas, type EstadoMedalha } from '@/dominio/medalhas'
 import { estadoMissoes, sementeMissoes, type EstadoMissoes } from '@/dominio/missoes'
 import { useAgora } from '@/lib/useAgora'
 import { useConta } from '@/nuvem/conta'
@@ -32,4 +35,48 @@ export function useMissoesDesde(): void {
       void db.perfil.update('perfil', { missoesDesde: inicioSemana(hojeISO()) })
     }
   }, [perfil])
+}
+
+export function useMedalhas(): EstadoMedalha[] | undefined {
+  const perfil = usePerfil()
+  const historico = useHistorico()
+  const pesagens = usePesagens()
+  const missoes = useMissoes()
+  const hoje = hojeISO(useAgora(60_000))
+  return useMemo(() => {
+    if (!perfil || !historico || !pesagens || !missoes) return undefined
+    const base = {
+      sessoes: historico.sessoes,
+      series: historico.series,
+      diasPorSemana: perfil.diasPorSemana,
+    }
+    return calcularMedalhas({
+      ...base,
+      pesagens,
+      hoje,
+      missoes: missoes.historico,
+      xpPorDia: ganhosPorDia({ ...base, missoes: missoes.recompensas }),
+    })
+  }, [perfil, historico, pesagens, missoes, hoje])
+}
+
+export function useVisualCapi() {
+  const perfil = usePerfil()
+  const historico = useHistorico()
+  const missoes = useMissoes()
+  return useMemo(() => {
+    const estagio = calcularMascote({
+      sessoes: historico?.sessoes ?? [],
+      series: historico?.series ?? [],
+      diasPorSemana: perfil?.diasPorSemana ?? 3,
+      treinos: [],
+      agora: new Date(),
+      missoes: missoes?.recompensas,
+    }).estagio
+    return {
+      estagio,
+      nome: perfil?.nomeMascote ?? 'Capi',
+      itens: visualValido(perfil?.visual, perfil?.compras),
+    }
+  }, [perfil, historico, missoes])
 }

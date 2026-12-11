@@ -76,6 +76,16 @@ export async function comprarItem(id: string): Promise<ResultadoCompra> {
   })
 }
 
+export async function marcarMedalhasVistas(ids: string[]): Promise<void> {
+  await db.transaction('rw', db.perfil, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return
+    const vistas = perfil.medalhasVistas ?? []
+    const novas = ids.filter((id) => !vistas.includes(id))
+    if (novas.length) await db.perfil.update('perfil', { medalhasVistas: [...vistas, ...novas] })
+  })
+}
+
 export async function equiparItem(encaixe: Encaixe, id: string | null): Promise<void> {
   await db.transaction('rw', db.perfil, async () => {
     const perfil = await db.perfil.get('perfil')

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { motion } from 'motion/react'
 import {
   ChevronRight,
   ClipboardList,
@@ -27,7 +28,10 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { z } from 'zod'
-import { useMissoes } from '@/app/useMissoes'
+import { molaSuave } from '@/app/movimento'
+import { useMedalhas, useMissoes } from '@/app/useMissoes'
+import { MedalhaIcone } from '@/components/motivacao/MedalhaIcone'
+import { MEDALHAS } from '@/dominio/medalhas'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
@@ -95,6 +99,7 @@ export default function Perfil() {
     [historico, perfil?.diasPorSemana, ficha, instante, missoes],
   )
   const estreia = useEstreiaHumor(historico ? mascote.humor : 'feliz')
+  const conquistadas = useMedalhas()?.filter((m) => m.conquistada).length
 
   if (!perfil || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
   const faixa = estadoDoXp(mascote.xp)
@@ -145,6 +150,23 @@ export default function Perfil() {
         </div>
       </section>
 
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.98 }}
+        transition={molaSuave}
+        onClick={() => navigate('/medalhas')}
+        className="cartao mt-3 flex w-full items-center gap-3 p-4 text-left"
+      >
+        <MedalhaIcone nivel="ouro" conquistada={!!conquistadas} tamanho={44} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-heading">Medalhas</span>
+          <span className="block text-label text-muted-foreground">
+            {conquistadas ?? 0} de {MEDALHAS.length}
+          </span>
+        </span>
+        <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+      </motion.button>
+
       <Secao titulo="Seus dados" acao={{ rotulo: 'Editar', aoClicar: () => setEditando(true) }}>
         <Dado rotulo="Nome" valor={perfil.nome} />
         <Dado
@@ -192,6 +214,10 @@ export default function Perfil() {
         xp={mascote.xp}
         nome={perfil.nomeMascote}
         aoFechar={() => setEvolucao(false)}
+        aoVerMedalhas={() => {
+          setEvolucao(false)
+          navigate('/medalhas')
+        }}
       />
     </main>
   )
@@ -411,12 +437,14 @@ function FolhaEvolucao({
   xp,
   nome,
   aoFechar,
+  aoVerMedalhas,
 }: {
   aberta: boolean
   estagio: number
   xp: number
   nome: string
   aoFechar: () => void
+  aoVerMedalhas: () => void
 }) {
   return (
     <Folha
@@ -459,6 +487,9 @@ function FolhaEvolucao({
           )
         })}
       </ol>
+      <Button variant="secondary" className="mt-2 mb-2 w-full" onClick={aoVerMedalhas}>
+        Ver medalhas
+      </Button>
     </Folha>
   )
 }

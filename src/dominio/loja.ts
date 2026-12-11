@@ -8,6 +8,7 @@ export interface ItemLoja {
   nome: string
   encaixe: Encaixe
   preco: number
+  medalha?: string
 }
 
 export const ITENS_LOJA: ItemLoja[] = [
@@ -32,6 +33,10 @@ export const NOMES_ENCAIXE: Record<Encaixe, string> = {
   corpo: 'Roupa',
   costas: 'Costas',
   mao: 'Mão',
+}
+
+export function itemDaMedalha(medalha: string): ItemLoja | undefined {
+  return ITENS_LOJA.find((i) => i.medalha === medalha)
 }
 
 export function itemPorId(id: string | undefined): ItemLoja | undefined {

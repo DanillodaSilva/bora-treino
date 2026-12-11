@@ -1,6 +1,7 @@
 import { CalendarDays, ChartLine, House, UserRound, type LucideIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { NavLink, useLocation, useNavigationType, useOutlet } from 'react-router-dom'
+import { ComemoracaoMedalhas } from '@/components/motivacao/ComemoracaoMedalhas'
 import { useEstadoSync } from '@/db/consultas'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
@@ -33,6 +34,7 @@ export function Layout() {
       >
         {outlet}
       </motion.div>
+      <ComemoracaoMedalhas />
       <nav
         aria-label="Navegação principal"
         hidden={tecladoAberto}
