@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { db } from '@/db/banco'
+import { TABELAS_SINCRONIZADAS, transacaoSemMarcas } from '@/db/marcarAlteracoes'
 import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 
 export interface DadosBackup {
@@ -191,8 +192,8 @@ export async function importarBackup(json: unknown): Promise<void> {
   if (d.sessoes.filter((s) => s.status === 'em_andamento').length > 1) {
     throw new Error('Backup inválido: mais de um treino em andamento.')
   }
-  await db.transaction('rw', db.tables, async () => {
-    await Promise.all(db.tables.map((t) => t.clear()))
+  await db.transaction('rw', tabelasDeDados(), async () => {
+    for (const t of tabelasDeDados()) await t.clear()
     if (d.perfil) await db.perfil.add(d.perfil)
     await db.fichas.bulkAdd(d.fichas)
     await db.treinos.bulkAdd(d.treinos)
@@ -203,8 +204,13 @@ export async function importarBackup(json: unknown): Promise<void> {
   })
 }
 
+function tabelasDeDados() {
+  return [...TABELAS_SINCRONIZADAS.map((n) => db.table(n)), db.pacotes]
+}
+
 export async function apagarTudo(): Promise<void> {
-  await db.transaction('rw', db.tables, async () => {
-    await Promise.all(db.tables.map((t) => t.clear()))
+  await db.transaction('rw', db.tables, async (tx) => {
+    transacaoSemMarcas(tx)
+    for (const t of db.tables) await t.clear()
   })
 }

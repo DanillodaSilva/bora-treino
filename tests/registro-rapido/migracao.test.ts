@@ -35,8 +35,8 @@ afterEach(async () => {
   await db.open()
 })
 
-describe('migração do Dexie para a versão 3', () => {
-  it('mantém os dados da versão 2 e cria o índice origemId', async () => {
+describe('migração do Dexie a partir da versão 2', () => {
+  it('mantém os dados da versão 2, cria o índice origemId e refaz o cache', async () => {
     db.close()
     await Dexie.delete('bora-db')
     const antigo = new Dexie('bora-db')
@@ -57,10 +57,10 @@ describe('migração do Dexie para a versão 3', () => {
     antigo.close()
 
     await db.open()
-    expect(db.verno).toBe(3)
-    expect(await db.sessoes.get(sessao.id)).toEqual(sessao)
-    expect(await db.series.get(serie.id)).toEqual(serie)
-    expect(await db.pacotes.count()).toBe(1)
+    expect(db.verno).toBe(4)
+    expect(await db.sessoes.get(sessao.id)).toEqual({ ...sessao, atualizadoEm: expect.any(String) })
+    expect(await db.series.get(serie.id)).toEqual({ ...serie, atualizadoEm: expect.any(String) })
+    expect(await db.pacotes.count()).toBe(0)
     const indices = db.series.schema.indexes.map((i) => i.name)
     expect(indices).toContain('origemId')
 

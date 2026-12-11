@@ -22,6 +22,7 @@ export type Experiencia = 'iniciante' | 'intermediario' | 'avancado'
 export type OrigemFicha = 'modelo' | 'sintaxe' | 'livre' | 'manual' | 'exemplo'
 
 export interface Perfil {
+  atualizadoEm?: string
   id: 'perfil'
   nome: string
   nascimento: DataISO | null
@@ -49,6 +50,7 @@ export interface ConfigUnidade {
 }
 
 export interface Ficha {
+  atualizadoEm?: string
   id: Id
   nome: string
   inicio: DataISO
@@ -59,6 +61,7 @@ export interface Ficha {
 }
 
 export interface Treino {
+  atualizadoEm?: string
   id: Id
   fichaId: Id
   letra: string
@@ -68,6 +71,7 @@ export interface Treino {
 }
 
 export interface ExercicioPlano {
+  atualizadoEm?: string
   id: Id
   treinoId: Id
   ordem: number
@@ -88,6 +92,7 @@ export type TipoSessao = 'completa' | 'checkin'
 export type StatusSessao = 'em_andamento' | 'concluida'
 
 export interface Sessao {
+  atualizadoEm?: string
   id: Id
   data: DataISO
   treinoId: Id | null
@@ -102,6 +107,7 @@ export interface Sessao {
 }
 
 export interface Serie {
+  atualizadoEm?: string
   id: Id
   sessaoId: Id
   exercicioId: Id | null
@@ -119,6 +125,7 @@ export interface Serie {
 }
 
 export interface Pesagem {
+  atualizadoEm?: string
   id: Id
   data: DataISO
   pesoKg: number

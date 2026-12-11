@@ -62,6 +62,12 @@ async function criar(ativa: boolean) {
   return { f, treino, ex }
 }
 
+function semDatas(valor: unknown): unknown {
+  return JSON.parse(
+    JSON.stringify(valor, (k, v: unknown) => (k === 'atualizadoEm' ? undefined : v)),
+  )
+}
+
 beforeEach(async () => {
   await apagarTudo()
 })
@@ -105,7 +111,9 @@ describe('banco', () => {
     await apagarTudo()
     await importarBackup(json)
     const depois = await exportarBackup()
-    expect({ ...depois, exportadoEm: '' }).toEqual({ ...antes, exportadoEm: '' })
+    expect(semDatas({ ...depois, exportadoEm: '' })).toEqual(
+      semDatas({ ...antes, exportadoEm: '' }),
+    )
   })
 
   it('só uma sessão em andamento', async () => {

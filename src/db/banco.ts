@@ -1,11 +1,21 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { ExercicioPlano, Ficha, Id, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { invalidarPacotes } from './invalidarPacotes'
+import { type Exclusao, marcarAlteracoes, TABELAS_SINCRONIZADAS } from './marcarAlteracoes'
 
 export interface Pacote {
   sessaoId: Id
   versao: string
   series: string
+}
+
+export interface EstadoSync {
+  chave: 'estado'
+  uid: string | null
+  ultimoEnvio: string | null
+  ultimoRecebimento: string | null
+  pendentes: number
+  ultimoErro: string | null
 }
 
 export class BancoBora extends Dexie {
@@ -17,9 +27,11 @@ export class BancoBora extends Dexie {
   series!: EntityTable<Serie, 'id'>
   pesagens!: EntityTable<Pesagem, 'id'>
   pacotes!: EntityTable<Pacote, 'sessaoId'>
+  exclusoes!: EntityTable<Exclusao, 'id'>
+  sync!: EntityTable<EstadoSync, 'chave'>
 
-  constructor() {
-    super('bora-db')
+  constructor(nome = 'bora-db') {
+    super(nome)
     this.version(1).stores({
       perfil: 'id',
       fichas: 'id, ativa',
@@ -31,7 +43,30 @@ export class BancoBora extends Dexie {
     })
     this.version(2).stores({ pacotes: 'sessaoId' })
     this.version(3).stores({ series: 'id, sessaoId, chave, [chave+sessaoId], origemId' })
+    this.version(4)
+      .stores({
+        perfil: 'id, atualizadoEm',
+        fichas: 'id, ativa, atualizadoEm',
+        treinos: 'id, fichaId, atualizadoEm',
+        exercicios: 'id, treinoId, chave, atualizadoEm',
+        sessoes: 'id, data, status, treinoId, atualizadoEm',
+        series: 'id, sessaoId, chave, [chave+sessaoId], origemId, atualizadoEm',
+        pesagens: 'id, data, atualizadoEm',
+        exclusoes: 'id, tabela, em',
+        sync: 'chave',
+      })
+      .upgrade(async (tx) => {
+        const em = new Date().toISOString()
+        for (const nome of TABELAS_SINCRONIZADAS)
+          await tx
+            .table(nome)
+            .toCollection()
+            .modify((linha: { atualizadoEm?: string }) => {
+              linha.atualizadoEm = em
+            })
+      })
     this.use(invalidarPacotes)
+    this.use(marcarAlteracoes)
   }
 }
 
