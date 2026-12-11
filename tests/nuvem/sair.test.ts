@@ -109,12 +109,23 @@ describe('sair da conta', () => {
 
   it('"Sair mesmo assim" esvazia o banco e os stores guardados', async () => {
     await db.sessoes.add(sessao())
-    useUi.setState({ tema: 'escuro', rapidoLigado: true })
+    useUi.setState({
+      tema: 'escuro',
+      rapidoLigado: true,
+      descansoBloqueio: false,
+      lembreteLigado: true,
+      lembreteHora: '06:30',
+      lembreteDias: [1, 3],
+    })
     useDescanso.getState().iniciar('sessao-1', 90)
     await limparLocal()
     for (const t of db.tables) expect(await t.count()).toBe(0)
     expect(useUi.getState().tema).toBe('sistema')
     expect(useUi.getState().rapidoLigado).toBe(false)
+    expect(useUi.getState().descansoBloqueio).toBe(true)
+    expect(useUi.getState().lembreteLigado).toBe(false)
+    expect(useUi.getState().lembreteHora).toBe('18:00')
+    expect(useUi.getState().lembreteDias).toBeNull()
     expect(useDescanso.getState().fimEm).toBeNull()
     expect(localStorage.getItem('bora-ui')).toBeNull()
     expect(localStorage.getItem('bora-descanso')).toBeNull()

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { avisoDescanso, podePerguntarDescanso } from '@/dominio/descanso'
 import { destinoDoLink } from '@/app/linksBora'
+import { useDescanso } from '@/store/descanso'
 
 const blocos = [
   {
@@ -48,5 +49,24 @@ describe('descanso', () => {
     expect(destinoDoLink('bora://sessao/a%20b')).toBeNull()
     expect(destinoDoLink('https://exemplo.com/sessao/1')).toBeNull()
     expect(destinoDoLink('bora://apagar/tudo')).toBeNull()
+  })
+})
+
+describe('descanso na loja de estado', () => {
+  it('guarda o aviso e acompanha o fim mudado pela notificação', () => {
+    const aviso = {
+      texto: 'Próxima: série 2 de 4 do Supino',
+      fimTexto: 'Bora pra série 2 de 4 do Supino',
+    }
+    useDescanso.getState().iniciar('s1', 90, aviso)
+    const { fimEm } = useDescanso.getState()
+    expect(useDescanso.getState().aviso).toEqual(aviso)
+    useDescanso.getState().definirFim(fimEm! + 30_000)
+    expect(useDescanso.getState().fimEm).toBe(fimEm! + 30_000)
+    expect(useDescanso.getState().totalSeg).toBe(120)
+    useDescanso.getState().encerrar()
+    expect(useDescanso.getState().aviso).toBeNull()
+    useDescanso.getState().definirFim(123)
+    expect(useDescanso.getState().fimEm).toBeNull()
   })
 })
