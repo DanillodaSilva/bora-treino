@@ -2,6 +2,7 @@ import { apagarTudo } from '@/db/backup'
 import { db } from '@/db/banco'
 import { descansoNativo } from '@/nativo/descanso'
 import { registroRapido } from '@/nativo/registroRapido'
+import { widgetNativo } from '@/nativo/widget'
 import { useDescanso } from '@/store/descanso'
 import { useUi } from '@/store/ui'
 import { sairDoLogin } from './conta'
@@ -43,6 +44,9 @@ export async function limparLocal(): Promise<void> {
   useDescanso.getState().encerrar()
   await descansoNativo()
     .encerrar()
+    .catch(() => undefined)
+  await widgetNativo()
+    .limpar()
     .catch(() => undefined)
   useDescanso.persist.clearStorage()
   useUi.setState(UI_INICIAL)

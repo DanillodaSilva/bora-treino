@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/widget_capi"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:contentDescription="@string/widget_capi"
+        android:scaleType="fitCenter"
+        android:src="@mipmap/ic_launcher_round" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_linha1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="@string/widget_previa_linha1"
+            android:textColor="@color/rr_texto"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_linha2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/widget_previa_linha2"
+            android:textColor="@color/rr_secundario"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_linha3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/widget_previa_linha3"
+            android:textColor="@color/rr_secundario"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/widget_botao"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/widget_botao"
+            android:minWidth="112dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/widget_comecar"
+            android:textAllCaps="false"
+            android:textColor="@color/rr_sobre_laranja"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

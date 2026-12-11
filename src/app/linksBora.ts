@@ -30,6 +30,13 @@ const tratadores: Partial<Record<DestinoLink['tipo'], Tratador>> = {
     const { router } = await import('./router')
     await router.navigate(`/sessao/${d.id}`)
   },
+  treinoHoje: async () => {
+    const [{ router }, { abrirTreinoDeHoje }] = await Promise.all([
+      import('./router'),
+      import('./treinoDeHoje'),
+    ])
+    await router.navigate(await abrirTreinoDeHoje())
+  },
 }
 
 export function tratarLink(tipo: DestinoLink['tipo'], tratador: Tratador): void {

@@ -7,6 +7,13 @@
     <string name="servico_canal">Treino aberto</string>
     <string name="descanso_canal">Descanso</string>
     <string name="descanso_fim_canal">Fim do descanso</string>
+    <string name="widget_nome">Treino do dia</string>
+    <string name="widget_descricao">O treino de hoje e a Capi na tela inicial</string>
+    <string name="widget_capi">Capi, sua mascote</string>
+    <string name="widget_comecar">Começar</string>
+    <string name="widget_previa_linha1">Hoje: Treino A</string>
+    <string name="widget_previa_linha2">Peito e tríceps</string>
+    <string name="widget_previa_linha3">Sequência: 4 semanas</string>
     <string name="servico_canal_descricao">Aviso discreto enquanto o Bora espera a tela acender para abrir o registro da série.</string>
     <string name="servico_titulo">Treino em andamento</string>
     <string name="servico_texto">Acenda a tela para anotar a série.</string>
