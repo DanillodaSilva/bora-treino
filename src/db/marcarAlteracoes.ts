@@ -30,6 +30,17 @@ export interface Exclusao {
 }
 
 const EXCLUSOES = 'exclusoes'
+const ouvintes = new Set<() => void>()
+
+export function ouvirAlteracoes(ouvinte: () => void): () => void {
+  ouvintes.add(ouvinte)
+  return () => ouvintes.delete(ouvinte)
+}
+
+function avisar<T>(resultado: T): T {
+  for (const ouvinte of ouvintes) ouvinte()
+  return resultado
+}
 const sincronizadas = new Set<string>(TABELAS_SINCRONIZADAS)
 const semMarcas = new WeakSet<object>()
 
@@ -112,27 +123,32 @@ export const marcarAlteracoes: Middleware<DBCore> = {
                       values: req.values.map((v) => carimbar(v, em)),
                     }
               const ids = idsDosValores(tabela, req.values)
-              return tabela.mutate(final).then((resultado) =>
-                ids.length
-                  ? exclusoes()
-                      .mutate({ type: 'delete', trans: req.trans, keys: ids })
-                      .then(() => resultado)
-                  : resultado,
-              )
+              return tabela
+                .mutate(final)
+                .then((resultado) =>
+                  ids.length
+                    ? exclusoes()
+                        .mutate({ type: 'delete', trans: req.trans, keys: ids })
+                        .then(() => resultado)
+                    : resultado,
+                )
+                .then(avisar)
             }
-            return idsApagados(tabela, req).then((ids) =>
-              tabela.mutate(req).then((resultado) =>
-                ids.length
-                  ? exclusoes()
-                      .mutate({
-                        type: 'put',
-                        trans: req.trans,
-                        values: ids.map((id) => ({ id, tabela: nome, em })),
-                      })
-                      .then(() => resultado)
-                  : resultado,
-              ),
-            )
+            return idsApagados(tabela, req)
+              .then((ids) =>
+                tabela.mutate(req).then((resultado) =>
+                  ids.length
+                    ? exclusoes()
+                        .mutate({
+                          type: 'put',
+                          trans: req.trans,
+                          values: ids.map((id) => ({ id, tabela: nome, em })),
+                        })
+                        .then(() => resultado)
+                    : resultado,
+                ),
+              )
+              .then(avisar)
           },
         }
       },

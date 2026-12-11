@@ -1,0 +1,187 @@
+import type { Table } from 'dexie'
+import type { BancoBora, EstadoSync } from '@/db/banco'
+import {
+  type Exclusao,
+  TABELAS_SINCRONIZADAS,
+  type TabelaSincronizada,
+  transacaoSemMarcas,
+} from '@/db/marcarAlteracoes'
+import { agora } from '@/dominio/datas'
+import {
+  type Cursor,
+  type DocumentoNuvem,
+  type Envio,
+  ErroDeRede,
+  type RepositorioNuvem,
+} from './repositorio'
+
+export const LOTE_ENVIO = 400
+export const PAGINA_RECEBIMENTO = 500
+export const SOBREPOSICAO_MS = 120_000
+
+type Linha = Record<string, unknown> & { id: string; atualizadoEm?: string }
+
+export interface ResultadoRodada {
+  ok: boolean
+  estado: EstadoSync
+  erro?: 'rede' | 'sem-vinculo' | 'outro'
+}
+
+export function estadoInicial(uid: string | null): EstadoSync {
+  return {
+    chave: 'estado',
+    uid,
+    ultimoEnvio: null,
+    ultimoRecebimento: null,
+    pendentes: 0,
+    ultimoErro: null,
+  }
+}
+
+function tabela(banco: BancoBora, nome: TabelaSincronizada): Table<Linha, string> {
+  return banco.table(nome)
+}
+
+function inicioDoEnvio(estado: EstadoSync): string | null {
+  const ultimo = estado.ultimoEnvio
+  return ultimo && agora().toISOString() >= ultimo ? ultimo : null
+}
+
+async function coletar(banco: BancoBora, desde: string | null) {
+  return banco.transaction('r', [...TABELAS_SINCRONIZADAS, 'exclusoes'], async () => {
+    const itens: Envio[] = []
+    for (const nome of TABELAS_SINCRONIZADAS) {
+      const t = tabela(banco, nome)
+      const linhas = desde
+        ? await t.where('atualizadoEm').above(desde).toArray()
+        : await t.toArray()
+      for (const linha of linhas)
+        itens.push({
+          tabela: nome,
+          id: linha.id,
+          dados: linha,
+          atualizadoEm: linha.atualizadoEm ?? agora().toISOString(),
+          excluido: false,
+        })
+    }
+    const exclusoes = desde
+      ? await banco.exclusoes.where('em').above(desde).toArray()
+      : await banco.exclusoes.toArray()
+    for (const e of exclusoes)
+      itens.push({ tabela: e.tabela, id: e.id, dados: null, atualizadoEm: e.em, excluido: true })
+    return { itens, exclusoes }
+  })
+}
+
+export async function contarPendentes(banco: BancoBora, estado: EstadoSync): Promise<number> {
+  const desde = inicioDoEnvio(estado)
+  let total = 0
+  for (const nome of TABELAS_SINCRONIZADAS) {
+    const t = tabela(banco, nome)
+    total += desde ? await t.where('atualizadoEm').above(desde).count() : await t.count()
+  }
+  total += desde
+    ? await banco.exclusoes.where('em').above(desde).count()
+    : await banco.exclusoes.count()
+  return total
+}
+
+async function enviar(banco: BancoBora, repo: RepositorioNuvem, uid: string, estado: EstadoSync) {
+  const { itens, exclusoes } = await coletar(banco, inicioDoEnvio(estado))
+  if (!itens.length) return estado.ultimoEnvio
+  for (let i = 0; i < itens.length; i += LOTE_ENVIO)
+    await repo.enviarLote(uid, itens.slice(i, i + LOTE_ENVIO))
+  await apagarExclusoesEnviadas(banco, exclusoes)
+  const maior = itens.reduce((m, i) => (i.atualizadoEm > m ? i.atualizadoEm : m), '')
+  return estado.ultimoEnvio && estado.ultimoEnvio > maior ? estado.ultimoEnvio : maior
+}
+
+async function apagarExclusoesEnviadas(banco: BancoBora, enviadas: readonly Exclusao[]) {
+  if (!enviadas.length) return
+  await banco.transaction('rw', banco.exclusoes, async () => {
+    for (const e of enviadas) {
+      const atual = await banco.exclusoes.get(e.id)
+      if (atual && atual.em === e.em) await banco.exclusoes.delete(e.id)
+    }
+  })
+}
+
+export async function aplicarDocumentos(banco: BancoBora, docs: readonly DocumentoNuvem[]) {
+  await banco.transaction('rw', [...TABELAS_SINCRONIZADAS, 'exclusoes'], async (tx) => {
+    transacaoSemMarcas(tx)
+    for (const doc of docs) {
+      if (!(TABELAS_SINCRONIZADAS as readonly string[]).includes(doc.tabela)) continue
+      const t = tabela(banco, doc.tabela)
+      const exclusao = await banco.exclusoes.get(doc.id)
+      if (exclusao && exclusao.em > doc.atualizadoEm) continue
+      const local = await t.get(doc.id)
+      if (local?.atualizadoEm && local.atualizadoEm > doc.atualizadoEm) continue
+      if (exclusao) await banco.exclusoes.delete(doc.id)
+      if (doc.excluido) {
+        if (local) await t.delete(doc.id)
+      } else if (doc.dados) {
+        await t.put({ ...doc.dados, id: doc.id, atualizadoEm: doc.atualizadoEm } as Linha)
+      }
+    }
+  })
+}
+
+function maisRecente(a: string | null, b: string): string {
+  return a && Date.parse(a) > Date.parse(b) ? a : b
+}
+
+async function receber(banco: BancoBora, repo: RepositorioNuvem, uid: string, estado: EstadoSync) {
+  const desde = estado.ultimoRecebimento
+    ? new Date(Date.parse(estado.ultimoRecebimento) - SOBREPOSICAO_MS).toISOString()
+    : null
+  let apos: Cursor | null = null
+  let ultimo = estado.ultimoRecebimento
+  for (;;) {
+    const docs = await repo.receberDesde(uid, desde, apos, PAGINA_RECEBIMENTO)
+    if (!docs.length) break
+    await aplicarDocumentos(banco, docs)
+    const fim = docs[docs.length - 1]
+    apos = { servidorEm: fim.servidorEm, tabela: fim.tabela, id: fim.id }
+    ultimo = maisRecente(ultimo, fim.servidorEm)
+    if (docs.length < PAGINA_RECEBIMENTO) break
+  }
+  return ultimo
+}
+
+async function rodada(
+  banco: BancoBora,
+  repo: RepositorioNuvem,
+  uid: string,
+): Promise<ResultadoRodada> {
+  const salvo = await banco.sync.get('estado')
+  if (!salvo || salvo.uid !== uid)
+    return { ok: false, erro: 'sem-vinculo', estado: salvo ?? estadoInicial(null) }
+  const estado = { ...salvo }
+  try {
+    estado.ultimoEnvio = await enviar(banco, repo, uid, estado)
+    estado.ultimoRecebimento = await receber(banco, repo, uid, estado)
+    estado.ultimoErro = null
+    estado.pendentes = await contarPendentes(banco, estado)
+    await banco.sync.put(estado)
+    return { ok: true, estado }
+  } catch (e) {
+    const rede = e instanceof ErroDeRede
+    estado.ultimoErro = rede ? 'Sem internet.' : e instanceof Error ? e.message : String(e)
+    estado.pendentes = await contarPendentes(banco, estado)
+    await banco.sync.put(estado)
+    return { ok: false, erro: rede ? 'rede' : 'outro', estado }
+  }
+}
+
+const travas = new WeakMap<BancoBora, Promise<unknown>>()
+
+export function sincronizar(
+  banco: BancoBora,
+  repo: RepositorioNuvem,
+  uid: string,
+): Promise<ResultadoRodada> {
+  const anterior = travas.get(banco) ?? Promise.resolve()
+  const atual = anterior.catch(() => undefined).then(() => rodada(banco, repo, uid))
+  travas.set(banco, atual)
+  return atual
+}
