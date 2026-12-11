@@ -16,6 +16,8 @@ export interface EstadoSync {
   ultimoRecebimento: string | null
   pendentes: number
   ultimoErro: string | null
+  sincronizadoEm?: string | null
+  pendenteDesde?: string | null
 }
 
 export class BancoBora extends Dexie {

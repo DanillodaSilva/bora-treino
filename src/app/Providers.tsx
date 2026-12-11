@@ -5,6 +5,7 @@ import { pedirPersistencia } from '@/db/banco'
 import { aplicarBarraStatus } from '@/nativo/barraStatus'
 import { useTecladoNativo } from '@/nativo/teclado'
 import { iniciarConta } from '@/nuvem/conta'
+import { useMotorNuvem } from '@/nuvem/motor'
 import { useUi } from '@/store/ui'
 import { useRegistroRapido } from './useRegistroRapido'
 
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useTemaAplicado()
   useTecladoNativo()
   useRegistroRapido()
+  useMotorNuvem()
   useEffect(() => {
     iniciarConta()
     void pedirPersistencia()

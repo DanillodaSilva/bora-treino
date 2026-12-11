@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
+import { CartaoConta } from '@/components/shared/CartaoConta'
 import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { Folha } from '@/components/shared/Folha'
@@ -97,6 +98,7 @@ export default function Perfil() {
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
       <h1 className="mb-3 text-title">Perfil</h1>
+      <CartaoConta />
 
       <section className="cartao flex flex-col gap-3 p-4" aria-labelledby="titulo-mascote">
         <div className="flex items-center gap-3">

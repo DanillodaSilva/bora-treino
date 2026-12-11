@@ -1,7 +1,10 @@
 import { CalendarDays, ChartLine, House, UserRound, type LucideIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { NavLink, useLocation, useNavigationType, useOutlet } from 'react-router-dom'
+import { useEstadoSync } from '@/db/consultas'
+import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
+import { pendenteHaMaisDeUmDia } from '@/nuvem/status'
 import { useUi } from '@/store/ui'
 import { DUR_BASE, EASE_SAIDA, mola } from './movimento'
 
@@ -17,6 +20,9 @@ export function Layout() {
   const { pathname } = useLocation()
   const reduzido = useReducedMotion()
   const tecladoAberto = useUi((s) => s.tecladoAberto)
+  const sync = useEstadoSync()
+  const instante = useAgora(60_000)
+  const atrasado = pendenteHaMaisDeUmDia(sync, instante)
   return (
     <>
       <motion.div
@@ -59,6 +65,12 @@ export function Layout() {
                         strokeWidth={isActive ? 2.4 : 2}
                         aria-hidden
                       />
+                      {rota === '/perfil' && atrasado && (
+                        <span
+                          className="absolute top-1 right-3.5 size-2 rounded-full bg-aviso ring-2 ring-card"
+                          aria-hidden
+                        />
+                      )}
                     </span>
                     <span
                       className={cn(
@@ -67,6 +79,9 @@ export function Layout() {
                       )}
                     >
                       {rotulo}
+                      {rota === '/perfil' && atrasado && (
+                        <span className="sr-only"> (alterações esperando a nuvem)</span>
+                      )}
                     </span>
                   </>
                 )}

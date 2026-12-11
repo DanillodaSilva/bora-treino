@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils'
 import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
 import { vibrar } from '@/nativo/vibrar'
+import { sincronizarAgora } from '@/nuvem/motor'
 import { useDescanso } from '@/store/descanso'
 import { MS_SELO_VOLUME, useRegistroRapido } from '@/store/registroRapido'
 import type { ExercicioPlano, Serie } from '@/tipos'
@@ -243,6 +244,7 @@ export default function Sessao() {
   async function concluir(cardioMin: number | null) {
     setConcluiuAqui(true)
     await concluirSessao(sessao.id, cardioMin)
+    void sincronizarAgora()
     encerrarDescanso()
     vibrar.sucesso()
     navigate(`/sessao/${sessao.id}/resumo`, { replace: true, state: { concluida: true } })
@@ -256,6 +258,7 @@ export default function Sessao() {
       setCancelou(false)
       return
     }
+    void sincronizarAgora()
     encerrarDescanso()
     navigate('/', { replace: true })
     toast('Treino cancelado')

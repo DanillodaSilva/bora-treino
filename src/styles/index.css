@@ -50,6 +50,7 @@
   --ring: var(--p-laranja-600);
   --sucesso: var(--p-verde-700);
   --recorde: var(--p-ouro-700);
+  --aviso: var(--p-ouro-700);
   --info: var(--p-azul-700);
   --grafico-1: var(--p-laranja-700);
   --grafico-2: var(--p-azul-700);
@@ -96,6 +97,7 @@
   --ring: var(--p-laranja-400);
   --sucesso: var(--p-verde-400);
   --recorde: var(--p-ouro-400);
+  --aviso: var(--p-ouro-400);
   --info: var(--p-azul-400);
   --grafico-1: var(--p-laranja-600);
   --grafico-2: var(--p-azul-500);
@@ -135,6 +137,7 @@
   --color-destructive: var(--perigo);
   --color-sucesso: var(--sucesso);
   --color-recorde: var(--recorde);
+  --color-aviso: var(--aviso);
   --color-capi-ouro: var(--capi-ouro);
   --color-info: var(--info);
   --color-grafico-1: var(--grafico-1);

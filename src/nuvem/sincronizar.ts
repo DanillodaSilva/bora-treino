@@ -14,6 +14,7 @@ import {
   ErroDeRede,
   type RepositorioNuvem,
 } from './repositorio'
+import { SEM_INTERNET } from './status'
 
 export const LOTE_ENVIO = 400
 export const PAGINA_RECEBIMENTO = 500
@@ -47,7 +48,14 @@ export function estadoInicial(uid: string | null): EstadoSync {
     ultimoRecebimento: null,
     pendentes: 0,
     ultimoErro: null,
+    sincronizadoEm: null,
+    pendenteDesde: null,
   }
+}
+
+function marcarPendencia(estado: EstadoSync) {
+  const instante = agora().toISOString()
+  estado.pendenteDesde = estado.pendentes > 0 ? (estado.pendenteDesde ?? instante) : null
 }
 
 function tabela(banco: BancoBora, nome: TabelaSincronizada): Table<Linha, string> {
@@ -210,12 +218,15 @@ async function rodada(
     estado.ultimoRecebimento = await receber(banco, repo, uid, estado, opcoes)
     estado.ultimoErro = null
     estado.pendentes = await contarPendentes(banco, estado)
+    estado.sincronizadoEm = agora().toISOString()
+    marcarPendencia(estado)
     await banco.sync.put(estado)
     return { ok: true, estado }
   } catch (e) {
     const rede = e instanceof ErroDeRede
-    estado.ultimoErro = rede ? 'Sem internet.' : e instanceof Error ? e.message : String(e)
+    estado.ultimoErro = rede ? SEM_INTERNET : e instanceof Error ? e.message : String(e)
     estado.pendentes = await contarPendentes(banco, estado)
+    marcarPendencia(estado)
     await banco.sync.put(estado)
     return { ok: false, erro: rede ? 'rede' : 'outro', estado }
   }
