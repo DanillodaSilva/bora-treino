@@ -19,7 +19,19 @@ export const LOTE_ENVIO = 400
 export const PAGINA_RECEBIMENTO = 500
 export const SOBREPOSICAO_MS = 120_000
 
-type Linha = Record<string, unknown> & { id: string; atualizadoEm?: string }
+type Linha = Record<string, unknown> & {
+  id: string
+  atualizadoEm?: string
+  sincronizadoEm?: string
+}
+
+const pendente = (l: Linha) => !l.atualizadoEm || l.sincronizadoEm !== l.atualizadoEm
+
+function semMarcaLocal(linha: Linha): Record<string, unknown> {
+  const dados: Record<string, unknown> = { ...linha }
+  delete dados.sincronizadoEm
+  return dados
+}
 
 export interface ResultadoRodada {
   ok: boolean
@@ -52,14 +64,14 @@ async function coletar(banco: BancoBora, desde: string | null) {
     const itens: Envio[] = []
     for (const nome of TABELAS_SINCRONIZADAS) {
       const t = tabela(banco, nome)
-      const linhas = desde
-        ? await t.where('atualizadoEm').above(desde).toArray()
-        : await t.toArray()
+      const linhas = (
+        desde ? await t.where('atualizadoEm').above(desde).toArray() : await t.toArray()
+      ).filter(pendente)
       for (const linha of linhas)
         itens.push({
           tabela: nome,
           id: linha.id,
-          dados: linha,
+          dados: semMarcaLocal(linha),
           atualizadoEm: linha.atualizadoEm ?? agora().toISOString(),
           excluido: false,
         })
@@ -78,7 +90,9 @@ export async function contarPendentes(banco: BancoBora, estado: EstadoSync): Pro
   let total = 0
   for (const nome of TABELAS_SINCRONIZADAS) {
     const t = tabela(banco, nome)
-    total += desde ? await t.where('atualizadoEm').above(desde).count() : await t.count()
+    total += await (desde ? t.where('atualizadoEm').above(desde) : t.toCollection())
+      .filter(pendente)
+      .count()
   }
   total += desde
     ? await banco.exclusoes.where('em').above(desde).count()
@@ -92,6 +106,7 @@ async function enviar(banco: BancoBora, repo: RepositorioNuvem, uid: string, est
   for (let i = 0; i < itens.length; i += LOTE_ENVIO)
     await repo.enviarLote(uid, itens.slice(i, i + LOTE_ENVIO))
   await apagarExclusoesEnviadas(banco, exclusoes)
+  await marcarEnviadas(banco, itens)
   const maior = itens.reduce((m, i) => (i.atualizadoEm > m ? i.atualizadoEm : m), '')
   return estado.ultimoEnvio && estado.ultimoEnvio > maior ? estado.ultimoEnvio : maior
 }
@@ -102,6 +117,20 @@ async function apagarExclusoesEnviadas(banco: BancoBora, enviadas: readonly Excl
     for (const e of enviadas) {
       const atual = await banco.exclusoes.get(e.id)
       if (atual && atual.em === e.em) await banco.exclusoes.delete(e.id)
+    }
+  })
+}
+
+async function marcarEnviadas(banco: BancoBora, itens: readonly Envio[]) {
+  const vivas = itens.filter((i) => !i.excluido)
+  if (!vivas.length) return
+  await banco.transaction('rw', [...TABELAS_SINCRONIZADAS], async (tx) => {
+    transacaoSemMarcas(tx)
+    for (const item of vivas) {
+      const t = tabela(banco, item.tabela)
+      const atual = await t.get(item.id)
+      if (atual && atual.atualizadoEm === item.atualizadoEm)
+        await t.put({ ...atual, sincronizadoEm: item.atualizadoEm })
     }
   })
 }
@@ -120,7 +149,12 @@ export async function aplicarDocumentos(banco: BancoBora, docs: readonly Documen
       if (doc.excluido) {
         if (local) await t.delete(doc.id)
       } else if (doc.dados) {
-        await t.put({ ...doc.dados, id: doc.id, atualizadoEm: doc.atualizadoEm } as Linha)
+        await t.put({
+          ...doc.dados,
+          id: doc.id,
+          atualizadoEm: doc.atualizadoEm,
+          sincronizadoEm: doc.atualizadoEm,
+        } as Linha)
       }
     }
   })

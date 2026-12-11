@@ -66,12 +66,12 @@ export class MemoriaRepositorio implements RepositorioNuvem {
     this.conferirRede()
     this.envios += 1
     const servidorEm = this.agora()
-    for (const item of itens)
-      this.docs.set(`${uid}|${item.tabela}|${item.id}`, {
-        ...structuredClone(item),
-        uid,
-        servidorEm,
-      })
+    for (const item of itens) {
+      const chave = `${uid}|${item.tabela}|${item.id}`
+      const atual = this.docs.get(chave)
+      if (atual && atual.atualizadoEm > item.atualizadoEm) continue
+      this.docs.set(chave, { ...structuredClone(item), uid, servidorEm })
+    }
   }
 
   async receberDesde(
