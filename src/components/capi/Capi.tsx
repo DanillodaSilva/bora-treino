@@ -235,7 +235,7 @@ export function Capi({
         aria-hidden="true"
         style={{
           overflow: 'visible',
-          filter: silhueta ? 'brightness(0) opacity(0.18)' : undefined,
+          filter: silhueta ? 'var(--capi-silhueta)' : undefined,
         }}
       >
         {humor === 'embalada' && !silhueta && (

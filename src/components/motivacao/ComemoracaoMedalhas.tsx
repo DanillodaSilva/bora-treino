@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { EASE_SAIDA } from '@/app/movimento'
 import { useMedalhas, useVisualCapi } from '@/app/useMissoes'
 import { Capi } from '@/components/capi/Capi'
 import { Button } from '@/components/ui/button'
@@ -23,12 +24,12 @@ function MedalhaGirando({ medalha }: { medalha: Medalha }) {
         }}
         initial={reduzido ? false : { opacity: 0, scale: 0.6 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
+        transition={{ duration: 0.5, ease: EASE_SAIDA }}
       />
       <motion.div
         initial={reduzido ? false : { rotateY: 0 }}
         animate={{ rotateY: reduzido ? 0 : 360 }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.7, ease: EASE_SAIDA }}
       >
         <MedalhaIcone nivel={medalha.nivel} conquistada tamanho={80} />
       </motion.div>

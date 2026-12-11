@@ -74,6 +74,7 @@
   --capi-bochecha: #f2a08b;
   --capi-acessorio: var(--p-laranja-500);
   --capi-ouro: var(--p-ouro-400);
+  --capi-silhueta: brightness(0) opacity(0.18);
 
   --dur-rapida: 150ms;
   --dur-base: 240ms;
@@ -84,6 +85,7 @@
 }
 
 .dark {
+  --capi-silhueta: brightness(0) invert(1) opacity(0.2);
   --background: var(--p-zinco-950);
   --card: var(--p-zinco-900);
   --card-2: var(--p-zinco-850);

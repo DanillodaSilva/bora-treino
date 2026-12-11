@@ -72,9 +72,9 @@ export default function Medalhas() {
       <TopoPilha titulo="Medalhas" subtitulo={`${total} de ${MEDALHAS.length}`} aoVoltar={voltar} />
 
       <div className="mt-2 flex flex-col gap-5">
-        {GRUPOS_MEDALHA.map((grupo) => (
-          <section key={grupo} aria-labelledby={`grupo-${grupo}`}>
-            <h2 id={`grupo-${grupo}`} className="mb-2 text-label text-muted-foreground">
+        {GRUPOS_MEDALHA.map((grupo, i) => (
+          <section key={grupo} aria-labelledby={`grupo-medalha-${i}`}>
+            <h2 id={`grupo-medalha-${i}`} className="mb-2 text-label text-muted-foreground">
               {grupo}
             </h2>
             <ul className="grid grid-cols-3 gap-2">

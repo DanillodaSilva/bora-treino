@@ -149,7 +149,7 @@ export default function Loja() {
                   {emUso ? (
                     <Check className="size-3.5 text-sucesso" aria-hidden />
                   ) : comprado ? null : falta > 0 ? (
-                    <Lock className="size-3" aria-hidden />
+                    <Lock className="size-3 shrink-0" aria-hidden />
                   ) : (
                     <Coins className="size-3.5 text-recorde" aria-hidden />
                   )}
@@ -199,7 +199,7 @@ export default function Loja() {
                   {emUso ? (
                     <Check className="size-3.5 text-sucesso" aria-hidden />
                   ) : liberado ? null : (
-                    <Lock className="size-3" aria-hidden />
+                    <Lock className="size-3 shrink-0" aria-hidden />
                   )}
                   {estado}
                 </span>

@@ -28,7 +28,7 @@ export function MedalhaIcone({
   const cor = conquistada ? CORES_NIVEL[nivel] : 'var(--xp-trilho)'
   const borda = conquistada
     ? `color-mix(in oklab, ${CORES_NIVEL[nivel]} 62%, black)`
-    : 'var(--border)'
+    : 'color-mix(in oklab, var(--muted-foreground) 45%, var(--xp-trilho))'
   return (
     <span className={cn('relative inline-grid shrink-0', className)} style={{ width: tamanho }}>
       <svg viewBox="0 0 64 64" width={tamanho} height={tamanho} aria-hidden="true">
