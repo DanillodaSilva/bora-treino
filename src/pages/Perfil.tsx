@@ -43,6 +43,7 @@ import { esquemaPerfil, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
 import { salvarECompartilhar } from '@/nativo/arquivos'
+import { sincronizarAgora } from '@/nuvem/motor'
 import { useUi, type Tema } from '@/store/ui'
 import type { Ficha, OrigemFicha, Perfil as TipoPerfil } from '@/tipos'
 
@@ -605,6 +606,7 @@ function SecaoBackup() {
   async function importar() {
     try {
       await importarBackup(pendente)
+      void sincronizarAgora()
       toast.success('Backup importado')
       navigate('/', { replace: true })
     } catch (e) {
@@ -642,7 +644,7 @@ function SecaoBackup() {
         aoFechar={() => setPendente(null)}
         aoConfirmar={() => void importar()}
         titulo="Importar este backup?"
-        descricao="Isso substitui todos os dados atuais."
+        descricao="Isso substitui os dados desta conta em todos os celulares."
         confirmar="Substituir"
         perigo
       />

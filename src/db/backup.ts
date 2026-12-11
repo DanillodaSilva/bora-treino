@@ -37,6 +37,7 @@ const numNulo = z.number().nullable()
 const textoNulo = z.string().nullable()
 
 const perfil = z.object({
+  atualizadoEm: z.string().optional(),
   id: z.literal('perfil'),
   nome: z.string(),
   nascimento: data.nullable(),
@@ -64,6 +65,7 @@ const perfil = z.object({
 })
 
 const ficha = z.object({
+  atualizadoEm: z.string().optional(),
   id,
   nome: z.string(),
   inicio: data,
@@ -74,6 +76,7 @@ const ficha = z.object({
 })
 
 const treino = z.object({
+  atualizadoEm: z.string().optional(),
   id,
   fichaId: id,
   letra: z.string(),
@@ -93,6 +96,7 @@ const treino = z.object({
 })
 
 const exercicio = z.object({
+  atualizadoEm: z.string().optional(),
   id,
   treinoId: id,
   ordem: z.number(),
@@ -110,6 +114,7 @@ const exercicio = z.object({
 })
 
 const sessao = z.object({
+  atualizadoEm: z.string().optional(),
   id,
   data,
   treinoId: id.nullable(),
@@ -126,6 +131,7 @@ const sessao = z.object({
 })
 
 const serie = z.object({
+  atualizadoEm: z.string().optional(),
   id,
   sessaoId: id,
   exercicioId: id.nullable(),
@@ -143,6 +149,7 @@ const serie = z.object({
 })
 
 const pesagem = z.object({
+  atualizadoEm: z.string().optional(),
   id,
   data,
   pesoKg: z.number(),
@@ -163,6 +170,14 @@ export const esquemaBackup = z.object({
   pesagens: z.array(pesagem),
 })
 
+function semMarca<T extends object>(linhas: T[]): T[] {
+  return linhas.map((linha) => {
+    const copia = { ...linha } as T & { sincronizadoEm?: string }
+    delete copia.sincronizadoEm
+    return copia
+  })
+}
+
 export async function exportarBackup(): Promise<DadosBackup> {
   return db.transaction(
     'r',
@@ -171,13 +186,13 @@ export async function exportarBackup(): Promise<DadosBackup> {
       app: 'bora' as const,
       versao: 1 as const,
       exportadoEm: new Date().toISOString(),
-      perfil: (await db.perfil.get('perfil')) ?? null,
-      fichas: await db.fichas.toArray(),
-      treinos: await db.treinos.toArray(),
-      exercicios: await db.exercicios.toArray(),
-      sessoes: await db.sessoes.toArray(),
-      series: await db.series.toArray(),
-      pesagens: await db.pesagens.toArray(),
+      perfil: semMarca(await db.perfil.toArray())[0] ?? null,
+      fichas: semMarca(await db.fichas.toArray()),
+      treinos: semMarca(await db.treinos.toArray()),
+      exercicios: semMarca(await db.exercicios.toArray()),
+      sessoes: semMarca(await db.sessoes.toArray()),
+      series: semMarca(await db.series.toArray()),
+      pesagens: semMarca(await db.pesagens.toArray()),
     }),
   )
 }
