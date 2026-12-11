@@ -1,4 +1,4 @@
-export const SITE = 'https://bora-treino.vercel.app'
+export const SITE = 'https://bora-app-treino.vercel.app'
 
 export const LINKS = {
   privacidade: `${SITE}/privacidade`,
