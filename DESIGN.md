@@ -188,7 +188,7 @@ Braços escalam de 1,0 (estágio 0) a 1,6 (estágio 9); ombros alargam a partir 
 | `dormindo`    | Olhos fechados e "z" flutuando                 |
 | `comemorando` | Pulinho, braços para cima                      |
 
-Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a cada 3–6 s, toque = flexão de 400 ms + fala nova, segurar 600 ms = corações e "Valeu! 💪". Tamanhos: 160 (Hoje), 96 (cartões e galeria), 240 (subida de nível), 120 (abertura); legível a 48 px.
+Vida: respiração `scaleY 1 → 1,02` em 3 s (só visível na tela), piscar a cada 3–6 s. São os únicos movimentos que se repetem sem parar: pulinho, brilhos, aceno e "z" tocam 3 vezes e param numa pose visível. Toque = flexão de 400 ms + fala nova, segurar 600 ms = corações e "Valeu! 💪". Tamanhos: 160 (Hoje), 96 (cartões e galeria), 240 (subida de nível), 120 (abertura); legível a 48 px.
 
 ### Humores novos
 

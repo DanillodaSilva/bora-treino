@@ -49,6 +49,19 @@ const ANGULOS: Record<'repouso' | 'flexao' | 'alto', number> = {
   alto: 165,
 }
 
+const REPETICOES = 3
+
+const ACENO = {
+  rotate: [150, 125, 150, 125, 150, 125, 150, ANGULOS.repouso],
+  times: [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.75, 1],
+}
+
+const SONO = {
+  y: [0, -5, -10, 0, -5, -10, 0, -5],
+  opacity: [0, 1, 0, 0, 1, 0, 0, 1],
+  times: [0, 0.2, 0.4, 0.4, 0.6, 0.8, 0.8, 1],
+}
+
 export interface CapiProps {
   estagio: number
   humor: Humor
@@ -252,7 +265,7 @@ export function Capi({
           animate={humor === 'comemorando' && animado ? { y: [0, -12, 0, 0] } : { y: 0 }}
           transition={
             humor === 'comemorando' && animado
-              ? { duration: 1.1, times: [0, 0.3, 0.6, 1], repeat: Infinity, ease: 'easeOut' }
+              ? { duration: 1.1, times: [0, 0.3, 0.6, 1], repeat: REPETICOES - 1, ease: 'easeOut' }
               : molaSuave
           }
         >
@@ -282,14 +295,10 @@ export function Capi({
                       style={{ originX: 0.5, originY: 0.5 }}
                       initial={false}
                       animate={{
-                        rotate: acena ? [150, 125, 150, 125, 150, 150] : graus,
+                        rotate: acena ? ACENO.rotate : graus,
                         scale: cfg.escalaBraco,
                       }}
-                      transition={
-                        acena
-                          ? { duration: 1.6, times: [0, 0.15, 0.3, 0.45, 0.6, 1], repeat: Infinity }
-                          : transicao
-                      }
+                      transition={acena ? { duration: 2.4, times: ACENO.times } : transicao}
                     >
                       <Braco
                         cfg={cfg}
@@ -351,10 +360,12 @@ export function Capi({
               <motion.g
                 key={x}
                 animate={
-                  animado ? { scale: [0.7, 1.1, 0.7], opacity: [0.6, 1, 0.6] } : { scale: 1 }
+                  animado ? { scale: [1, 0.7, 1], opacity: [1, 0.6, 1] } : { scale: 1, opacity: 1 }
                 }
                 transition={
-                  animado ? { duration: 1.6, repeat: Infinity, delay: atraso } : { duration: 0 }
+                  animado
+                    ? { duration: 1.6, repeat: REPETICOES - 1, delay: atraso }
+                    : { duration: 0 }
                 }
               >
                 <Brilho x={x} y={y} r={r} />
@@ -370,9 +381,9 @@ export function Capi({
                 x={150 + i * 14}
                 y={40 - i * 14}
                 fontSize={16 - i * 3}
-                animate={animado ? { y: [0, -10], opacity: [0, 1, 0] } : { opacity: 1 }}
+                animate={animado ? { y: SONO.y, opacity: SONO.opacity } : { y: 0, opacity: 1 }}
                 transition={
-                  animado ? { duration: 2.4, repeat: Infinity, delay: i * 1.2 } : { duration: 0 }
+                  animado ? { duration: 6, times: SONO.times, delay: i * 1.2 } : { duration: 0 }
                 }
               >
                 z
