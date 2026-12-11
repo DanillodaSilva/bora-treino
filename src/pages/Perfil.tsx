@@ -27,6 +27,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { z } from 'zod'
+import { useMissoes } from '@/app/useMissoes'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
@@ -80,6 +81,7 @@ export default function Perfil() {
   const [evolucao, setEvolucao] = useState(false)
   const navigate = useNavigate()
 
+  const missoes = useMissoes()
   const mascote = useMemo(
     () =>
       calcularMascote({
@@ -88,14 +90,20 @@ export default function Perfil() {
         diasPorSemana: perfil?.diasPorSemana ?? 3,
         treinos: ficha?.treinos ?? [],
         agora: instante,
+        missoes: missoes?.recompensas,
       }),
-    [historico, perfil?.diasPorSemana, ficha, instante],
+    [historico, perfil?.diasPorSemana, ficha, instante, missoes],
   )
   const estreia = useEstreiaHumor(historico ? mascote.humor : 'feliz')
 
   if (!perfil || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
   const faixa = estadoDoXp(mascote.xp)
-  const moedas = saldoDaLoja(historico.sessoes, perfil.diasPorSemana, perfil.compras)
+  const moedas = saldoDaLoja(
+    historico.sessoes,
+    perfil.diasPorSemana,
+    perfil.compras,
+    missoes?.recompensas,
+  )
 
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">

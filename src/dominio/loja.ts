@@ -1,5 +1,5 @@
 import type { Encaixe, ItensEquipados } from '@/tipos'
-import { moedasGanhas, saldoMoedas, type SessaoMoedas } from './moedas'
+import { moedasGanhas, saldoMoedas, type MoedasMissao, type SessaoMoedas } from './moedas'
 
 export type { Encaixe, ItensEquipados }
 
@@ -46,8 +46,9 @@ export function saldoDaLoja(
   sessoes: SessaoMoedas[],
   diasPorSemana: number,
   compras: readonly string[] = [],
+  missoes: readonly MoedasMissao[] = [],
 ): number {
-  return saldoMoedas(moedasGanhas(sessoes, diasPorSemana), moedasGastas(compras))
+  return saldoMoedas(moedasGanhas(sessoes, diasPorSemana, missoes), moedasGastas(compras))
 }
 
 export function visualValido(

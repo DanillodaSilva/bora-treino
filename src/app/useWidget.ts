@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app'
 import { liveQuery } from 'dexie'
 import { useEffect } from 'react'
+import { recompensasDoBanco } from '@/db/missoes'
 import { db } from '@/db/banco'
 import { fichaAtiva, treinosDaFicha } from '@/db/repositorios'
 import { agora, hojeISO } from '@/dominio/datas'
@@ -35,7 +36,15 @@ export async function publicarWidget(): Promise<void> {
   ])
   const treinos = ficha ? await treinosDaFicha(ficha.id) : []
   const diasPorSemana = perfil?.diasPorSemana ?? 3
-  const mascote = calcularMascote({ sessoes, series, diasPorSemana, treinos, agora: instante })
+  const missoes = await recompensasDoBanco()
+  const mascote = calcularMascote({
+    sessoes,
+    series,
+    diasPorSemana,
+    treinos,
+    agora: instante,
+    missoes,
+  })
   const capiPng = await capiEmPng({
     estagio: mascote.estagio,
     humor: mascote.humor,

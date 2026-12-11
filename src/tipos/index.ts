@@ -35,6 +35,7 @@ export interface Perfil {
   criadoEm: string
   unidades?: Record<string, ConfigUnidade>
   compras?: string[]
+  missoesDesde?: DataISO
   visual?: ItensEquipados
 }
 

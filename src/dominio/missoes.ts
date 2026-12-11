@@ -335,3 +335,47 @@ export function historicoMissoes(
   }
   return lista
 }
+
+export interface RecompensaMissao {
+  data: DataISO
+  xp: number
+  moedas: number
+}
+
+export function recompensasMissoes(semanas: SemanaMissoes[]): RecompensaMissao[] {
+  const porDia = new Map<DataISO, RecompensaMissao>()
+  const somar = (data: DataISO, xp: number, moedas: number) => {
+    const atual = porDia.get(data) ?? { data, xp: 0, moedas: 0 }
+    porDia.set(data, { data, xp: atual.xp + xp, moedas: atual.moedas + moedas })
+  }
+  for (const semana of semanas) {
+    for (const m of semana.missoes)
+      if (m.concluidaEm) somar(m.concluidaEm, MISSAO.xp, MISSAO.moedas)
+    if (semana.todasEm) somar(semana.todasEm, 0, MISSAO.bonusTodas)
+  }
+  return [...porDia.values()].sort((a, b) => a.data.localeCompare(b.data))
+}
+
+export interface EstadoMissoes {
+  semana: SemanaMissoes
+  historico: SemanaMissoes[]
+  recompensas: RecompensaMissao[]
+}
+
+export function sementeMissoes(uid: string | null | undefined, criadoEm: string): string {
+  return uid || criadoEm
+}
+
+export function estadoMissoes(
+  semente: string,
+  desde: DataISO | undefined,
+  hoje: DataISO,
+  dados: DadosMissoes,
+): EstadoMissoes {
+  const historico = historicoMissoes(semente, desde, hoje, dados)
+  return {
+    semana: historico.at(-1) ?? missoesDaSemana(semente, hoje, dados),
+    historico,
+    recompensas: recompensasMissoes(historico),
+  }
+}

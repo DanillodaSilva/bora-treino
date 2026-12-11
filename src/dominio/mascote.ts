@@ -32,6 +32,7 @@ export interface EntradaMascote {
   treinos: Pick<Treino, 'dias'>[]
   agora: Date
   semanasSeguidas?: number
+  missoes?: { data: DataISO; xp: number }[]
 }
 
 export interface GanhoDia {
@@ -41,6 +42,7 @@ export interface GanhoDia {
   registro: number
   recorde: number
   meta: number
+  missao: number
 }
 
 export function ordemSessao(a: SessaoBase, b: SessaoBase): number {
@@ -79,6 +81,25 @@ export function registroCompleto(sessao: SessaoBase, series: SerieBaseXp[]): boo
 const memoGanhos = new WeakMap<object, WeakMap<object, Map<number, GanhoDia[]>>>()
 
 export function ganhosPorDia(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>): GanhoDia[] {
+  const base = ganhosDasSessoes(entrada)
+  if (!entrada.missoes?.length) return base
+  const porDia = new Map(base.map((g) => [g.data, g]))
+  for (const m of entrada.missoes) {
+    const g = porDia.get(m.data) ?? {
+      data: m.data,
+      treino: 0,
+      registro: 0,
+      recorde: 0,
+      meta: 0,
+      missao: 0,
+      total: 0,
+    }
+    porDia.set(m.data, { ...g, missao: g.missao + m.xp, total: g.total + m.xp })
+  }
+  return [...porDia.values()].sort((a, b) => a.data.localeCompare(b.data))
+}
+
+function ganhosDasSessoes(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>): GanhoDia[] {
   let porSessoes = memoGanhos.get(entrada.series)
   if (!porSessoes) memoGanhos.set(entrada.series, (porSessoes = new WeakMap()))
   let porMeta = porSessoes.get(entrada.sessoes)
@@ -121,6 +142,7 @@ function calcularGanhos(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>): Gan
         : 0,
       recorde: doDia.some((s) => recordes.has(s.id)) ? XP.recorde : 0,
       meta: n === entrada.diasPorSemana ? XP.meta : 0,
+      missao: 0,
     }
     return { ...ganho, total: ganho.treino + ganho.registro + ganho.recorde + ganho.meta }
   })

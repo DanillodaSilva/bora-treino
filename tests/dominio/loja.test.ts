@@ -17,10 +17,11 @@ describe('loja', () => {
     expect(moedasGastas()).toBe(0)
   })
 
-  it('o saldo é o ganho menos o gasto e nunca fica negativo', () => {
+  it('o saldo é o ganho menos o gasto e pode ficar negativo', () => {
     const sessoes = [concluida('a', '2026-12-01'), concluida('b', '2026-12-02')]
     expect(saldoDaLoja(sessoes, 6, [])).toBe(22)
-    expect(saldoDaLoja(sessoes, 6, ['coroa'])).toBe(0)
+    expect(saldoDaLoja(sessoes, 6, ['coroa'])).toBe(-378)
+    expect(avaliarCompra('faixa-verde', -378)).toBe('sem-saldo')
   })
 
   it('só aceita comprar item que existe, que ainda não tem e que cabe no saldo', () => {

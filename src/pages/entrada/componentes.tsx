@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useMissoes } from '@/app/useMissoes'
 import { Capi } from '@/components/capi/Capi'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ export function TelaEntrada({ titulo, children }: { titulo?: string; children: R
 export function CapiDaConta({ tamanho }: { tamanho: number }) {
   const perfil = usePerfil()
   const historico = useHistorico()
+  const missoes = useMissoes()
   const estagio = useMemo(() => {
     if (!perfil || !historico) return 0
     return calcularMascote({
@@ -35,8 +37,9 @@ export function CapiDaConta({ tamanho }: { tamanho: number }) {
       diasPorSemana: perfil.diasPorSemana,
       treinos: [],
       agora: agora(),
+      missoes: missoes?.recompensas,
     }).estagio
-  }, [perfil, historico])
+  }, [perfil, historico, missoes])
   return (
     <Capi
       estagio={estagio}

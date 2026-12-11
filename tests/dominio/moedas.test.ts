@@ -81,8 +81,8 @@ describe('moedas', () => {
     expect(r.detalhe).toMatchObject({ treino: 0, sequencia: 0, meta: 0, cardio: 15, total: 15 })
   })
 
-  it('o saldo nunca fica negativo', () => {
+  it('o saldo pode ficar negativo quando um treino é desfeito', () => {
     expect(saldoMoedas(120, 50)).toBe(70)
-    expect(saldoMoedas(20, 50)).toBe(0)
+    expect(saldoMoedas(20, 50)).toBe(-30)
   })
 })

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
+import { useMissoes } from '@/app/useMissoes'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { FALA_CARINHO, FALA_VOLTOU, falaAleatoria } from '@/components/capi/falas'
 import { BarraXp } from '@/components/shared/BarraXp'
@@ -84,6 +85,7 @@ export default function Hoje() {
   const series = useMemo(() => historico?.series ?? [], [historico])
   const treinados = useMemo(() => diasTreinados(sessoes), [sessoes])
 
+  const missoes = useMissoes()
   const mascote = useMemo(
     () =>
       calcularMascote({
@@ -92,8 +94,9 @@ export default function Hoje() {
         diasPorSemana: perfil?.diasPorSemana ?? 3,
         treinos,
         agora: instante,
+        missoes: missoes?.recompensas,
       }),
-    [sessoes, series, perfil?.diasPorSemana, treinos, instante],
+    [sessoes, series, perfil?.diasPorSemana, treinos, instante, missoes],
   )
   const faixaXp = estadoDoXp(mascote.xp)
 

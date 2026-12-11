@@ -2,6 +2,7 @@ import { Check, Coins, Lock } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useMissoes } from '@/app/useMissoes'
 import { Capi } from '@/components/capi/Capi'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ export default function Loja() {
   const [provando, setProvando] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
 
+  const missoes = useMissoes()
   const mascote = useMemo(
     () =>
       calcularMascote({
@@ -35,8 +37,9 @@ export default function Loja() {
         diasPorSemana: perfil?.diasPorSemana ?? 3,
         treinos: ficha?.treinos ?? [],
         agora: instante,
+        missoes: missoes?.recompensas,
       }),
-    [historico, perfil?.diasPorSemana, ficha, instante],
+    [historico, perfil?.diasPorSemana, ficha, instante, missoes],
   )
 
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/perfil'))
@@ -45,7 +48,7 @@ export default function Loja() {
 
   const compras = perfil.compras ?? []
   const usando = visualValido(perfil.visual, compras)
-  const saldo = saldoDaLoja(historico.sessoes, perfil.diasPorSemana, compras)
+  const saldo = saldoDaLoja(historico.sessoes, perfil.diasPorSemana, compras, missoes?.recompensas)
   const provado = itemPorId(provando ?? undefined)
   const visual = provado ? { ...usando, [provado.encaixe]: provado.id } : usando
 

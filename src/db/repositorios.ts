@@ -1,4 +1,5 @@
 import { db, novoId } from '@/db/banco'
+import { recompensasDoBanco } from '@/db/missoes'
 import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
 import { avaliarCompra, itemPorId, saldoDaLoja, type ResultadoCompra } from '@/dominio/loja'
@@ -56,12 +57,13 @@ export async function definirUnidade(chave: string, config: ConfigUnidade): Prom
 }
 
 export async function comprarItem(id: string): Promise<ResultadoCompra> {
+  const missoes = await recompensasDoBanco()
   return db.transaction('rw', db.perfil, db.sessoes, async () => {
     const perfil = await db.perfil.get('perfil')
     if (!perfil) return 'inexistente'
     const compras = perfil.compras ?? []
     const sessoes = await db.sessoes.toArray()
-    const saldo = saldoDaLoja(sessoes, perfil.diasPorSemana, compras)
+    const saldo = saldoDaLoja(sessoes, perfil.diasPorSemana, compras, missoes)
     const resultado = avaliarCompra(id, saldo, compras)
     if (resultado !== 'comprado') return resultado
     const item = itemPorId(id)!
