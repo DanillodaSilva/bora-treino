@@ -297,12 +297,13 @@ export function Capi({
                         item={
                           lado === 'dir'
                             ? itemDir
-                            : itens.mao === 'garrafinha'
-                              ? 'garrafinha'
+                            : itens.mao === 'garrafinha' || itens.mao === 'halter-ouro'
+                              ? itens.mao
                               : null
                         }
                         flexionado={flexionado}
                         manga={itens.corpo ? MANGAS[itens.corpo] : undefined}
+                        munhequeira={lado === 'esq' && itens.mao === 'munhequeira'}
                       />
                     </motion.g>
                   </g>

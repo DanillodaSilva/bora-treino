@@ -2,14 +2,22 @@ import { Check, Coins, Lock } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useMissoes } from '@/app/useMissoes'
+import { useMedalhas, useMissoes } from '@/app/useMissoes'
 import { Capi } from '@/components/capi/Capi'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
-import { comprarItem, equiparItem } from '@/db/repositorios'
+import { comprarItem, equiparItem, usarItemDeMedalha } from '@/db/repositorios'
 import { fmtInteiro } from '@/dominio/formatos'
-import { ITENS_LOJA, itemPorId, NOMES_ENCAIXE, saldoDaLoja, visualValido } from '@/dominio/loja'
+import {
+  ITENS_COMPRAVEIS,
+  ITENS_DE_MEDALHA,
+  itemPorId,
+  NOMES_ENCAIXE,
+  saldoDaLoja,
+  visualValido,
+} from '@/dominio/loja'
+import { medalhaPorId } from '@/dominio/medalhas'
 import { calcularMascote } from '@/dominio/mascote'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
@@ -27,6 +35,7 @@ export default function Loja() {
   const instante = useAgora()
   const [provando, setProvando] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const medalhas = useMedalhas()
 
   const missoes = useMissoes()
   const mascote = useMemo(
@@ -47,6 +56,12 @@ export default function Loja() {
   if (!perfil || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
 
   const compras = perfil.compras ?? []
+  const conquistadas = new Set(medalhas?.filter((m) => m.conquistada).map((m) => m.id))
+  const liberados = new Set(
+    ITENS_DE_MEDALHA.filter((i) => compras.includes(i.id) || conquistadas.has(i.medalha!)).map(
+      (i) => i.id,
+    ),
+  )
   const usando = visualValido(perfil.visual, compras)
   const saldo = saldoDaLoja(historico.sessoes, perfil.diasPorSemana, compras, missoes?.recompensas)
   const provado = itemPorId(provando ?? undefined)
@@ -96,11 +111,11 @@ export default function Loja() {
       </section>
 
       <p className="mt-3 mb-2 text-label text-muted-foreground">
-        Treino concluído, dias seguidos, meta da semana e cardio dão moedas.
+        Treino concluído, dias seguidos, meta da semana, cardio e missões dão moedas.
       </p>
 
       <ul className="grid grid-cols-2 gap-2">
-        {ITENS_LOJA.map((item) => {
+        {ITENS_COMPRAVEIS.map((item) => {
           const comprado = compras.includes(item.id)
           const emUso = usando[item.encaixe] === item.id
           const falta = item.preco - saldo
@@ -146,13 +161,62 @@ export default function Loja() {
         })}
       </ul>
 
+      <h2 className="mt-5 mb-1 text-heading">Exclusivos de medalha</h2>
+      <p className="mb-2 text-label text-muted-foreground">
+        Não estão à venda: cada um vem com uma medalha.
+      </p>
+      <ul className="grid grid-cols-2 gap-2">
+        {ITENS_DE_MEDALHA.map((item) => {
+          const medalha = medalhaPorId(item.medalha!)!
+          const liberado = liberados.has(item.id)
+          const emUso = usando[item.encaixe] === item.id
+          const estado = emUso ? 'Usando' : liberado ? 'Liberado' : `Conquiste: ${medalha.nome}`
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                aria-pressed={liberado ? provando === item.id : undefined}
+                aria-label={`${item.nome}, ${NOMES_ENCAIXE[item.encaixe].toLowerCase()}, ${estado}`}
+                onClick={() =>
+                  liberado
+                    ? setProvando(provando === item.id ? null : item.id)
+                    : navigate(`/medalhas?m=${medalha.id}`)
+                }
+                className={cn(
+                  'cartao flex h-full w-full flex-col items-center gap-0.5 px-2 pt-1 pb-3 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  provando === item.id && 'ring-2 ring-primary',
+                )}
+              >
+                <Capi
+                  estagio={mascote.estagio}
+                  humor="feliz"
+                  tamanho={88}
+                  itens={{ [item.encaixe]: item.id }}
+                  silhueta={!liberado}
+                />
+                <span className="text-label font-semibold">{item.nome}</span>
+                <span className="flex items-center gap-1 text-micro text-muted-foreground">
+                  {emUso ? (
+                    <Check className="size-3.5 text-sucesso" aria-hidden />
+                  ) : liberado ? null : (
+                    <Lock className="size-3" aria-hidden />
+                  )}
+                  {estado}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+
       {provado && (
         <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg px-4 pb-[max(12px,env(safe-area-inset-bottom))]">
           <div className="cartao flex items-center gap-2 p-3 shadow-lg">
             <div className="min-w-0 flex-1">
               <p className="truncate text-label font-semibold">{provado.nome}</p>
               <p className="tabular text-micro text-muted-foreground">
-                {NOMES_ENCAIXE[provado.encaixe]} · {fmtMoedas(provado.preco)}
+                {NOMES_ENCAIXE[provado.encaixe]} ·{' '}
+                {provado.medalha ? 'Exclusivo de medalha' : fmtMoedas(provado.preco)}
               </p>
             </div>
             {usando[provado.encaixe] === provado.id ? (
@@ -162,6 +226,13 @@ export default function Loja() {
                 onClick={() => void agir(() => equiparItem(provado.encaixe, null))}
               >
                 Tirar
+              </Button>
+            ) : provado.medalha ? (
+              <Button
+                disabled={ocupado}
+                onClick={() => void agir(() => usarItemDeMedalha(provado.id))}
+              >
+                Usar
               </Button>
             ) : compras.includes(provado.id) ? (
               <Button

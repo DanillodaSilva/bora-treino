@@ -86,6 +86,21 @@ export async function marcarMedalhasVistas(ids: string[]): Promise<void> {
   })
 }
 
+export async function usarItemDeMedalha(id: string): Promise<void> {
+  const item = itemPorId(id)
+  if (!item?.medalha) return
+  await db.transaction('rw', db.perfil, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return
+    const compras = perfil.compras ?? []
+    await db.perfil.put({
+      ...perfil,
+      compras: compras.includes(id) ? compras : [...compras, id],
+      visual: { ...perfil.visual, [item.encaixe]: id },
+    })
+  })
+}
+
 export async function equiparItem(encaixe: Encaixe, id: string | null): Promise<void> {
   await db.transaction('rw', db.perfil, async () => {
     const perfil = await db.perfil.get('perfil')

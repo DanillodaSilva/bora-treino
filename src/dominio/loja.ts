@@ -24,7 +24,38 @@ export const ITENS_LOJA: ItemLoja[] = [
   { id: 'camiseta-bora', nome: 'Camiseta do Bora', encaixe: 'corpo', preco: 200 },
   { id: 'mochila', nome: 'Mochila', encaixe: 'costas', preco: 240 },
   { id: 'coroa', nome: 'Coroa', encaixe: 'cabeca', preco: 400 },
+  { id: 'munhequeira', nome: 'Munhequeira', encaixe: 'mao', preco: 70 },
+  { id: 'viseira', nome: 'Viseira', encaixe: 'cabeca', preco: 110 },
+  { id: 'corrente', nome: 'Corrente', encaixe: 'pescoco', preco: 150 },
+  { id: 'jaqueta', nome: 'Jaqueta do Bora', encaixe: 'corpo', preco: 260 },
+  {
+    id: 'medalha-ouro',
+    nome: 'Medalha de ouro',
+    encaixe: 'pescoco',
+    preco: 0,
+    medalha: 'treino-100',
+  },
+  {
+    id: 'faixa-campea',
+    nome: 'Faixa de campeã',
+    encaixe: 'corpo',
+    preco: 0,
+    medalha: 'semanas-12',
+  },
+  {
+    id: 'capacete-viking',
+    nome: 'Capacete viking',
+    encaixe: 'cabeca',
+    preco: 0,
+    medalha: 'recorde-50',
+  },
+  { id: 'halter-ouro', nome: 'Halter de ouro', encaixe: 'mao', preco: 0, medalha: 'dez-toneladas' },
+  { id: 'capa-heroi', nome: 'Capa de herói', encaixe: 'costas', preco: 0, medalha: 'missoes-4' },
+  { id: 'oculos-neon', nome: 'Óculos neon', encaixe: 'rosto', preco: 0, medalha: 'tita' },
 ]
+
+export const ITENS_COMPRAVEIS = ITENS_LOJA.filter((i) => !i.medalha)
+export const ITENS_DE_MEDALHA = ITENS_LOJA.filter((i) => i.medalha)
 
 export const NOMES_ENCAIXE: Record<Encaixe, string> = {
   cabeca: 'Cabeça',
@@ -44,7 +75,10 @@ export function itemPorId(id: string | undefined): ItemLoja | undefined {
 }
 
 export function moedasGastas(compras: readonly string[] = []): number {
-  return [...new Set(compras)].reduce((s, id) => s + (itemPorId(id)?.preco ?? 0), 0)
+  return [...new Set(compras)].reduce((s, id) => {
+    const item = itemPorId(id)
+    return item && !item.medalha ? s + item.preco : s
+  }, 0)
 }
 
 export function saldoDaLoja(
@@ -76,7 +110,7 @@ export function avaliarCompra(
   compras: readonly string[] = [],
 ): ResultadoCompra {
   const item = itemPorId(id)
-  if (!item) return 'inexistente'
+  if (!item || item.medalha) return 'inexistente'
   if (compras.includes(id)) return 'ja-tem'
   if (item.preco > saldo) return 'sem-saldo'
   return 'comprado'

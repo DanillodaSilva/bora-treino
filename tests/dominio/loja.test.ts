@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { avaliarCompra, ITENS_LOJA, moedasGastas, saldoDaLoja, visualValido } from '@/dominio/loja'
+import {
+  avaliarCompra,
+  ITENS_COMPRAVEIS,
+  ITENS_DE_MEDALHA,
+  ITENS_LOJA,
+  moedasGastas,
+  saldoDaLoja,
+  visualValido,
+} from '@/dominio/loja'
 
 const concluida = (id: string, data: string) => ({ id, data, status: 'concluida' as const })
 
 describe('loja', () => {
-  it('tem 12 itens de 50 a 400 moedas com ids únicos', () => {
-    expect(ITENS_LOJA).toHaveLength(12)
-    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(12)
-    const precos = ITENS_LOJA.map((i) => i.preco)
+  it('tem 16 itens à venda de 50 a 400 moedas, 6 de medalha e ids únicos', () => {
+    expect(ITENS_COMPRAVEIS).toHaveLength(16)
+    expect(ITENS_DE_MEDALHA).toHaveLength(6)
+    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(22)
+    const precos = ITENS_COMPRAVEIS.map((i) => i.preco)
     expect(Math.min(...precos)).toBe(50)
     expect(Math.max(...precos)).toBe(400)
   })

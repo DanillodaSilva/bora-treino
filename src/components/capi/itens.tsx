@@ -18,9 +18,33 @@ const I = {
 export const MANGAS: Record<string, string> = {
   'camiseta-azul': I.azul,
   'camiseta-bora': I.preto,
+  jaqueta: I.laranja,
+}
+
+function Estrela({ x, y, r, cor }: { x: number; y: number; r: number; cor: string }) {
+  const pontos = Array.from({ length: 10 }, (_, i) => {
+    const raio = i % 2 ? r * 0.45 : r
+    const a = (Math.PI / 5) * i - Math.PI / 2
+    return `${(x + raio * Math.cos(a)).toFixed(2)},${(y + raio * Math.sin(a)).toFixed(2)}`
+  })
+  return <polygon points={pontos.join(' ')} fill={cor} />
 }
 
 export function ItemCostas({ id }: { id?: string }) {
+  if (id === 'capa-heroi') {
+    return (
+      <g>
+        <path d="M64 104 Q100 94 136 104 L158 178 Q100 190 42 178 Z" fill={I.vermelho} />
+        <path
+          d="M100 100 L100 186 M78 104 L66 182 M122 104 L134 182"
+          stroke={I.vermelhoEscuro}
+          strokeWidth="2"
+          opacity="0.45"
+          strokeLinecap="round"
+        />
+      </g>
+    )
+  }
   if (id !== 'mochila') return null
   return (
     <g>
@@ -38,6 +62,18 @@ export function ItemCostas({ id }: { id?: string }) {
 }
 
 export function ItemAlcas({ id }: { id?: string }) {
+  if (id === 'capa-heroi') {
+    return (
+      <g>
+        {[74, 126].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy="106" r="5.5" fill={I.ouro} stroke={I.ouroEscuro} strokeWidth="1.4" />
+            <circle cx={x} cy="106" r="2" fill={I.ouroEscuro} opacity="0.5" />
+          </g>
+        ))}
+      </g>
+    )
+  }
   if (id !== 'mochila') return null
   return (
     <g stroke={I.vermelhoEscuro} strokeLinecap="round" fill="none">
@@ -80,6 +116,36 @@ export function ItemCorpo({ id }: { id?: string }) {
       )
     case 'camiseta-azul':
       return <Camiseta cor={I.azul} gola={I.azulEscuro} />
+    case 'jaqueta':
+      return (
+        <g>
+          <Camiseta cor={I.laranja} gola={I.preto} />
+          <g clipPath="url(#capi-corpo)">
+            <path d="M100 110 L100 150" stroke={I.preto} strokeWidth="2.4" />
+            <path d="M48 138 C74 145 126 145 152 138 L152 150 L48 150 Z" fill={I.preto} />
+            <path
+              d="M86 104 L96 116 M114 104 L104 116"
+              stroke={I.preto}
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <rect x="98" y="118" width="4" height="7" rx="1.5" fill={I.cinza} />
+          </g>
+        </g>
+      )
+    case 'faixa-campea':
+      return (
+        <g clipPath="url(#capi-corpo)">
+          <path d="M60 102 L76 100 L150 146 L132 152 Z" fill={I.vermelho} />
+          <path
+            d="M60 102 L132 152 M76 100 L150 146"
+            stroke={I.ouro}
+            strokeWidth="1.8"
+            fill="none"
+          />
+          <Estrela x={104} y={127} r={6} cor={I.ouro} />
+        </g>
+      )
     case 'camiseta-bora':
       return (
         <g>
@@ -100,6 +166,43 @@ export function ItemCorpo({ id }: { id?: string }) {
 }
 
 export function ItemPescoco({ id }: { id?: string }) {
+  if (id === 'medalha-ouro') {
+    return (
+      <g>
+        <path
+          d="M84 104 L96 122 M116 104 L104 122"
+          stroke={I.vermelho}
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <circle cx="100" cy="128" r="8.5" fill={I.ouro} stroke={I.ouroEscuro} strokeWidth="1.6" />
+        <Estrela x={100} y={128} r={4.6} cor={I.branco} />
+      </g>
+    )
+  }
+  if (id === 'corrente') {
+    return (
+      <g fill="none" strokeLinecap="round">
+        <path d="M74 106 Q100 130 126 106" stroke={I.ouroEscuro} strokeWidth="4.6" />
+        <path
+          d="M74 106 Q100 130 126 106"
+          stroke={I.ouro}
+          strokeWidth="3"
+          strokeDasharray="3.6 2.2"
+        />
+        <rect
+          x="96"
+          y="117"
+          width="8"
+          height="10"
+          rx="2"
+          fill={I.ouro}
+          stroke={I.ouroEscuro}
+          strokeWidth="1.4"
+        />
+      </g>
+    )
+  }
   if (id !== 'fone') return null
   return (
     <g>
@@ -161,6 +264,44 @@ export function ItemCabeca({ id }: { id?: string }) {
           <path d="M142 42 l13 -5 l-2 9 z M142 45 l12 6 l-9 3 z" fill={I.verde} />
         </g>
       )
+    case 'capacete-viking':
+      return (
+        <g>
+          <path
+            d="M62 34 Q44 30 44 8 Q52 24 66 26 Z"
+            fill={I.branco}
+            stroke={I.cinza}
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M138 34 Q156 30 156 8 Q148 24 134 26 Z"
+            fill={I.branco}
+            stroke={I.cinza}
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path d="M60 46 Q60 14 100 14 Q140 14 140 46 Z" fill="var(--p-zinco-400)" />
+          <path d="M100 15 L100 45" stroke={I.grafite} strokeWidth="5" opacity="0.5" />
+          <rect x="58" y="39" width="84" height="9" rx="4" fill={I.ouroEscuro} />
+          {[70, 85, 115, 130].map((x) => (
+            <circle key={x} cx={x} cy="43.5" r="1.8" fill={I.ouro} />
+          ))}
+        </g>
+      )
+    case 'viseira':
+      return (
+        <g>
+          <g clipPath="url(#capi-cabeca)">
+            <rect x="50" y="36" width="100" height="10" fill={I.branco} />
+            <rect x="50" y="40" width="100" height="2" fill={I.azul} />
+          </g>
+          <path
+            d="M64 44 Q100 36 136 44 Q138 51 128 52 Q100 47 72 52 Q62 51 64 44 Z"
+            fill={I.azul}
+          />
+        </g>
+      )
     case 'coroa':
       return (
         <g>
@@ -202,6 +343,51 @@ export function ItemRosto({ id }: { id?: string }) {
             strokeWidth="2"
             strokeLinecap="round"
             opacity="0.55"
+          />
+        </g>
+      )
+    case 'oculos-neon':
+      return (
+        <g>
+          <defs>
+            <linearGradient id="capi-neon" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--p-verde-400)" />
+              <stop offset="100%" stopColor="var(--p-azul-400)" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M68 53 L57 49 M132 53 L143 49"
+            stroke={I.laranja}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path d="M91 54 Q100 49 109 54" stroke={I.laranja} strokeWidth="3" fill="none" />
+          <rect
+            x="66"
+            y="46"
+            width="27"
+            height="17"
+            rx="8"
+            fill="url(#capi-neon)"
+            stroke={I.laranja}
+            strokeWidth="2.4"
+          />
+          <rect
+            x="107"
+            y="46"
+            width="27"
+            height="17"
+            rx="8"
+            fill="url(#capi-neon)"
+            stroke={I.laranja}
+            strokeWidth="2.4"
+          />
+          <path
+            d="M72 51 l5 -2 M113 51 l5 -2"
+            stroke={I.branco}
+            strokeWidth="2"
+            strokeLinecap="round"
+            opacity="0.8"
           />
         </g>
       )

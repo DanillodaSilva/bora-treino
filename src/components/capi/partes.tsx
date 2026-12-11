@@ -150,7 +150,7 @@ export function Corpo({ cfg, roupa }: { cfg: ConfigEstagio; roupa?: ReactNode })
   )
 }
 
-export type ItemMao = 'halter' | 'garrafa' | 'garrafinha' | null
+export type ItemMao = 'halter' | 'halter-ouro' | 'garrafa' | 'garrafinha' | null
 
 export function Braco({
   cfg,
@@ -158,12 +158,14 @@ export function Braco({
   item,
   flexionado,
   manga,
+  munhequeira = false,
 }: {
   cfg: ConfigEstagio
   lado: 'esq' | 'dir'
   item: ItemMao
   flexionado: boolean
   manga?: string
+  munhequeira?: boolean
 }) {
   const s = lado === 'esq' ? 1 : -1
   const mao = flexionado ? { x: -22 * s, y: 26 } : { x: 0, y: 36 }
@@ -213,20 +215,46 @@ export function Braco({
           )}
         </g>
       )}
+      {munhequeira &&
+        (flexionado ? (
+          <g>
+            <rect
+              x={s > 0 ? -19 : 11}
+              y="15.5"
+              width="8"
+              height="21"
+              rx="2.5"
+              fill="var(--p-vermelho-700)"
+            />
+            <rect x={s > 0 ? -16 : 14} y="15.5" width="2" height="21" fill="var(--p-zinco-0)" />
+          </g>
+        ) : (
+          <g>
+            <rect x="-10" y="24" width="20" height="8" rx="2.5" fill="var(--p-vermelho-700)" />
+            <rect x="-10" y="27" width="20" height="2" fill="var(--p-zinco-0)" />
+          </g>
+        ))}
       {manga && <rect x="-11" y="-8" width="22" height="17" rx="8" fill={manga} />}
       <circle cx={mao.x} cy={mao.y} r="7.5" fill={C.peloEscuro} />
-      {item === 'halter' && (
+      {(item === 'halter' || item === 'halter-ouro') && (
         <g
           transform={`translate(${mao.x} ${mao.y + (flexionado ? 0 : 2)}) rotate(${flexionado ? 90 : 0})`}
         >
-          <rect x="-13" y="-1.6" width="26" height="3.2" rx="1.6" fill="var(--p-zinco-400)" />
+          <rect
+            x="-13"
+            y="-1.6"
+            width="26"
+            height="3.2"
+            rx="1.6"
+            fill={item === 'halter-ouro' ? 'var(--p-ouro-700)' : 'var(--p-zinco-400)'}
+          />
           <rect
             x="-16"
             y="-6"
             width="5"
             height="12"
             rx="1.5"
-            fill={cfg.aura ? C.ouro : 'var(--p-zinco-600)'}
+            fill={cfg.aura || item === 'halter-ouro' ? C.ouro : 'var(--p-zinco-600)'}
           />
           <rect
             x="11"
@@ -234,7 +262,7 @@ export function Braco({
             width="5"
             height="12"
             rx="1.5"
-            fill={cfg.aura ? C.ouro : 'var(--p-zinco-600)'}
+            fill={cfg.aura || item === 'halter-ouro' ? C.ouro : 'var(--p-zinco-600)'}
           />
         </g>
       )}
