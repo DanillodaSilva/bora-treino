@@ -54,6 +54,7 @@ const perfil = z.object({
   compras: z.array(z.string()).optional(),
   missoesDesde: data.optional(),
   medalhasVistas: z.array(z.string()).optional(),
+  metaSeries: z.object({ min: z.number(), max: z.number() }).nullable().optional(),
   visual: z
     .object({
       cabeca: z.string().optional(),

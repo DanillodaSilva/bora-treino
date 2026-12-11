@@ -38,6 +38,12 @@ export interface Perfil {
   missoesDesde?: DataISO
   medalhasVistas?: string[]
   visual?: ItensEquipados
+  metaSeries?: MetaSeries | null
+}
+
+export interface MetaSeries {
+  min: number
+  max: number
 }
 
 export type Encaixe = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'costas' | 'mao'
