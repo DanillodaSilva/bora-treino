@@ -5,6 +5,7 @@ import { Barras } from '@/components/graficos/Barras'
 import { MapaConstancia } from '@/components/graficos/MapaConstancia'
 import { Mini } from '@/components/graficos/Mini'
 import { COR } from '@/components/graficos/tema'
+import { PainelMusculos } from '@/components/musculos/PainelMusculos'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { Vazio } from '@/components/shared/Vazio'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -30,7 +31,7 @@ import { useAgora } from '@/lib/useAgora'
 import type { DataISO, Perfil } from '@/tipos'
 import { PainelCorpo } from './Corpo'
 
-const ABAS = ['cargas', 'corpo', 'constancia'] as const
+const ABAS = ['musculos', 'cargas', 'corpo', 'constancia'] as const
 type Aba = (typeof ABAS)[number]
 
 export default function Progresso() {
@@ -39,7 +40,7 @@ export default function Progresso() {
   const historico = useHistorico()
   const hoje = hojeISO(useAgora())
   const [busca, setBusca] = useSearchParams()
-  const aba: Aba = ABAS.find((a) => a === busca.get('aba')) ?? 'cargas'
+  const aba: Aba = ABAS.find((a) => a === busca.get('aba')) ?? 'musculos'
 
   if (!perfil || ficha === undefined || !historico)
     return <main className="min-h-dvh bg-background" aria-busy="true" />
@@ -48,7 +49,10 @@ export default function Progresso() {
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
       <h1 className="mb-3 text-title">Progresso</h1>
       <Tabs value={aba} onValueChange={(v) => setBusca({ aba: v }, { replace: true })}>
-        <TabsList className="grid h-12 w-full grid-cols-3 rounded-botao bg-card-2 p-1">
+        <TabsList className="grid h-12 w-full grid-cols-4 rounded-botao bg-card-2 p-1">
+          <TabsTrigger value="musculos" className="h-full min-w-0 rounded-campo px-1 text-label">
+            Músculos
+          </TabsTrigger>
           <TabsTrigger value="cargas" className="h-full min-w-0 rounded-campo px-1 text-label">
             Cargas
           </TabsTrigger>
@@ -59,6 +63,9 @@ export default function Progresso() {
             Constância
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="musculos" className="mt-2">
+          <PainelMusculos perfil={perfil} historico={historico} hoje={hoje} />
+        </TabsContent>
         <TabsContent value="cargas" className="mt-2">
           <Cargas ficha={ficha} historico={historico} hoje={hoje} />
         </TabsContent>

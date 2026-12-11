@@ -6,6 +6,7 @@
 :root {
   --p-laranja-50: #fff4ed;
   --p-laranja-100: #ffe6d5;
+  --p-laranja-200: #fed7aa;
   --p-laranja-300: #fdac74;
   --p-laranja-400: #fb8a3c;
   --p-laranja-500: #f97316;
@@ -65,6 +66,13 @@
   --dia-perdido: var(--p-zinco-450);
   --dia-descanso: var(--p-zinco-400);
 
+  --mapa-nada: var(--p-zinco-200);
+  --mapa-pouco: var(--p-laranja-200);
+  --mapa-meta: var(--p-laranja-500);
+  --mapa-acima: var(--p-laranja-700);
+  --mapa-corpo: var(--p-zinco-0);
+  --mapa-contorno: var(--p-zinco-400);
+
   --capi-pelo: #a8754e;
   --capi-pelo-escuro: #7a5236;
   --capi-barriga: #c99a72;
@@ -110,6 +118,10 @@
   --dia-planejado: var(--p-zinco-500);
   --dia-perdido: var(--p-zinco-500);
   --dia-descanso: var(--p-zinco-600);
+
+  --mapa-nada: #27272a;
+  --mapa-corpo: var(--p-zinco-950);
+  --mapa-contorno: var(--p-zinco-600);
 
   color-scheme: dark;
 }

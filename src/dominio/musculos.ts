@@ -1,5 +1,5 @@
 import type { DataISO, Experiencia, Grupo, MetaSeries, Perfil, Serie, Sessao } from '@/tipos'
-import { inicioSemana, somarDias } from './datas'
+import { diferencaDias, inicioSemana, somarDias } from './datas'
 import { GRUPOS } from './grupos'
 
 export type GrupoMusculo = Exclude<Grupo, 'cardio' | 'outro'>
@@ -151,4 +151,11 @@ export function detalheDoMusculo(
       .sort((a, b) => b.series - a.series || a.nome.localeCompare(b.nome, 'pt-BR'))
       .slice(0, 3),
   }
+}
+
+export function textoUltimaVez(data: DataISO | null, hoje: DataISO): string {
+  if (!data) return 'Você ainda não treinou este músculo'
+  const dias = diferencaDias(hoje, data)
+  if (dias <= 0) return 'Última vez: hoje'
+  return dias === 1 ? 'Última vez: ontem' : `Última vez: há ${dias} dias`
 }

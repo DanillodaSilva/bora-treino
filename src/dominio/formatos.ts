@@ -42,6 +42,11 @@ export function fmtInteiro(n: number): string {
   return inteiro.format(Math.round(n))
 }
 
+export function fmtSeries(n: number, porSemana = false): string {
+  if (porSemana) return `${peso.format(n)} séries por semana`
+  return n === 1 ? '1 série' : `${inteiro.format(n)} séries`
+}
+
 export function fmtPct(n: number): string {
   return `${inteiro.format(Math.round(n))}%`
 }

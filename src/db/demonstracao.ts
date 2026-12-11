@@ -1,12 +1,20 @@
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
 import type { ExercicioPlano, Pesagem, Serie, Sessao, Treino } from '@/tipos'
-import { somarDias } from '@/dominio/datas'
+import { diaSemana, somarDias } from '@/dominio/datas'
 import { db, novoId } from './banco'
 import { apagarTudo } from './backup'
 
 export type CenarioDemo =
-  'treino' | 'feito' | 'descanso' | 'andamento' | 'nivel' | 'vazio' | 'voltou' | 'embalada'
+  | 'treino'
+  | 'feito'
+  | 'descanso'
+  | 'andamento'
+  | 'nivel'
+  | 'vazio'
+  | 'voltou'
+  | 'embalada'
+  | 'meses'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -129,6 +137,23 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       sessaoDemo(a, exA, '2026-12-07', '07:05', '07:58', REPS_A),
     )
   }
+  if (cenario === 'meses') {
+    const rodizio = [porTreino('A'), porTreino('B'), porTreino('C')]
+    blocos.length = 0
+    for (let dia = 0, n = 0; dia <= 68; dia++) {
+      const data = somarDias('2026-10-01', dia)
+      if (![1, 3, 5].includes(diaSemana(data))) continue
+      const [t, ex] = rodizio[n % 3]
+      const progresso = 1 + Math.floor(n / 6) * 0.025
+      const cargas = Object.fromEntries(
+        ex.flatMap((e) =>
+          e.cargaInicialKg ? [[e.chave, Math.round(e.cargaInicialKg * progresso * 2) / 2]] : [],
+        ),
+      )
+      blocos.push(sessaoDemo(t, ex, data, '07:00', '07:55', {}, cargas))
+      n++
+    }
+  }
   if (cenario === 'andamento' || cenario === 'nivel') {
     blocos.push(sessaoDemo(a, exA, '2026-12-07', '09:16', null, REPS_A, {}, 2))
   }
@@ -173,7 +198,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
         diasPorSemana: 3,
         experiencia: 'intermediario',
         nomeMascote: 'Capi',
-        criadoEm: '2026-11-12T08:00:00',
+        criadoEm: cenario === 'meses' ? '2026-10-01T08:00:00' : '2026-11-12T08:00:00',
         missoesDesde: '2026-12-07',
       })
       await db.fichas.add(ficha)
