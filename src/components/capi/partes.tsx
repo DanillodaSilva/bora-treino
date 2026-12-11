@@ -304,7 +304,39 @@ export function Cabeca({ cfg, semFaixa = false }: { cfg: ConfigEstagio; semFaixa
   )
 }
 
+export function AuraEmbalada() {
+  return (
+    <g>
+      <defs>
+        <radialGradient id="capi-embalada" cx="50%" cy="55%" r="50%">
+          <stop offset="0%" stopColor="var(--p-laranja-500)" stopOpacity="1" />
+          <stop offset="65%" stopColor="var(--p-laranja-500)" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="var(--p-laranja-500)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="112" r="94" fill="url(#capi-embalada)" />
+    </g>
+  )
+}
+
+export function Sobrancelhas() {
+  return (
+    <g stroke={C.olho} strokeWidth="2.4" fill="none" strokeLinecap="round">
+      <path d="M73 45 Q80 40.5 87 44" />
+      <path d="M113 44 Q120 40.5 127 45" />
+    </g>
+  )
+}
+
 export function Olhos({ humor, olhar }: { humor: Humor; olhar: number }) {
+  if (humor === 'recorde') {
+    return (
+      <g stroke={C.olho} strokeWidth="2.8" fill="none" strokeLinecap="round">
+        <path d="M74 58 Q80 50 86 58" />
+        <path d="M114 58 Q120 50 126 58" />
+      </g>
+    )
+  }
   if (humor === 'dormindo') {
     return (
       <g stroke={C.olho} strokeWidth="2.6" fill="none" strokeLinecap="round">
@@ -329,7 +361,12 @@ export function Boca({ humor }: { humor: Humor }) {
   const traco = { stroke: C.nariz, strokeWidth: 2.4, fill: 'none', strokeLinecap: 'round' as const }
   switch (humor) {
     case 'comemorando':
+    case 'recorde':
       return <path d="M90 90 Q100 104 110 90 Z" fill={C.nariz} />
+    case 'voltou':
+      return <path d="M89 89 Q100 101 111 89" {...traco} />
+    case 'embalada':
+      return <path d="M91 91 Q102 98 111 88" {...traco} />
     case 'saudade':
       return <path d="M92 96 Q100 90 108 96" {...traco} />
     case 'dormindo':

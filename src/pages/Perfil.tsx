@@ -27,6 +27,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { z } from 'zod'
+import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoConta } from '@/components/shared/CartaoConta'
@@ -90,6 +91,7 @@ export default function Perfil() {
       }),
     [historico, perfil?.diasPorSemana, ficha, instante],
   )
+  const estreia = useEstreiaHumor(historico ? mascote.humor : 'feliz')
 
   if (!perfil || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
   const faixa = estadoDoXp(mascote.xp)
@@ -105,6 +107,7 @@ export default function Perfil() {
           <Capi
             estagio={mascote.estagio}
             humor={mascote.humor}
+            estreia={estreia}
             tamanho={96}
             nome={perfil.nomeMascote}
             itens={visualValido(perfil.visual, perfil.compras)}

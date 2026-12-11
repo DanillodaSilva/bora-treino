@@ -1,12 +1,13 @@
 import { Check, Dumbbell, FileUp, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAgora } from '@/lib/useAgora'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
-import { FALA_CARINHO, falaAleatoria } from '@/components/capi/falas'
+import { useEstreiaHumor } from '@/components/capi/estreia'
+import { FALA_CARINHO, FALA_VOLTOU, falaAleatoria } from '@/components/capi/falas'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { Confirmar } from '@/components/shared/Confirmar'
@@ -327,7 +328,15 @@ function CartaoCapi(props: {
   xpNoEstagio: number
   tamanhoEstagio: number | null
 }) {
-  const [fala, setFala] = useState(() => falaAleatoria(props.humor))
+  const estreia = useEstreiaHumor(props.humor)
+  const [fala, setFala] = useState(() =>
+    estreia && props.humor === 'voltou' ? FALA_VOLTOU : falaAleatoria(props.humor),
+  )
+  useEffect(() => {
+    if (fala !== FALA_VOLTOU) return
+    const t = setTimeout(() => setFala(falaAleatoria(props.humor)), 3000)
+    return () => clearTimeout(t)
+  }, [fala, props.humor])
   return (
     <section className="cartao overflow-hidden p-4" aria-label={`${props.nome}, sua mascote`}>
       <div className="flex flex-wrap items-center justify-center gap-2">
@@ -338,6 +347,7 @@ function CartaoCapi(props: {
           nome={props.nome}
           itens={props.itens}
           interativa
+          estreia={estreia}
           className="-my-2 -ml-3 shrink-0"
           onToque={() => setFala((f) => falaAleatoria(props.humor, f))}
           onSegurar={() => setFala(FALA_CARINHO)}

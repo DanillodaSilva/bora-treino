@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ModoRegistroRapido } from '@/dominio/registroRapido'
 import { HORA_PADRAO } from '@/dominio/lembretes'
-import type { DiaSemana } from '@/tipos'
+import type { DataISO, DiaSemana, Humor } from '@/tipos'
 
 export type Tema = 'sistema' | 'claro' | 'escuro'
 
@@ -27,6 +27,8 @@ interface EstadoUi {
   definirLembrete: (
     mudanca: Partial<Pick<EstadoUi, 'lembreteLigado' | 'lembreteHora' | 'lembreteDias'>>,
   ) => void
+  exibicoesHumor: Partial<Record<Humor, DataISO>>
+  marcarExibicaoHumor: (humor: Humor, data: DataISO) => void
 }
 
 export const useUi = create<EstadoUi>()(
@@ -50,6 +52,9 @@ export const useUi = create<EstadoUi>()(
       lembreteHora: HORA_PADRAO,
       lembreteDias: null,
       definirLembrete: (mudanca) => set(mudanca),
+      exibicoesHumor: {},
+      marcarExibicaoHumor: (humor, data) =>
+        set((s) => ({ exibicoesHumor: { ...s.exibicoesHumor, [humor]: data } })),
     }),
     {
       name: 'bora-ui',
@@ -63,6 +68,7 @@ export const useUi = create<EstadoUi>()(
         lembreteLigado: s.lembreteLigado,
         lembreteHora: s.lembreteHora,
         lembreteDias: s.lembreteDias,
+        exibicoesHumor: s.exibicoesHumor,
       }),
     },
   ),

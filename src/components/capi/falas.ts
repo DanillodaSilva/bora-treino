@@ -67,6 +67,7 @@ export const FALAS: Record<Humor, string[]> = {
 }
 
 export const FALA_CARINHO = 'Valeu! 💪'
+export const FALA_VOLTOU = 'Você voltou!'
 
 export function falaAleatoria(humor: Humor, anterior?: string): string {
   const opcoes = FALAS[humor].filter((f) => f !== anterior)

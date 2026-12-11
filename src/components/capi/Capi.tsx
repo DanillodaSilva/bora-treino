@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { mola, molaSuave } from '@/app/movimento'
+import { Explosao } from '@/components/shared/Explosao'
 import { NOMES_ESTAGIO } from '@/dominio/mascote'
 import type { ItensEquipados } from '@/dominio/loja'
 import type { Humor } from '@/tipos'
@@ -16,6 +17,7 @@ import {
 } from './itens'
 import {
   Aura,
+  AuraEmbalada,
   Boca,
   Braco,
   Brilho,
@@ -25,6 +27,7 @@ import {
   Gota,
   Olhos,
   Orelha,
+  Sobrancelhas,
   Pernas,
 } from './partes'
 
@@ -59,6 +62,7 @@ export interface CapiProps {
   atencao?: number
   itens?: ItensEquipados
   className?: string
+  estreia?: boolean
 }
 
 function useVisivel<T extends Element>() {
@@ -114,6 +118,7 @@ export function Capi({
   atencao = 0,
   itens = {},
   className,
+  estreia = false,
 }: CapiProps) {
   const cfg = configDoEstagio(estagio)
   const reduzido = useReducedMotion() ?? false
@@ -122,6 +127,7 @@ export function Capi({
   const [flexionando, setFlexionando] = useState(false)
   const [coracoes, setCoracoes] = useState(0)
   const [piscadaExtra, setPiscadaExtra] = useState(false)
+  const [abrindo, setAbrindo] = useState(() => estreia && humor === 'voltou' && !reduzido)
   const segurar = useRef<{ timer: ReturnType<typeof setTimeout> | null; disparou: boolean }>({
     timer: null,
     disparou: false,
@@ -144,16 +150,28 @@ export function Capi({
   }, [atencao])
 
   useEffect(() => {
+    if (!abrindo) return
+    const t = setTimeout(() => setAbrindo(false), 500)
+    return () => clearTimeout(t)
+  }, [abrindo])
+
+  useEffect(() => {
     if (!coracoes) return
     const t = setTimeout(() => setCoracoes(0), 1000)
     return () => clearTimeout(t)
   }, [coracoes])
 
   const pose =
-    humor === 'comemorando' ? 'alto' : humor === 'orgulhosa' || flexionando ? 'flexao' : 'repouso'
+    humor === 'comemorando' || humor === 'recorde'
+      ? 'alto'
+      : humor === 'orgulhosa' || flexionando
+        ? 'flexao'
+        : 'repouso'
   const angulo = ANGULOS[pose]
   const flexionado = pose === 'flexao'
-  const itemDir = humor === 'descanso' ? 'garrafa' : cfg.halter ? 'halter' : null
+  const itemDir =
+    humor === 'descanso' ? 'garrafa' : cfg.halter || humor === 'recorde' ? 'halter' : null
+  const olhosFechados = humor === 'dormindo' || humor === 'recorde'
   const anguloDir = humor === 'descanso' && pose === 'repouso' ? 6 : angulo
   const olhar = humor === 'saudade' || atencao > 0 ? 2.5 : 0
   const animado = visivel && !reduzido && !silhueta
@@ -190,6 +208,7 @@ export function Capi({
       ref={ref}
       className={className}
       style={{
+        position: 'relative',
         width: tamanho,
         height: tamanho,
         touchAction: interativa ? 'manipulation' : undefined,
@@ -219,6 +238,15 @@ export function Capi({
           filter: silhueta ? 'brightness(0) opacity(0.18)' : undefined,
         }}
       >
+        {humor === 'embalada' && !silhueta && (
+          <motion.g
+            initial={estreia && animado ? { opacity: 0 } : false}
+            animate={estreia && animado ? { opacity: [0, 0.35, 0.2] } : { opacity: 0.2 }}
+            transition={estreia && animado ? { duration: 0.8, ease: 'easeOut' } : { duration: 0 }}
+          >
+            <AuraEmbalada />
+          </motion.g>
+        )}
         {cfg.aura && !silhueta && <Aura />}
         <motion.g
           animate={humor === 'comemorando' && animado ? { y: [0, -12, 0, 0] } : { y: 0 }}
@@ -285,7 +313,8 @@ export function Capi({
                 <Orelha lado="dir" caida={humor === 'saudade'} />
                 <Cabeca cfg={cfg} semFaixa={!!itens.cabeca && itens.cabeca !== 'coroa'} />
                 <Olhos humor={humor} olhar={olhar} />
-                {humor !== 'dormindo' &&
+                {humor === 'embalada' && <Sobrancelhas />}
+                {!olhosFechados &&
                   [80, 120].map((cx) => (
                     <motion.rect
                       key={cx}
@@ -296,11 +325,11 @@ export function Capi({
                       rx="6"
                       fill="var(--capi-pelo)"
                       style={{ originY: 0 }}
-                      initial={false}
+                      initial={abrindo ? { scaleY: 1 } : false}
                       animate={{
                         scaleY: piscando || piscadaExtra ? 1 : humor === 'descanso' ? 0.55 : 0,
                       }}
-                      transition={{ duration: 0.07 }}
+                      transition={abrindo ? { duration: 0.5, ease: 'easeOut' } : { duration: 0.07 }}
                     />
                   ))}
                 <Boca humor={humor} />
@@ -365,6 +394,7 @@ export function Capi({
             ))}
         </AnimatePresence>
       </svg>
+      {humor === 'recorde' && estreia && !silhueta && <Explosao />}
     </div>
   )
 }

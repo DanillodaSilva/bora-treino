@@ -13,6 +13,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { mola, molaSuave } from '@/app/movimento'
+import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { falaAleatoria } from '@/components/capi/falas'
 import { BarraXp } from '@/components/shared/BarraXp'
@@ -86,6 +87,7 @@ export default function ResumoSessao() {
     const moedas = moedasDaSessao(historico.sessoes, perfil?.diasPorSemana ?? 3, id)
     return { xp, recordes, humor, moedas, fala: falaAleatoria(humor) }
   }, [dados, historico, perfil, ficha, id])
+  const estreia = useEstreiaHumor(calculo?.humor ?? 'feliz')
 
   if (dados === undefined || historico === undefined || perfil === undefined) {
     return <main className="min-h-dvh bg-background" aria-busy="true" />
@@ -195,6 +197,7 @@ export default function ResumoSessao() {
             <Capi
               estagio={xp.depois.estagio}
               humor={humor}
+              estreia={estreia}
               tamanho={96}
               nome={nomeMascote}
               itens={visual}
