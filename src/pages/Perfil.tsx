@@ -5,17 +5,20 @@ import {
   Coins,
   Download,
   FileDown,
+  FileText,
   FileUp,
   Laptop,
   Lock,
   Moon,
   PencilLine,
   RotateCcw,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Sun,
   Trash2,
   Upload,
+  UserX,
   type LucideIcon,
 } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
@@ -41,6 +44,7 @@ import { fmtInteiro, fmtPeso } from '@/dominio/formatos'
 import { saldoDaLoja, visualValido } from '@/dominio/loja'
 import { calcularMascote, estadoDoXp, LIMITES, NOMES_ESTAGIO } from '@/dominio/mascote'
 import { baixarModelo, type TipoModelo } from '@/importacao/baixarModelo'
+import { abrirLink, LINKS } from '@/lib/links'
 import { esquemaPerfil, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
@@ -158,11 +162,14 @@ export default function Perfil() {
       <CartaoLembretes />
       <SecaoTema />
       <SecaoBackup />
+      <SecaoSobre />
 
       <section className="mt-6 flex flex-col items-center gap-1 pb-2 text-center">
         <p className="text-label font-semibold">Bora</p>
-        <p className="text-micro text-muted-foreground">
-          Versão {VERSAO} · Tudo fica só neste aparelho
+        <p className="text-micro text-muted-foreground">Versão {VERSAO}</p>
+        <p className="max-w-xs text-micro text-muted-foreground">
+          Seus treinos ficam no celular e numa cópia na nuvem, ligada à sua conta. Só você tem
+          acesso.
         </p>
       </section>
 
@@ -569,6 +576,27 @@ function SecaoTema() {
         ))}
       </div>
     </section>
+  )
+}
+
+function SecaoSobre() {
+  function abrir(url: string) {
+    abrirLink(url).catch(() => toast.error('Não deu para abrir a página.'))
+  }
+  return (
+    <Secao titulo="Sobre">
+      <Acao
+        icone={ShieldCheck}
+        rotulo="Política de privacidade"
+        aoClicar={() => abrir(LINKS.privacidade)}
+      />
+      <Acao icone={FileText} rotulo="Termos de uso" aoClicar={() => abrir(LINKS.termos)} />
+      <Acao
+        icone={UserX}
+        rotulo="Excluir conta pelo site"
+        aoClicar={() => abrir(LINKS.excluirConta)}
+      />
+    </Secao>
   )
 }
 
