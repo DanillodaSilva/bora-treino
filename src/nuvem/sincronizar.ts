@@ -7,6 +7,7 @@ import {
   transacaoSemMarcas,
 } from '@/db/marcarAlteracoes'
 import { agora } from '@/dominio/datas'
+import type { Perfil } from '@/tipos'
 import {
   type Cursor,
   type DocumentoNuvem,
@@ -14,6 +15,7 @@ import {
   ErroDeRede,
   type RepositorioNuvem,
 } from './repositorio'
+import { acrescentaAlgo, mesclarMotivacao } from './mesclarPerfil'
 import { SEM_INTERNET } from './status'
 
 export const LOTE_ENVIO = 400
@@ -108,6 +110,21 @@ export async function contarPendentes(banco: BancoBora, estado: EstadoSync): Pro
   return total
 }
 
+async function juntarPerfilDaNuvem(banco: BancoBora, repo: RepositorioNuvem, uid: string) {
+  const local = (await banco.perfil.get('perfil')) as Linha | undefined
+  if (!local || !pendente(local)) return
+  const nuvem = await repo.perfilDaNuvem(uid)
+  if (!nuvem) return
+  const mesclado = mesclarMotivacao(local, nuvem)
+  if (!acrescentaAlgo(local, mesclado)) return
+  await banco.transaction('rw', banco.perfil, async (tx) => {
+    transacaoSemMarcas(tx)
+    const atual = (await banco.perfil.get('perfil')) as Linha | undefined
+    if (atual?.atualizadoEm !== local.atualizadoEm) return
+    await banco.perfil.put({ ...atual, ...mesclado } as unknown as Perfil)
+  })
+}
+
 async function enviar(banco: BancoBora, repo: RepositorioNuvem, uid: string, estado: EstadoSync) {
   const { itens, exclusoes } = await coletar(banco, inicioDoEnvio(estado))
   if (!itens.length) return estado.ultimoEnvio
@@ -152,15 +169,27 @@ export async function aplicarDocumentos(banco: BancoBora, docs: readonly Documen
       const exclusao = await banco.exclusoes.get(doc.id)
       if (exclusao && exclusao.em > doc.atualizadoEm) continue
       const local = await t.get(doc.id)
-      if (local?.atualizadoEm && local.atualizadoEm > doc.atualizadoEm) continue
+      const ehPerfil = doc.tabela === 'perfil' && !doc.excluido && !!doc.dados
+      if (local?.atualizadoEm && local.atualizadoEm > doc.atualizadoEm) {
+        if (ehPerfil) {
+          const mesclado = mesclarMotivacao(local, doc.dados!)
+          if (acrescentaAlgo(local, mesclado)) {
+            await t.put({ ...local, ...mesclado, atualizadoEm: agora().toISOString() })
+          }
+        }
+        continue
+      }
       if (exclusao) await banco.exclusoes.delete(doc.id)
       if (doc.excluido) {
         if (local) await t.delete(doc.id)
       } else if (doc.dados) {
+        const mesclado = ehPerfil && local ? mesclarMotivacao(local, doc.dados) : null
+        const mudou = !!mesclado && acrescentaAlgo(doc.dados, mesclado)
         await t.put({
           ...doc.dados,
+          ...mesclado,
           id: doc.id,
-          atualizadoEm: doc.atualizadoEm,
+          atualizadoEm: mudou ? agora().toISOString() : doc.atualizadoEm,
           sincronizadoEm: doc.atualizadoEm,
         } as Linha)
       }
@@ -214,6 +243,7 @@ async function rodada(
     return { ok: false, erro: 'sem-vinculo', estado: salvo ?? estadoInicial(null) }
   const estado = { ...salvo }
   try {
+    await juntarPerfilDaNuvem(banco, repo, uid)
     estado.ultimoEnvio = await enviar(banco, repo, uid, estado)
     estado.ultimoRecebimento = await receber(banco, repo, uid, estado, opcoes)
     estado.ultimoErro = null

@@ -99,6 +99,21 @@ export class SupabaseRepositorio implements RepositorioNuvem {
     return (count ?? 0) > 0
   }
 
+  async perfilDaNuvem(uid: string): Promise<Record<string, unknown> | null> {
+    const { data, error } = await chamar(() =>
+      this.cliente
+        .from('registros')
+        .select('dados')
+        .eq('uid', uid)
+        .eq('tabela', 'perfil')
+        .eq('id', 'perfil')
+        .eq('excluido', false)
+        .maybeSingle(),
+    )
+    if (error) falha(error)
+    return (data as { dados: Record<string, unknown> | null } | null)?.dados ?? null
+  }
+
   async contar(uid: string): Promise<number> {
     const { count, error } = await chamar(() =>
       this.cliente.from('registros').select('id', { count: 'exact', head: true }).eq('uid', uid),

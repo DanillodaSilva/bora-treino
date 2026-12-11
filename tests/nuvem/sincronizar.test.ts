@@ -4,7 +4,7 @@ import { BancoBora, db, novoId } from '@/db/banco'
 import { cancelarSessao } from '@/db/repositorios'
 import { type Envio, MemoriaRepositorio } from '@/nuvem/repositorio'
 import { estadoInicial, sincronizar } from '@/nuvem/sincronizar'
-import type { Serie, Sessao } from '@/tipos'
+import type { Perfil, Serie, Sessao } from '@/tipos'
 
 const UID = 'conta-1'
 const abertos: BancoBora[] = []
@@ -46,6 +46,22 @@ function serie(sessaoId: string, ordem: number): Serie {
     reps: 10,
     feita: false,
     feitaEm: null,
+  }
+}
+
+function perfilBase(extra: Partial<Perfil> = {}): Perfil {
+  return {
+    id: 'perfil',
+    nome: 'Dani',
+    nascimento: null,
+    alturaCm: 170,
+    pesoMetaKg: null,
+    objetivo: 'hipertrofia',
+    diasPorSemana: 3,
+    experiencia: 'iniciante',
+    nomeMascote: 'Capi',
+    criadoEm: '2026-12-01T10:00:00.000Z',
+    ...extra,
   }
 }
 
@@ -287,5 +303,45 @@ describe('backup e datas', () => {
     await db.transaction('rw', db.tables, async () => {
       for (const t of db.tables) await t.clear()
     })
+  })
+
+  it('perfil de dois celulares junta as medalhas vistas e guarda o missoesDesde mais antigo', async () => {
+    const a = await celular()
+    const b = await celular()
+    const repo = new MemoriaRepositorio()
+    await a.perfil.put(perfilBase({ missoesDesde: '2026-11-30', medalhasVistas: ['treino-1'] }))
+    await sincronizar(a, repo, UID)
+    hora('2026-12-10T09:05:00.000Z')
+    await b.perfil.put(perfilBase({ missoesDesde: '2026-12-07', medalhasVistas: ['forte'] }))
+    hora('2026-12-10T09:10:00.000Z')
+    await sincronizar(b, repo, UID)
+    const pb = await b.perfil.get('perfil')
+    expect(pb?.missoesDesde).toBe('2026-11-30')
+    expect(new Set(pb?.medalhasVistas)).toEqual(new Set(['treino-1', 'forte']))
+    hora('2026-12-10T09:15:00.000Z')
+    await sincronizar(b, repo, UID)
+    await sincronizar(a, repo, UID)
+    const pa = await a.perfil.get('perfil')
+    expect(pa?.missoesDesde).toBe('2026-11-30')
+    expect(new Set(pa?.medalhasVistas)).toEqual(new Set(['treino-1', 'forte']))
+    const lotes = espiarEnvios(repo)
+    await sincronizar(a, repo, UID)
+    await sincronizar(b, repo, UID)
+    expect(lotes.flat()).toHaveLength(0)
+  })
+
+  it('perfil mais novo da nuvem não apaga as medalhas vistas do celular', async () => {
+    const a = await celular()
+    const b = await celular()
+    const repo = new MemoriaRepositorio()
+    await a.perfil.put(perfilBase({ medalhasVistas: ['treino-1', 'treino-10'] }))
+    hora('2026-12-10T09:05:00.000Z')
+    await b.perfil.put(perfilBase({ nome: 'Dani S' }))
+    await sincronizar(b, repo, UID)
+    hora('2026-12-10T09:10:00.000Z')
+    await sincronizar(a, repo, UID)
+    const pa = await a.perfil.get('perfil')
+    expect(pa?.nome).toBe('Dani S')
+    expect(pa?.medalhasVistas).toEqual(['treino-1', 'treino-10'])
   })
 })

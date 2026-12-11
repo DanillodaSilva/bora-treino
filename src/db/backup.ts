@@ -52,6 +52,8 @@ const perfil = z.object({
     .record(z.string(), z.object({ unidade: z.enum(['kg', 'placa']), kgPorPlaca: numNulo }))
     .optional(),
   compras: z.array(z.string()).optional(),
+  missoesDesde: data.optional(),
+  medalhasVistas: z.array(z.string()).optional(),
   visual: z
     .object({
       cabeca: z.string().optional(),
