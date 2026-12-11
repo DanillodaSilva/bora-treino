@@ -1,5 +1,9 @@
 package app.bora.treino.descanso;
 
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -69,5 +73,22 @@ public class DescansoPlugin extends Plugin {
         if (d == null) r.put("fimEm", JSObject.NULL);
         else r.put("fimEm", d.fimEm);
         call.resolve(r);
+    }
+
+    @PluginMethod
+    public void abrirConfiguracoes(PluginCall call) {
+        String pacote = getContext().getPackageName();
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pacote);
+        } else {
+            intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pacote));
+        }
+        try {
+            getActivity().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("não abriu");
+        }
     }
 }

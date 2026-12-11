@@ -26,6 +26,7 @@ import type { z } from 'zod'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoConta } from '@/components/shared/CartaoConta'
+import { CartaoLembretes } from '@/components/shared/CartaoLembretes'
 import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
 import { CartaoTreino } from '@/components/shared/CartaoTreino'
 import { Confirmar } from '@/components/shared/Confirmar'
@@ -154,6 +155,7 @@ export default function Perfil() {
       <SecaoFicha temFicha={!!ficha} />
       <CartaoRegistroRapido />
       <CartaoTreino />
+      <CartaoLembretes />
       <SecaoTema />
       <SecaoBackup />
 

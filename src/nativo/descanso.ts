@@ -15,6 +15,7 @@ export interface DescansoPlugin {
   atualizar(opcoes: { fimEm: number }): Promise<void>
   encerrar(): Promise<void>
   estado(): Promise<{ fimEm: number | null }>
+  abrirConfiguracoes(): Promise<void>
   addListener(
     evento: 'acao',
     ouvinte: (e: { tipo: 'somar30' | 'pular' }) => void,
@@ -26,9 +27,13 @@ const vazio: DescansoPlugin = {
   atualizar: async () => undefined,
   encerrar: async () => undefined,
   estado: async () => ({ fimEm: null }),
+  abrirConfiguracoes: async () => undefined,
   addListener: async () => ({ remove: async () => undefined }),
 }
 
 const nativo = registerPlugin<DescansoPlugin>('Descanso')
 
 export const descansoNativo = (): DescansoPlugin => (notificacoesNativas() ? nativo : vazio)
+
+export const abrirConfiguracoesDeNotificacao = (): Promise<void> =>
+  descansoNativo().abrirConfiguracoes()

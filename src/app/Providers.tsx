@@ -9,6 +9,7 @@ import { useMotorNuvem } from '@/nuvem/motor'
 import { useUi } from '@/store/ui'
 import { useLinksBora } from './linksBora'
 import { useDescansoNativo } from './useDescansoNativo'
+import { useLembretes } from './useLembretes'
 import { useWidget } from './useWidget'
 import { useRegistroRapido } from './useRegistroRapido'
 
@@ -34,6 +35,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useDescansoNativo()
   useLinksBora()
   useWidget()
+  useLembretes()
   useMotorNuvem()
   useEffect(() => {
     iniciarConta()

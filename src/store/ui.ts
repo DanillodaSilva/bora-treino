@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ModoRegistroRapido } from '@/dominio/registroRapido'
+import { HORA_PADRAO } from '@/dominio/lembretes'
+import type { DiaSemana } from '@/tipos'
 
 export type Tema = 'sistema' | 'claro' | 'escuro'
 
@@ -19,6 +21,12 @@ interface EstadoUi {
   descansoPerguntadoEm: number | null
   definirDescansoBloqueio: (ligado: boolean) => void
   marcarDescansoPerguntado: () => void
+  lembreteLigado: boolean
+  lembreteHora: string
+  lembreteDias: DiaSemana[] | null
+  definirLembrete: (
+    mudanca: Partial<Pick<EstadoUi, 'lembreteLigado' | 'lembreteHora' | 'lembreteDias'>>,
+  ) => void
 }
 
 export const useUi = create<EstadoUi>()(
@@ -38,6 +46,10 @@ export const useUi = create<EstadoUi>()(
       descansoPerguntadoEm: null,
       definirDescansoBloqueio: (descansoBloqueio) => set({ descansoBloqueio }),
       marcarDescansoPerguntado: () => set({ descansoPerguntadoEm: Date.now() }),
+      lembreteLigado: false,
+      lembreteHora: HORA_PADRAO,
+      lembreteDias: null,
+      definirLembrete: (mudanca) => set(mudanca),
     }),
     {
       name: 'bora-ui',
@@ -48,6 +60,9 @@ export const useUi = create<EstadoUi>()(
         dicaVolumeVista: s.dicaVolumeVista,
         descansoBloqueio: s.descansoBloqueio,
         descansoPerguntadoEm: s.descansoPerguntadoEm,
+        lembreteLigado: s.lembreteLigado,
+        lembreteHora: s.lembreteHora,
+        lembreteDias: s.lembreteDias,
       }),
     },
   ),

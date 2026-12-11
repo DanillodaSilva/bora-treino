@@ -1,6 +1,8 @@
 import { apagarTudo } from '@/db/backup'
 import { db } from '@/db/banco'
+import { HORA_PADRAO } from '@/dominio/lembretes'
 import { descansoNativo } from '@/nativo/descanso'
+import { cancelarLembretes } from '@/nativo/lembretes'
 import { registroRapido } from '@/nativo/registroRapido'
 import { widgetNativo } from '@/nativo/widget'
 import { useDescanso } from '@/store/descanso'
@@ -37,6 +39,9 @@ const UI_INICIAL = {
   dicaVolumeVista: false,
   descansoBloqueio: true,
   descansoPerguntadoEm: null,
+  lembreteLigado: false,
+  lembreteHora: HORA_PADRAO,
+  lembreteDias: null,
 } as const
 
 export async function limparLocal(): Promise<void> {
@@ -48,6 +53,7 @@ export async function limparLocal(): Promise<void> {
   await widgetNativo()
     .limpar()
     .catch(() => undefined)
+  await cancelarLembretes().catch(() => undefined)
   useDescanso.persist.clearStorage()
   useUi.setState(UI_INICIAL)
   useUi.persist.clearStorage()
