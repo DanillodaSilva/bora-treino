@@ -11,6 +11,10 @@ create table if not exists public.registros (
   primary key (uid, tabela, id)
 );
 
+alter table public.registros drop constraint if exists registros_tamanho;
+alter table public.registros add constraint registros_tamanho
+  check (dados is null or pg_column_size(dados) <= 65536);
+
 create index if not exists registros_recebimento
   on public.registros (uid, servidor_em, tabela, id);
 
