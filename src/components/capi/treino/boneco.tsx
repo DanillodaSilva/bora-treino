@@ -1,4 +1,6 @@
-import { ANTEBRACO, BRACO, CANELA, COXA } from './esqueleto'
+import { Cabeca, Boca, Corpo, Olhos, Orelha } from '../partes'
+import { configDoEstagio } from '../estagios'
+import { ANTEBRACO, BRACO, CANELA, CHAO, COXA } from './esqueleto'
 
 const C = {
   pelo: 'var(--capi-pelo)',
@@ -106,14 +108,14 @@ export function PeLado() {
   )
 }
 
-export function BracoLado({ longe }: { longe?: boolean }) {
+export function BracoLado({ longe, medida = BRACO }: { longe?: boolean; medida?: number }) {
   return (
     <g>
       <rect
         x="-9.5"
         y="-9.5"
         width="19"
-        height={BRACO + 18}
+        height={medida + 18}
         rx="9.5"
         fill={cor(longe)}
         {...traco(longe)}
@@ -131,25 +133,85 @@ export function BracoLado({ longe }: { longe?: boolean }) {
   )
 }
 
-export function AntebracoLado({ longe }: { longe?: boolean }) {
+export function AntebracoLado({ longe, medida = ANTEBRACO }: { longe?: boolean; medida?: number }) {
   return (
     <g>
       <rect
         x="-8"
         y="-8"
         width="16"
-        height={ANTEBRACO + 10}
+        height={medida + 10}
         rx="8"
         fill={cor(longe)}
         {...traco(longe)}
       />
-      {!longe && (
-        <rect x="-8.5" y={ANTEBRACO - 13} width="17" height="6" rx="2" fill={C.acessorio} />
-      )}
+      {!longe && <rect x="-8.5" y={medida - 13} width="17" height="6" rx="2" fill={C.acessorio} />}
     </g>
   )
 }
 
 export function MaoLado() {
   return <circle r="8" fill={C.escuro} />
+}
+
+const CAPI = configDoEstagio(4)
+const ESCALA = 0.78
+
+export type Pernas = 'em-pe' | 'sentada' | 'penduradas'
+
+export function CorpoFrente() {
+  return (
+    <g transform={`translate(-78 39.3) scale(${ESCALA})`}>
+      <Corpo cfg={CAPI} />
+    </g>
+  )
+}
+
+export function CabecaFrente() {
+  return (
+    <g transform={`translate(-78 37) scale(${ESCALA})`}>
+      <Orelha lado="esq" caida={false} />
+      <Orelha lado="dir" caida={false} />
+      <Cabeca cfg={CAPI} />
+      <Olhos humor="feliz" olhar={0} />
+      <Boca humor="feliz" />
+    </g>
+  )
+}
+
+function PeFrente({ y }: { y: number }) {
+  return (
+    <path
+      d={`M-12 ${y} V${y - 6} C-12 ${y - 13} -7 ${y - 16} 0 ${y - 16} C7 ${y - 16} 12 ${y - 13} 12 ${y - 6} V${y} Z`}
+      fill={C.escuro}
+      strokeLinejoin="round"
+      {...contorno}
+    />
+  )
+}
+
+export function PernasFrente({ tipo }: { tipo: Pernas }) {
+  if (tipo === 'sentada')
+    return (
+      <g>
+        {[-24, 24].map((x) => (
+          <g key={x} transform={`translate(${x} 0)`}>
+            <rect x="-8" y="176" width="16" height="32" rx="8" fill={C.pelo} {...contorno} />
+            <PeFrente y={CHAO} />
+            <rect x="-13" y="166" width="26" height="25" rx="12.5" fill={C.pelo} {...contorno} />
+          </g>
+        ))}
+      </g>
+    )
+  const fim = tipo === 'em-pe' ? CHAO : CHAO - 8
+  return (
+    <g>
+      {[-17, 17].map((x) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <rect x="-11" y="162" width="22" height={fim - 168} rx="10" fill={C.pelo} {...contorno} />
+          <PeFrente y={fim} />
+        </g>
+      ))}
+    </g>
+  )
 }

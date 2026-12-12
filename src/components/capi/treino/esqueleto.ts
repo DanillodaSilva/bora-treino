@@ -6,7 +6,7 @@ export type Membro =
   | { angulos: readonly [number, number] }
 
 export interface PoseLado {
-  quadril: Ponto
+  quadril: Ponto | { tornozelo: Ponto } | { ombro: Ponto }
   tronco: number
   cabeca: number
   braco: Membro
@@ -14,22 +14,19 @@ export interface PoseLado {
   pe: number
 }
 
+export interface PoseFrente {
+  corpo: number
+  mao: Ponto
+}
+
 export interface Giro {
   x: number
   y: number
   graus: number
+  comprido?: number
 }
 
-export interface Resolvida {
-  tronco: Giro
-  cabeca: Giro
-  coxa: Giro
-  canela: Giro
-  pe: Giro
-  braco: Giro
-  antebraco: Giro
-  mao: Giro
-}
+export type Resolvida = Record<string, Giro>
 
 export const CHAO = 214
 export const TORNOZELO = CHAO - 11
@@ -39,6 +36,8 @@ export const COXA = 31
 export const CANELA = 31
 export const BRACO = 29
 export const ANTEBRACO = 29
+export const OMBRO_FRENTE: Ponto = [31, 136]
+export const CABO = 100
 
 const RAD = Math.PI / 180
 
@@ -100,8 +99,55 @@ function resolverMembro(
   }
 }
 
+function interpolarQuadril(comeco: PoseLado, fim: PoseLado, t: number): Ponto {
+  const [a, b] = [comeco.quadril, fim.quadril]
+  if ('tornozelo' in a && 'tornozelo' in b) {
+    const perna = interpolar(comeco.perna, fim.perna, t)
+    const pe = ponto(a.tornozelo, b.tornozelo, t)
+    if (!('angulos' in perna)) return pe
+    const [coxa, canela] = perna.angulos
+    const queda = somar(girar([0, COXA], -coxa), girar([0, CANELA], -canela))
+    return [pe[0] - queda[0], pe[1] - queda[1]]
+  }
+  if ('ombro' in a && 'ombro' in b) {
+    const ombro = ponto(a.ombro, b.ombro, t)
+    const doQuadril = girar(OMBRO, entre(comeco.tronco, fim.tronco, t))
+    return [ombro[0] - doQuadril[0], ombro[1] - doQuadril[1]]
+  }
+  return ponto(a as Ponto, b as Ponto, t)
+}
+
+export function cabo(polia: Ponto, mao: Giro): Giro {
+  const ate: Ponto = [mao.x, mao.y]
+  return {
+    x: polia[0],
+    y: polia[1],
+    graus: giroDe(polia, ate),
+    comprido: Math.hypot(ate[0] - polia[0], ate[1] - polia[1]) / CABO,
+  }
+}
+
+export function resolverFrente(
+  comeco: PoseFrente,
+  fim: PoseFrente,
+  { bracos, dobra = -1 }: { bracos: number; dobra?: 1 | -1 },
+  t: number,
+): Resolvida {
+  const corpo = entre(comeco.corpo, fim.corpo, t)
+  const alvo = ponto(comeco.mao, fim.mao, t)
+  const ombro: Ponto = [OMBRO_FRENTE[0], OMBRO_FRENTE[1] + corpo]
+  const braco = resolverMembro(ombro, { alvo, dobra }, [bracos, bracos], (p) => p)
+  return {
+    corpo: { x: 0, y: corpo, graus: 0 },
+    braco: braco.raiz,
+    antebraco: braco.ponta,
+    mao: { x: braco.fim[0], y: braco.fim[1], graus: 0 },
+    barra: { x: 0, y: braco.fim[1], graus: 0 },
+  }
+}
+
 export function resolverPose(comeco: PoseLado, fim: PoseLado, t: number): Resolvida {
-  const quadril = ponto(comeco.quadril, fim.quadril, t)
+  const quadril = interpolarQuadril(comeco, fim, t)
   const tronco = entre(comeco.tronco, fim.tronco, t)
   const noMundo = (p: Ponto) => somar(quadril, girar(p, tronco))
   const ombro = noMundo(OMBRO)
@@ -130,6 +176,7 @@ export function resolverPose(comeco: PoseLado, fim: PoseLado, t: number): Resolv
   }
 }
 
-export function transformacao({ x, y, graus }: Giro): string {
-  return `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${graus.toFixed(2)})`
+export function transformacao({ x, y, graus, comprido }: Giro): string {
+  const base = `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${graus.toFixed(2)})`
+  return comprido === undefined ? base : `${base} scale(1 ${comprido.toFixed(3)})`
 }
