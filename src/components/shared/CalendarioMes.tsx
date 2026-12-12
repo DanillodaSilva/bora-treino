@@ -1,6 +1,7 @@
+import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react'
 import { fadeReduzido, molaSuave } from '@/app/movimento'
-import { dataPorExtenso, gradeDoMes, inicioMes, NOMES_DIAS } from '@/dominio/datas'
+import { dataPorExtenso, gradeDoMes, inicioMes, NOMES_DIAS, nomeDoDia } from '@/dominio/datas'
 import { estadoDoDia, type EstadoDia } from '@/dominio/estatisticas'
 import { criarAgenda } from '@/dominio/plano'
 import { cn } from '@/lib/utils'
@@ -87,16 +88,17 @@ export function CalendarioMes({
               const estado = estadoDoDia(data, hoje, treinados, () => doDia.length > 0, desde)
               const ehHoje = data === hoje
               const letra = doDia[0]?.treino.letra
+              const veioDe = estado === 'treinou' ? null : doDia[0]?.troca?.de
               return (
                 <li key={data} className="grid place-items-center">
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.92 }}
                     onClick={() => aoSelecionar(data)}
-                    aria-label={`${dataPorExtenso(data)}${ehHoje ? ', hoje' : ''}: ${ROTULO[estado]}${letra && estado !== 'descanso' ? `, treino ${letra}` : ''}`}
+                    aria-label={`${dataPorExtenso(data)}${ehHoje ? ', hoje' : ''}: ${ROTULO[estado]}${letra && estado !== 'descanso' ? `, treino ${letra}` : ''}${veioDe ? `, veio de ${nomeDoDia(veioDe)}` : ''}`}
                     aria-current={ehHoje ? 'date' : undefined}
                     className={cn(
-                      'tabular grid aspect-square w-full max-w-11 place-items-center rounded-full text-label transition-colors',
+                      'tabular relative grid aspect-square w-full max-w-11 place-items-center rounded-full text-label transition-colors',
                       estado === 'treinou' && 'bg-dia-feito font-semibold text-primary-foreground',
                       estado === 'futuro' && 'border-[1.5px] border-dia-planejado text-foreground',
                       estado === 'perdido' &&
@@ -107,6 +109,13 @@ export function CalendarioMes({
                     )}
                   >
                     {Number(data.slice(8))}
+                    {veioDe && (
+                      <ArrowRight
+                        className="absolute bottom-1 size-2.5 text-accent-text"
+                        strokeWidth={3}
+                        aria-hidden
+                      />
+                    )}
                   </motion.button>
                 </li>
               )

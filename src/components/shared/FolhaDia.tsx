@@ -1,15 +1,26 @@
-import { CalendarCheck, CalendarHeart, Check, ChevronRight, Play } from 'lucide-react'
+import {
+  CalendarCheck,
+  CalendarClock,
+  CalendarHeart,
+  Check,
+  ChevronRight,
+  Play,
+  Undo2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { mudarDeDia } from '@/components/encaixe/acoes'
+import { ListaDias } from '@/components/encaixe/ListaDias'
 import { Button } from '@/components/ui/button'
 import { registrarCheckin } from '@/db/repositorios'
-import { dataPorExtenso, diferencaDias } from '@/dominio/datas'
+import { dataPorExtenso, diferencaDias, inicioSemana, nomeDoDia } from '@/dominio/datas'
+import { diasLivres } from '@/dominio/encaixe'
 import { fmtVolume } from '@/dominio/formatos'
-import { agendaDaData } from '@/dominio/plano'
+import { criarAgenda, treinosQueSairam } from '@/dominio/plano'
 import { volume } from '@/dominio/progressao'
 import { vibrar } from '@/nativo/vibrar'
-import type { DataISO, Serie, Sessao, Treino, TrocaDeDia } from '@/tipos'
+import type { DataISO, ExercicioPlano, Id, Serie, Sessao, Treino, TrocaDeDia } from '@/tipos'
 import { Folha } from './Folha'
 
 export const DIAS_RETROATIVOS = 7
@@ -20,6 +31,7 @@ interface Props {
   sessoes: Sessao[]
   series: Serie[]
   treinos: Treino[]
+  exercicios: Record<Id, ExercicioPlano[]>
   trocas?: TrocaDeDia[]
   aoFechar: () => void
 }
@@ -40,15 +52,44 @@ function resumo(s: Sessao, series: Serie[]): string {
   return partes.join(' · ')
 }
 
-export function FolhaDia({ data, hoje, sessoes, series, treinos, trocas, aoFechar }: Props) {
+export function FolhaDia({
+  data,
+  hoje,
+  sessoes,
+  series,
+  treinos,
+  exercicios,
+  trocas,
+  aoFechar,
+}: Props) {
   const navigate = useNavigate()
   const [marcando, setMarcando] = useState(false)
+  const [mudando, setMudando] = useState<DataISO | null>(null)
   const doDia = data ? sessoes.filter((s) => s.data === data) : []
   const concluidas = doDia.filter((s) => s.status === 'concluida')
   const andamento = doDia.find((s) => s.status === 'em_andamento')
-  const planejado = data ? (agendaDaData(treinos, trocas, data)[0] ?? null) : null
+  const { treino: planejado = null, troca = null } =
+    (data && criarAgenda(treinos, trocas)(data)[0]) || {}
+  const sairam = data ? treinosQueSairam(treinos, trocas, data) : []
+  const podeMudar =
+    data !== null &&
+    data >= hoje &&
+    inicioSemana(data) === inicioSemana(hoje) &&
+    !concluidas.length &&
+    !andamento
   const atras = data ? diferencaDias(hoje, data) : 0
   const podeMarcar = data !== null && atras >= 0 && atras <= DIAS_RETROATIVOS && !concluidas.length
+
+  function fechar() {
+    setMudando(null)
+    aoFechar()
+  }
+
+  function mudar(para: DataISO) {
+    if (!data || !planejado) return
+    void mudarDeDia({ treino: planejado, de: troca?.de ?? data, anterior: data, para, hoje })
+    fechar()
+  }
 
   async function marcar() {
     if (!data) return
@@ -57,11 +98,11 @@ export function FolhaDia({ data, hoje, sessoes, series, treinos, trocas, aoFecha
     vibrar.sucesso()
     toast.success(atras === 0 ? 'Treino de hoje marcado' : 'Dia marcado como treinado')
     setMarcando(false)
-    aoFechar()
+    fechar()
   }
 
   return (
-    <Folha aberta={data !== null} aoFechar={aoFechar} titulo={data ? dataPorExtenso(data) : ''}>
+    <Folha aberta={data !== null} aoFechar={fechar} titulo={data ? dataPorExtenso(data) : ''}>
       <div className="flex flex-col gap-2 pb-2">
         {concluidas.map((s) => (
           <button
@@ -103,17 +144,57 @@ export function FolhaDia({ data, hoje, sessoes, series, treinos, trocas, aoFecha
         {!concluidas.length && (
           <div className="flex items-center gap-3 rounded-campo bg-card-2 p-3">
             <CalendarHeart className="size-5 shrink-0 text-accent-text" aria-hidden />
-            <span className="text-body">
+            <span className="min-w-0 text-body">
               {planejado
                 ? `Planejado: Treino ${planejado.letra} · ${planejado.nome}`
                 : 'Dia de descanso'}
+              {troca && (
+                <span className="block text-label text-muted-foreground">
+                  Veio de {nomeDoDia(troca.de)}
+                </span>
+              )}
             </span>
           </div>
         )}
 
+        {sairam.map(({ treino, para }) => (
+          <p key={treino.id} className="px-1 text-label text-muted-foreground">
+            {treino.nome} passou para {nomeDoDia(para)}
+          </p>
+        ))}
+
         {podeMarcar && !andamento && (
           <Button onClick={() => void marcar()} disabled={marcando}>
             <CalendarCheck aria-hidden /> Marcar como treinado
+          </Button>
+        )}
+
+        {podeMudar &&
+          planejado &&
+          (mudando === data ? (
+            <div className="flex flex-col gap-2">
+              <h3 className="px-1 pt-1 text-label text-muted-foreground">
+                Mudar {planejado.nome} para
+              </h3>
+              <ListaDias
+                dias={diasLivres(
+                  { treinos, exercicios, sessoes, trocas, hoje },
+                  planejado.id,
+                  data,
+                )}
+                hoje={hoje}
+                aoEscolher={mudar}
+              />
+            </div>
+          ) : (
+            <Button variant="secondary" onClick={() => setMudando(data)}>
+              <CalendarClock aria-hidden /> Mudar de dia
+            </Button>
+          ))}
+
+        {podeMudar && troca && (
+          <Button variant="secondary" onClick={() => mudar(troca.de)}>
+            <Undo2 aria-hidden /> Voltar para {nomeDoDia(troca.de)}
           </Button>
         )}
 

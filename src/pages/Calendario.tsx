@@ -142,6 +142,7 @@ export default function Calendario() {
         sessoes={sessoes}
         series={series}
         treinos={treinos}
+        exercicios={ficha?.exercicios ?? {}}
         trocas={trocas}
         aoFechar={() => setDiaAberto(null)}
       />

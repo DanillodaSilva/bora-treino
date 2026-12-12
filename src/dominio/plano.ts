@@ -51,6 +51,18 @@ export function agendaDaData<T extends TreinoDaAgenda>(
   return criarAgenda(treinos, trocas)(data).map((x) => x.treino)
 }
 
+export function treinosQueSairam<T extends TreinoDaAgenda>(
+  treinos: T[],
+  trocas: TrocaDeDia[] | undefined,
+  data: DataISO,
+): { treino: T; para: DataISO }[] {
+  return unirTrocas(trocas).flatMap(({ de, para, treinoId }) => {
+    if (de !== data || para === null || para === de) return []
+    const treino = treinos.find((t) => t.id === treinoId && t.dias.includes(diaSemana(de)))
+    return treino ? [{ treino, para }] : []
+  })
+}
+
 export function temTreinoNaData(treinos: TreinoDaAgenda[], trocas?: TrocaDeDia[]) {
   const agenda = criarAgenda(treinos, trocas)
   return (data: DataISO): boolean => agenda(data).length > 0
