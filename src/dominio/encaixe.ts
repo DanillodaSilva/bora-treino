@@ -9,8 +9,8 @@ const SECUNDARIOS: Grupo[] = ['abdomen', 'panturrilha', 'antebraco', 'cardio', '
 
 export type TreinoEncaixe = Pick<Treino, 'id' | 'letra' | 'nome' | 'dias' | 'ordem'>
 
-export interface EntradaEncaixe {
-  treinos: TreinoEncaixe[]
+export interface EntradaEncaixe<T extends TreinoEncaixe = TreinoEncaixe> {
+  treinos: T[]
   exercicios: Record<Id, Pick<ExercicioPlano, 'grupo' | 'series'>[]>
   sessoes: Pick<Sessao, 'data' | 'status' | 'treinoId'>[]
   trocas?: TrocaDeDia[]
@@ -24,8 +24,8 @@ export interface DiaCandidato {
   conflito: Grupo | null
 }
 
-export interface TreinoPerdido {
-  treino: TreinoEncaixe
+export interface TreinoPerdido<T extends TreinoEncaixe = TreinoEncaixe> {
+  treino: T
   de: DataISO
   planejado: DataISO
   sugestao: DataISO
@@ -40,7 +40,11 @@ export function gruposPrincipais(exercicios: Pick<ExercicioPlano, 'grupo' | 'ser
     .map(([grupo]) => grupo)
 }
 
-export function diasLivres(e: EntradaEncaixe, treinoId: Id, planejado: DataISO): DiaCandidato[] {
+export function diasLivres(
+  e: Omit<EntradaEncaixe, 'diasPorSemana' | 'desde'>,
+  treinoId: Id,
+  planejado: DataISO,
+): DiaCandidato[] {
   const agenda = criarAgenda(e.treinos, e.trocas)
   const concluidas = e.sessoes.filter((s) => s.status === 'concluida')
   const gruposDe = (id: Id | null) => gruposPrincipais((id && e.exercicios[id]) || [])
@@ -61,7 +65,9 @@ export function diasLivres(e: EntradaEncaixe, treinoId: Id, planejado: DataISO):
     })
 }
 
-export function treinoPerdido(e: EntradaEncaixe): TreinoPerdido | null {
+export function treinoPerdido<T extends TreinoEncaixe>(
+  e: EntradaEncaixe<T>,
+): TreinoPerdido<T> | null {
   if (e.sessoes.some((s) => s.status === 'em_andamento')) return null
   const semana = diasDaSemana(inicioSemana(e.hoje))
   if (contarNaSemana(diasTreinados(e.sessoes), semana[0]) >= e.diasPorSemana) return null

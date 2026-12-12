@@ -13,6 +13,7 @@ import { ChipSemanas, FolhaSemanas } from '@/components/motivacao/Semanas'
 import { semanasSeguidas } from '@/dominio/semanas'
 import { DURACAO_ESTREIA_MS, msDesdeEstreia, useEstreiaHumor } from '@/components/capi/estreia'
 import { FALA_CARINHO, FALA_VOLTOU, falaAleatoria } from '@/components/capi/falas'
+import { CartaoEncaixe } from '@/components/encaixe/CartaoEncaixe'
 import { FolhaPressa } from '@/components/hoje/FolhaPressa'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
@@ -44,6 +45,7 @@ import {
   NOMES_DIAS,
   somarDias,
 } from '@/dominio/datas'
+import { treinoPerdido } from '@/dominio/encaixe'
 import { diasTreinados } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
 import { visualValido } from '@/dominio/loja'
@@ -112,6 +114,20 @@ export default function Hoje() {
     [sessoes, perfil?.diasPorSemana, hoje],
   )
   const [vendoSemanas, setVendoSemanas] = useState(false)
+  const perdido = useMemo(
+    () =>
+      ficha &&
+      treinoPerdido({
+        treinos: ficha.treinos,
+        exercicios: ficha.exercicios,
+        sessoes,
+        trocas,
+        diasPorSemana: perfil?.diasPorSemana ?? 3,
+        hoje,
+        desde: hojeISO(new Date(ficha.ficha.criadaEm)),
+      }),
+    [ficha, sessoes, trocas, perfil?.diasPorSemana, hoje],
+  )
 
   if (perfil === undefined || ficha === undefined || historico === undefined) {
     return <main className="min-h-dvh bg-background" aria-busy="true" />
@@ -159,6 +175,14 @@ export default function Hoje() {
           tamanhoEstagio={faixaXp.tamanhoEstagio}
           chip={<ChipSemanas dados={seguidas} onAbrir={() => setVendoSemanas(true)} />}
         />
+
+        {perdido && (
+          <CartaoEncaixe
+            perdido={perdido}
+            hoje={hoje}
+            aoEncaixar={() => setTreinoEscolhido(null)}
+          />
+        )}
 
         <section className="cartao p-4" aria-labelledby="titulo-treino">
           <h2 id="titulo-treino" className="sr-only">

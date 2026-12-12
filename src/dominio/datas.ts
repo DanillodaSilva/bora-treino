@@ -115,3 +115,11 @@ export const NOMES_DIAS: Record<DiaSemana, { curto: string; longo: string }> = {
   6: { curto: 'Sáb', longo: 'Sábado' },
   7: { curto: 'Dom', longo: 'Domingo' },
 }
+
+export function nomeDoDia(data: DataISO): string {
+  return NOMES_DIAS[diaSemana(data)].longo.toLowerCase()
+}
+
+export function noDia(data: DataISO): string {
+  return `${diaSemana(data) >= 6 ? 'no' : 'na'} ${nomeDoDia(data)}`
+}
