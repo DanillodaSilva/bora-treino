@@ -1,7 +1,9 @@
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
-import type { ExercicioPlano, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { diaSemana, somarDias } from '@/dominio/datas'
+import { normalizarNome } from '@/dominio/formatos'
+import { grupoAutomatico } from '@/dominio/grupos'
 import { db, novoId } from './banco'
 import { apagarTudo } from './backup'
 
@@ -15,6 +17,7 @@ export type CenarioDemo =
   | 'voltou'
   | 'embalada'
   | 'meses'
+  | 'formatos'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -70,6 +73,91 @@ const REPS_A: RepsPorChave = {
   'desenvolvimento com halteres': [12, 12, 10],
   'elevacao lateral': [15, 13, 11],
   'triceps na corda': [12, 12, 12],
+}
+
+type PlanoDemo = [nome: string, series: number, extra: Partial<ExercicioPlano>]
+type SerieDemo = Partial<Serie>[]
+
+const PLANO_FORMATOS: PlanoDemo[] = [
+  ['Barra fixa', 3, { repsMin: 6, repsMax: 8, cargaInicialKg: 5, descansoSeg: 120 }],
+  ['Supino reto com barra', 3, { cargaInicialKg: 40, descansoSeg: 60, conjunto: 'demo' }],
+  ['Remada curvada com barra', 3, { cargaInicialKg: 35, conjunto: 'demo' }],
+  ['Rosca direta com barra', 3, { repsMin: 10, repsMax: 12, cargaInicialKg: 25, descansoSeg: 60 }],
+  ['Cadeira extensora', 3, { repsMin: 12, repsMax: 15, descansoSeg: 60 }],
+  ['Prancha', 3, { tipo: 'tempo', segMin: 30, segMax: 45, descansoSeg: 45 }],
+  ['Flexão de braço', 3, { repsMin: 10, repsMax: 15, descansoSeg: 60 }],
+]
+
+const corpoDemo = (ajusteKg: number, reps: number) => ({
+  corpoKg: 82.5,
+  ajusteKg,
+  cargaKg: 82.5 + ajusteKg,
+  reps,
+})
+
+function seriesFormatos(semana: number): SerieDemo[] {
+  const kg = (cargaKg: number, ...reps: number[]) => reps.map((r) => ({ cargaKg, reps: r }))
+  return [
+    [corpoDemo(semana * 2.5, 8), corpoDemo(semana * 2.5, 7), corpoDemo(semana * 2.5, 6)],
+    kg(37.5 + semana * 2.5, 12, 11, 10),
+    kg(32.5 + semana * 2.5, 12, 12, 10),
+    [...kg(25, 12, 11), { cargaKg: 25, reps: 10, quedas: [{ cargaKg: 20, reps: 8 }] }],
+    [15, 14, 12].map((reps) => ({ placas: 6 + semana, cargaKg: (6 + semana) * 5, reps })),
+    [40, 35, 30].map((s) => ({ segundos: s + semana * 5, reps: null })),
+    [15, 13, 12].map((reps) => ({ reps })),
+  ]
+}
+
+function demonstrarFormatos() {
+  const ficha: Ficha = {
+    id: novoId(),
+    nome: 'Ficha dos formatos',
+    inicio: '2026-11-18',
+    ativa: true,
+    origem: 'manual',
+    criadaEm: '2026-11-18T08:00:00',
+    observacoes: null,
+  }
+  const treino: Treino = {
+    id: novoId(),
+    fichaId: ficha.id,
+    letra: 'A',
+    nome: 'Treino completo',
+    dias: [1, 3, 5],
+    ordem: 0,
+  }
+  const exercicios = PLANO_FORMATOS.map(([nome, series, extra], ordem): ExercicioPlano => ({
+    id: novoId(),
+    treinoId: treino.id,
+    ordem,
+    nome,
+    chave: normalizarNome(nome),
+    grupo: grupoAutomatico(nome),
+    series,
+    repsMin: extra.tipo === 'tempo' ? null : 8,
+    repsMax: extra.tipo === 'tempo' ? null : 12,
+    repsTexto: null,
+    descansoSeg: 90,
+    cargaInicialKg: null,
+    incrementoKg: 2.5,
+    observacao: null,
+    ...extra,
+  }))
+  const blocos = ['2026-11-25', '2026-12-02', '2026-12-07'].map((data, semana) => {
+    const bloco = sessaoDemo(treino, exercicios, data, '07:00', '07:58', {})
+    const feitas = seriesFormatos(semana)
+    const series = bloco.series.map((s): Serie => ({
+      ...s,
+      cargaKg: null,
+      ...feitas[s.ordemExercicio][s.ordem],
+    }))
+    return { ...bloco, series }
+  })
+  const unidades: Perfil['unidades'] = {
+    'barra fixa': { unidade: 'corpo', kgPorPlaca: null, pctCorpo: 100 },
+    'cadeira extensora': { unidade: 'placa', kgPorPlaca: 5 },
+  }
+  return { ficha, treinos: [treino], exercicios, blocos, unidades }
 }
 
 export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> {
@@ -158,6 +246,8 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
     blocos.push(sessaoDemo(a, exA, '2026-12-07', '09:16', null, REPS_A, {}, 2))
   }
 
+  const formatos = cenario === 'formatos' ? demonstrarFormatos() : null
+
   const checkin: Sessao = {
     id: novoId(),
     data: '2026-12-01',
@@ -200,12 +290,17 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
         nomeMascote: 'Capi',
         criadoEm: cenario === 'meses' ? '2026-10-01T08:00:00' : '2026-11-12T08:00:00',
         missoesDesde: '2026-12-07',
+        ...(formatos && { unidades: formatos.unidades }),
       })
-      await db.fichas.add(ficha)
-      await db.treinos.bulkAdd(treinos)
-      await db.exercicios.bulkAdd(exercicios)
-      await db.sessoes.bulkAdd([...blocos.map((x) => x.sessao), checkin])
-      await db.series.bulkAdd(blocos.flatMap((x) => x.series))
+      const dados = formatos ?? { ficha, treinos, exercicios, blocos }
+      await db.fichas.add(dados.ficha)
+      await db.treinos.bulkAdd(dados.treinos)
+      await db.exercicios.bulkAdd(dados.exercicios)
+      await db.sessoes.bulkAdd([
+        ...dados.blocos.map((x) => x.sessao),
+        ...(formatos ? [] : [checkin]),
+      ])
+      await db.series.bulkAdd(dados.blocos.flatMap((x) => x.series))
       await db.pesagens.bulkAdd(pesagens)
     },
   )
