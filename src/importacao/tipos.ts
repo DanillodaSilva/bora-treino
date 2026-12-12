@@ -79,6 +79,7 @@ export interface RascunhoExercicio {
   segMin?: number | null
   segMax?: number | null
   conjunto?: string | null
+  recomecarCom?: ExercicioPlano['recomecarCom']
 }
 
 export interface RascunhoTreino {
@@ -195,6 +196,7 @@ export function rascunhoDeFicha(completa: FichaCompleta): RascunhoFicha {
         segMin: e.segMin ?? null,
         segMax: e.segMax ?? null,
         conjunto: e.conjunto ?? null,
+        ...(e.recomecarCom && { recomecarCom: e.recomecarCom }),
       })),
     })),
   }
@@ -248,6 +250,9 @@ export function fichaDoRascunho(
           observacao: e.observacao?.trim() || null,
           ...(tempo && { tipo: 'tempo', segMin: e.segMin ?? null, segMax: e.segMax ?? null }),
           ...(e.conjunto && { conjunto: e.conjunto }),
+          ...(e.recomecarCom &&
+            !tempo &&
+            e.chaveOriginal === normalizarNome(nome) && { recomecarCom: e.recomecarCom }),
         })
       })
     })
