@@ -1,5 +1,15 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { ExercicioPlano, Ficha, Id, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import type {
+  ExercicioPlano,
+  Ficha,
+  Id,
+  PassosDia,
+  Perfil,
+  Pesagem,
+  Serie,
+  Sessao,
+  Treino,
+} from '@/tipos'
 import { invalidarPacotes } from './invalidarPacotes'
 import { type Exclusao, marcarAlteracoes, TABELAS_SINCRONIZADAS } from './marcarAlteracoes'
 
@@ -31,6 +41,7 @@ export class BancoBora extends Dexie {
   pacotes!: EntityTable<Pacote, 'sessaoId'>
   exclusoes!: EntityTable<Exclusao, 'id'>
   sync!: EntityTable<EstadoSync, 'chave'>
+  passos!: EntityTable<PassosDia, 'data'>
 
   constructor(nome = 'bora-db') {
     super(nome)
@@ -67,6 +78,7 @@ export class BancoBora extends Dexie {
               linha.atualizadoEm = em
             })
       })
+    this.version(5).stores({ pesagens: 'id, data, atualizadoEm, origemId', passos: 'data' })
     this.use(invalidarPacotes)
     this.use(marcarAlteracoes)
   }

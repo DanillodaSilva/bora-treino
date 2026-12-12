@@ -57,7 +57,7 @@ describe('migração do Dexie a partir da versão 2', () => {
     antigo.close()
 
     await db.open()
-    expect(db.verno).toBe(4)
+    expect(db.verno).toBe(5)
     expect(await db.sessoes.get(sessao.id)).toEqual({ ...sessao, atualizadoEm: expect.any(String) })
     expect(await db.series.get(serie.id)).toEqual({ ...serie, atualizadoEm: expect.any(String) })
     expect(await db.pacotes.count()).toBe(0)

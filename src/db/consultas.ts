@@ -1,7 +1,16 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import type {
+  ExercicioPlano,
+  Ficha,
+  PassosDia,
+  Perfil,
+  Pesagem,
+  Serie,
+  Sessao,
+  Treino,
+} from '@/tipos'
 import { db } from './banco'
 import { empacotar, lerPacote } from './pacotes'
 import { fichaAtiva, seriesAnterioresDaChave, ultimasSeriesDaChave } from './repositorios'
@@ -182,4 +191,8 @@ export function useFichas(): Ficha[] | undefined {
     const fichas = await db.fichas.toArray()
     return fichas.sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
   }, [])
+}
+
+export function usePassos(): PassosDia[] | undefined {
+  return useLiveQuery(() => db.passos.orderBy('data').toArray(), [])
 }

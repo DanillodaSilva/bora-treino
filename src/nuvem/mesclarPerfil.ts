@@ -1,6 +1,6 @@
 import type { Perfil } from '@/tipos'
 
-const LISTAS = ['medalhasVistas', 'resumosVistos'] as const
+const LISTAS = ['medalhasVistas', 'resumosVistos', 'saudeIgnorados'] as const
 
 type Campos = Pick<Perfil, 'missoesDesde' | (typeof LISTAS)[number]>
 

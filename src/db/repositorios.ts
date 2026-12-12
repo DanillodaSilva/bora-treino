@@ -473,16 +473,29 @@ export async function pesagemDaData(data: DataISO): Promise<Pesagem | undefined>
 }
 
 export async function salvarPesagem(p: Pesagem): Promise<Pesagem> {
-  return db.transaction('rw', db.pesagens, async () => {
+  return db.transaction('rw', db.pesagens, db.perfil, async () => {
     const existente = await db.pesagens.where('data').equals(p.data).first()
     const final = existente ? { ...p, id: existente.id } : p
     await db.pesagens.put(final)
+    if (p.origemId) await mudarIgnorados((ids) => ids.filter((id) => id !== p.origemId))
     return final
   })
 }
 
+async function mudarIgnorados(mudar: (ids: string[]) => string[]): Promise<void> {
+  const perfil = await db.perfil.get('perfil')
+  const antes = perfil?.saudeIgnorados ?? []
+  const depois = mudar(antes)
+  if (perfil && depois.length !== antes.length)
+    await db.perfil.update('perfil', { saudeIgnorados: depois })
+}
+
 export async function apagarPesagem(id: Id): Promise<void> {
-  await db.pesagens.delete(id)
+  await db.transaction('rw', db.pesagens, db.perfil, async () => {
+    const origemId = (await db.pesagens.get(id))?.origemId
+    await db.pesagens.delete(id)
+    if (origemId) await mudarIgnorados((ids) => (ids.includes(origemId) ? ids : [...ids, origemId]))
+  })
 }
 
 export async function atualizarSessao(id: Id, parcial: Partial<Omit<Sessao, 'id'>>): Promise<void> {

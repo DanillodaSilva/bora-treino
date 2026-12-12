@@ -55,6 +55,7 @@ const perfil = z.object({
   missoesDesde: data.optional(),
   medalhasVistas: z.array(z.string()).optional(),
   resumosVistos: z.array(z.string()).optional(),
+  saudeIgnorados: z.array(z.string()).optional(),
   metaSeries: z.object({ min: z.number(), max: z.number() }).nullable().optional(),
   visual: z
     .object({
@@ -160,6 +161,8 @@ const pesagem = z.object({
   pesoKg: z.number(),
   cinturaCm: numNulo,
   nota: textoNulo,
+  origem: z.enum(['manual', 'health_connect']).optional(),
+  origemId: z.string().optional(),
 })
 
 export const esquemaBackup = z.object({

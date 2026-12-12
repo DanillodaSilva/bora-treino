@@ -38,6 +38,7 @@ export interface Perfil {
   missoesDesde?: DataISO
   medalhasVistas?: string[]
   resumosVistos?: string[]
+  saudeIgnorados?: string[]
   visual?: ItensEquipados
   metaSeries?: MetaSeries | null
 }
@@ -141,6 +142,14 @@ export interface Pesagem {
   pesoKg: number
   cinturaCm: number | null
   nota: string | null
+  origem?: 'manual' | 'health_connect'
+  origemId?: string
+}
+
+export interface PassosDia {
+  data: DataISO
+  total: number
+  lidoEm: string
 }
 
 export type Humor =

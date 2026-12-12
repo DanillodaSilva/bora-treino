@@ -46,7 +46,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('migração para a versão 4', () => {
+describe('migração a partir da versão 3', () => {
   it('preenche atualizadoEm sem perder nada e cria exclusoes e sync vazias', async () => {
     const nome = `migra-${novoId()}`
     const antigo = new Dexie(nome)
@@ -68,7 +68,7 @@ describe('migração para a versão 4', () => {
 
     const novo = new BancoBora(nome)
     await novo.open()
-    expect(novo.verno).toBe(4)
+    expect(novo.verno).toBe(5)
     const series = await novo.series.toArray()
     expect(series).toHaveLength(2)
     expect(series.every((x) => typeof x.atualizadoEm === 'string')).toBe(true)
