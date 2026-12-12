@@ -6,8 +6,7 @@ import { GRUPOS, grupoAutomatico } from './grupos'
 export const NOME_MAX = 60
 export const BYTES_MAX = 32 * 1024
 
-// eslint-disable-next-line no-control-regex
-const INVISIVEIS = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\s]+/g
+const INVISIVEIS = /[\p{Cc}\u200b\u200e\u200f\u2060\u202a-\u202e\u2066-\u2069\s]+/gu
 const limpo = z.string().transform((s) => s.replace(INVISIVEIS, ' ').trim())
 const nome = limpo.pipe(z.string().min(1).max(NOME_MAX))
 const numero = (min: number, max: number) => z.number().int().min(min).max(max).nullable()

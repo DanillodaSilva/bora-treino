@@ -104,7 +104,7 @@ describe('ficha que chega de fora', () => {
   it('tira quebra de linha e letra invisível dos nomes', () => {
     const f = com((x) => {
       x.nome = ' Treino\n\u202eABC\u0000 '
-      x.treinos[0].nome = '\u202e'
+      x.treinos[0].nome = '\u202e\u200b'
     })
     expect(f).toBeNull()
     expect(com((x) => (x.nome = ' Treino\n\u202eABC\u0000 '))?.nome).toBe('Treino ABC')

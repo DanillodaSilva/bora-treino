@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ export default function FichaPorCodigo() {
   const [texto, setTexto] = useState(recebido ? codigoLegivel(recebido) : '')
   const [busca, setBusca] = useState(recebido ? { codigo: recebido } : null)
   const [erro, setErro] = useState<string | null>(null)
+  const campo = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!busca) return
@@ -44,6 +45,10 @@ export default function FichaPorCodigo() {
     }
   }, [busca, navigate])
 
+  useEffect(() => {
+    if (erro) campo.current?.focus()
+  }, [erro])
+
   function abrir(e: FormEvent) {
     e.preventDefault()
     const codigo = extrairCodigo(texto)
@@ -63,6 +68,7 @@ export default function FichaPorCodigo() {
         </p>
         <Campo rotulo="Código da ficha" erro={erro ?? undefined}>
           <CampoTexto
+            ref={campo}
             name="codigo"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}

@@ -86,7 +86,9 @@ export function Folha({ aberta, aoFechar, titulo, descricao, children, className
                     </DialogPrimitive.Description>
                   )}
                 </div>
-                <div className="min-h-0 overflow-y-auto px-4 pt-2">{children}</div>
+                <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2">
+                  {children}
+                </div>
               </motion.div>
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
