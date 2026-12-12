@@ -76,13 +76,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.6.1-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.7.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.6.1-debug.apk
-   apksigner verify apk/Bora-1.6.1-debug.apk
+   aapt2 dump badging apk/Bora-1.7.0-debug.apk
+   apksigner verify apk/Bora-1.7.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -93,7 +93,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-1.6.1.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-1.7.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
@@ -118,6 +118,7 @@ O login e o banco são do [Supabase](https://supabase.com), no plano grátis.
 
 1. Crie o `.env.local` na raiz (ignorado pelo Git) com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_GOOGLE_WEB_CLIENT_ID`. Use a chave **publicável** (`sb_publishable_`). A chave secreta, a senha do banco e o secret do Google nunca entram no app.
 2. Cole `supabase/esquema.sql` no SQL Editor do Supabase. Ele cria a tabela `registros`, as regras que só deixam cada conta ler e gravar as próprias linhas e a função `excluir_conta`. Pode rodar de novo.
+   Depois cole `supabase/amigos.sql`, que cria a parte de Amigos e também pode rodar de novo. Sem ele, só a aba Amigos não funciona.
 3. Em Authentication → URL Configuration, coloque o endereço do site e as páginas `/excluir-conta` e `/redefinir-senha`.
 
 Como a sincronização funciona:
