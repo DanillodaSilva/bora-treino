@@ -77,13 +77,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.7.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.7.1-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.7.0-debug.apk
-   apksigner verify apk/Bora-1.7.0-debug.apk
+   aapt2 dump badging apk/Bora-1.7.1-debug.apk
+   apksigner verify apk/Bora-1.7.1-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -94,7 +94,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-1.7.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-1.7.1.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
