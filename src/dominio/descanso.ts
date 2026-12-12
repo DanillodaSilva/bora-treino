@@ -1,3 +1,5 @@
+import { depoisDeMarcar } from './ordem'
+
 export interface AvisoDescanso {
   texto: string
   fimTexto: string
@@ -6,13 +8,14 @@ export interface AvisoDescanso {
 export interface BlocoDoAviso {
   nome: string
   series: { id: string; feita: boolean }[]
+  conjunto?: string | null
 }
 
 export function avisoDescanso(blocos: BlocoDoAviso[], feitaId: string): AvisoDescanso {
-  for (const b of blocos) {
-    const i = b.series.findIndex((s) => !s.feita && s.id !== feitaId)
-    if (i < 0) continue
-    const alvo = `série ${i + 1} de ${b.series.length} do ${b.nome}`
+  const { proxima } = depoisDeMarcar(blocos, feitaId)
+  if (proxima) {
+    const { bloco, indice } = proxima
+    const alvo = `série ${indice + 1} de ${bloco.series.length} do ${bloco.nome}`
     return { texto: `Próxima: ${alvo}`, fimTexto: `Bora pra ${alvo}` }
   }
   return { texto: 'Última série feita', fimTexto: 'Treino completo! Abra o Bora para concluir.' }
