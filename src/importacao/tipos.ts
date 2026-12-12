@@ -2,9 +2,21 @@ import { z } from 'zod'
 import { novoId } from '@/db/banco'
 import type { FichaCompleta } from '@/db/consultas'
 import { agora } from '@/dominio/datas'
+import { noCatalogo } from '@/dominio/equivalentes'
+import { FAIXA_PADRAO, SEGUNDOS_MAX, SEGUNDOS_MIN } from '@/dominio/formatoSerie'
 import { normalizarNome } from '@/dominio/formatos'
 import { GRUPOS, grupoAutomatico } from '@/dominio/grupos'
-import type { DataISO, DiaSemana, ExercicioPlano, Ficha, Grupo, OrigemFicha, Treino } from '@/tipos'
+import { normalizarConjuntos } from '@/dominio/ordem'
+import type {
+  DataISO,
+  DiaSemana,
+  ExercicioPlano,
+  Ficha,
+  Grupo,
+  OrigemFicha,
+  TipoSerie,
+  Treino,
+} from '@/tipos'
 
 export type Confianca = 'alta' | 'media' | 'baixa'
 
@@ -21,6 +33,10 @@ export interface ExercicioFonte {
   cargaKg: number | null
   observacao?: string | null
   confianca?: Confianca
+  tipo?: TipoSerie
+  segMin?: number | null
+  segMax?: number | null
+  juntaComAnterior?: boolean
 }
 
 export interface TreinoFonte {
@@ -58,6 +74,10 @@ export interface RascunhoExercicio {
   observacao: string | null
   chaveOriginal: string | null
   confianca?: Confianca
+  tipo?: TipoSerie
+  segMin?: number | null
+  segMax?: number | null
+  conjunto?: string | null
 }
 
 export interface RascunhoTreino {
@@ -88,10 +108,17 @@ export const esquemaExercicio = z
     cargaInicialKg: numeroOuNulo(0, 500),
     incrementoKg: z.number().min(0.25, 'Mínimo de 0,25 kg').max(20, 'Até 20 kg'),
     observacao: z.string().trim().max(120, 'Use até 120 letras').nullable(),
+    tipo: z.enum(['reps', 'tempo']).optional(),
+    segMin: numeroOuNulo(SEGUNDOS_MIN, SEGUNDOS_MAX).optional(),
+    segMax: numeroOuNulo(SEGUNDOS_MIN, SEGUNDOS_MAX).optional(),
   })
-  .refine((e) => e.repsMin === null || e.repsMax === null || e.repsMin <= e.repsMax, {
-    message: 'O mínimo de repetições passa do máximo',
-    path: ['repsMin'],
+  .refine(
+    (e) => e.tipo === 'tempo' || e.repsMin === null || e.repsMax === null || e.repsMin <= e.repsMax,
+    { message: 'O mínimo de repetições passa do máximo', path: ['repsMin'] },
+  )
+  .refine((e) => e.tipo !== 'tempo' || !e.segMin || !e.segMax || e.segMin <= e.segMax, {
+    message: 'O mínimo de segundos passa do máximo',
+    path: ['segMin'],
   })
 
 export const esquemaRascunho = z.object({
@@ -111,8 +138,13 @@ export const esquemaRascunho = z.object({
     }),
 })
 
+export function faixaDoNome(nome: string): Pick<RascunhoExercicio, 'tipo' | 'segMin' | 'segMax'> {
+  return noCatalogo(nome)?.porTempo ? { tipo: 'tempo', ...FAIXA_PADRAO } : { tipo: 'reps' }
+}
+
 export function exercicioVazio(nome = ''): RascunhoExercicio {
   return {
+    ...faixaDoNome(nome),
     id: novoId(),
     nome,
     grupo: nome ? grupoAutomatico(nome) : 'outro',
@@ -158,6 +190,10 @@ export function rascunhoDeFicha(completa: FichaCompleta): RascunhoFicha {
         incrementoKg: e.incrementoKg,
         observacao: e.observacao,
         chaveOriginal: e.chave,
+        tipo: e.tipo ?? 'reps',
+        segMin: e.segMin ?? null,
+        segMax: e.segMax ?? null,
+        conjunto: e.conjunto ?? null,
       })),
     })),
   }
@@ -190,8 +226,10 @@ export function fichaDoRascunho(
         dias: [...new Set(t.dias)].sort((a, b) => a - b),
         ordem,
       })
-      t.exercicios.forEach((e, i) => {
+      normalizarConjuntos(t.exercicios).forEach((e, i) => {
         const nome = e.nome.trim()
+        const tempo = e.tipo === 'tempo'
+        const semReps = tempo || (e.repsMin === null && e.repsMax === null)
         exercicios.push({
           id: e.id,
           treinoId: t.id,
@@ -200,13 +238,15 @@ export function fichaDoRascunho(
           chave: normalizarNome(nome),
           grupo: e.grupo,
           series: e.series,
-          repsMin: e.repsMin,
-          repsMax: e.repsMax,
-          repsTexto: e.repsMin === null && e.repsMax === null ? e.repsTexto?.trim() || null : null,
+          repsMin: tempo ? null : e.repsMin,
+          repsMax: tempo ? null : e.repsMax,
+          repsTexto: semReps && !tempo ? e.repsTexto?.trim() || null : null,
           descansoSeg: e.descansoSeg,
           cargaInicialKg: e.cargaInicialKg,
           incrementoKg: e.incrementoKg,
           observacao: e.observacao?.trim() || null,
+          ...(tempo && { tipo: 'tempo', segMin: e.segMin ?? null, segMax: e.segMax ?? null }),
+          ...(e.conjunto && { conjunto: e.conjunto }),
         })
       })
     })
@@ -215,6 +255,22 @@ export function fichaDoRascunho(
 
 export function renomeiaHistorico(e: RascunhoExercicio, nome: string): boolean {
   return e.chaveOriginal !== null && normalizarNome(nome) !== e.chaveOriginal
+}
+
+function faixaDaFonte(e: ExercicioFonte): Pick<RascunhoExercicio, 'tipo' | 'segMin' | 'segMax'> {
+  if (e.tipo === 'tempo') return { tipo: 'tempo', segMin: e.segMin, segMax: e.segMax }
+  const semFaixa = e.repsMin === null && e.repsMax === null && !e.repsTexto
+  return semFaixa ? faixaDoNome(e.nome) : { tipo: 'reps' }
+}
+
+function comConjuntos(exercicios: ExercicioFonte[]) {
+  const lista: { e: ExercicioFonte; conjunto: string | null }[] = []
+  for (const e of exercicios) {
+    const anterior = lista[lista.length - 1]
+    if (e.juntaComAnterior && anterior) anterior.conjunto ??= novoId()
+    lista.push({ e, conjunto: e.juntaComAnterior && anterior ? anterior.conjunto : null })
+  }
+  return normalizarConjuntos(lista)
 }
 
 export function rascunhoDeFonte(fonte: FichaFonte, inicio: DataISO): RascunhoFicha {
@@ -226,8 +282,10 @@ export function rascunhoDeFonte(fonte: FichaFonte, inicio: DataISO): RascunhoFic
       id: novoId(),
       nome: t.nome,
       dias: [...t.dias],
-      exercicios: t.exercicios.map((e) => ({
+      exercicios: comConjuntos(t.exercicios).map(({ e, conjunto }) => ({
         ...exercicioVazio(e.nome),
+        ...faixaDaFonte(e),
+        conjunto,
         series: e.series ?? 3,
         repsMin: e.repsMin,
         repsMax: e.repsMax,

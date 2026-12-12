@@ -1,17 +1,30 @@
-import { GripVertical, Plus, Trash2 } from 'lucide-react'
+import { Ellipsis, GripVertical, Link2, PencilLine, Plus, Trash2, Unlink2 } from 'lucide-react'
 import { motion, Reorder, useDragControls, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { mola } from '@/app/movimento'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { usePerfil } from '@/db/consultas'
+import { novoId } from '@/db/banco'
+import { usePerfil, useTemSeries } from '@/db/consultas'
 import { definirUnidade } from '@/db/repositorios'
+import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
 import { NOMES_DIAS } from '@/dominio/datas'
 import { fmtCarga, fmtFaixa, normalizarNome } from '@/dominio/formatos'
+import { FAIXA_PADRAO, PASSO_SEGUNDOS, SEGUNDOS_MAX, SEGUNDOS_MIN } from '@/dominio/formatoSerie'
 import { GRUPOS, grupoAutomatico, NOMES_GRUPO } from '@/dominio/grupos'
+import {
+  agruparConjuntos,
+  juntarComProximo,
+  nomeDoConjunto,
+  normalizarConjuntos,
+  podeJuntar,
+  separarDoConjunto,
+} from '@/dominio/ordem'
 import {
   esquemaExercicio,
   exercicioVazio,
+  faixaDoNome,
   LETRAS,
   MAX_TREINOS,
   renomeiaHistorico,
@@ -20,15 +33,22 @@ import {
   type RascunhoFicha,
   type RascunhoTreino,
 } from '@/importacao/tipos'
-import { configDaChave } from '@/dominio/unidades'
+import { configDaChave, unidadeDaCarga } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import type { ConfigUnidade, DiaSemana, Grupo } from '@/tipos'
+import type { ConfigUnidade, DiaSemana, Grupo, TipoSerie } from '@/tipos'
 import { Confirmar } from './Confirmar'
 import { Folha } from './Folha'
 import { CamposUnidade, configFinal } from './CamposUnidade'
+import { OpcaoMenu } from './OpcaoMenu'
+import { Segmentado } from './Segmentado'
 import { Stepper } from './Stepper'
 
 const DIAS: DiaSemana[] = [1, 2, 3, 4, 5, 6, 7]
+
+const CONTAR: { valor: TipoSerie; rotulo: string }[] = [
+  { valor: 'reps', rotulo: 'Repetições' },
+  { valor: 'tempo', rotulo: 'Tempo' },
+]
 
 export function resumoExercicio(e: RascunhoExercicio): string {
   const partes = [`${e.series} × ${fmtFaixa(e) ?? '–'}`]
@@ -49,11 +69,26 @@ export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: P
     treinoId: string
     exercicio: RascunhoExercicio
   } | null>(null)
+  const [menu, setMenu] = useState<{ treinoId: string; id: string } | null>(null)
   const [apagandoTreino, setApagandoTreino] = useState<string | null>(null)
 
   function mudarTreino(id: string, f: (t: RascunhoTreino) => RascunhoTreino) {
     aoMudar({ ...rascunho, treinos: rascunho.treinos.map((t) => (t.id === id ? f(t) : t)) })
   }
+
+  function mudarExercicios(id: string, f: (lista: RascunhoExercicio[]) => RascunhoExercicio[]) {
+    mudarTreino(id, (t) => ({ ...t, exercicios: f(t.exercicios) }))
+  }
+
+  function soltar(t: RascunhoTreino) {
+    const lista = normalizarConjuntos(t.exercicios)
+    if (lista.every((e, i) => e === t.exercicios[i])) return
+    mudarExercicios(t.id, () => lista)
+    toast('Bi-set separado')
+  }
+
+  const doMenu = rascunho.treinos.find((t) => t.id === menu?.treinoId)?.exercicios ?? []
+  const exercicioMenu = doMenu.find((e) => e.id === menu?.id) ?? null
 
   function salvarExercicio(treinoId: string, e: RascunhoExercicio) {
     mudarTreino(treinoId, (t) => {
@@ -145,16 +180,22 @@ export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: P
             axis="y"
             values={t.exercicios}
             onReorder={(lista) => mudarTreino(t.id, (x) => ({ ...x, exercicios: lista }))}
-            className="flex flex-col gap-1.5"
+            className="flex flex-col"
           >
-            {t.exercicios.map((e) => (
-              <ItemExercicio
-                key={e.id}
-                exercicio={e}
-                aoAbrir={() => setEditando({ treinoId: t.id, exercicio: e })}
-                rodape={rodapeExercicio?.(e)}
-              />
-            ))}
+            {agruparConjuntos(t.exercicios).flatMap((membros) =>
+              membros.map((e, posicao) => (
+                <ItemExercicio
+                  key={e.id}
+                  exercicio={e}
+                  posicao={posicao}
+                  membros={membros.length}
+                  aoSoltar={() => soltar(t)}
+                  aoAbrirMenu={() => setMenu({ treinoId: t.id, id: e.id })}
+                  aoAbrir={() => setEditando({ treinoId: t.id, exercicio: e })}
+                  rodape={rodapeExercicio?.(e)}
+                />
+              )),
+            )}
           </Reorder.Group>
           {!t.exercicios.length && (
             <p className="px-1 text-label text-muted-foreground">Nenhum exercício ainda.</p>
@@ -197,12 +238,50 @@ export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: P
         aoSalvar={(e) => editando && salvarExercicio(editando.treinoId, e)}
         aoApagar={() =>
           editando &&
-          mudarTreino(editando.treinoId, (t) => ({
-            ...t,
-            exercicios: t.exercicios.filter((x) => x.id !== editando.exercicio.id),
-          }))
+          mudarExercicios(editando.treinoId, (lista) =>
+            normalizarConjuntos(lista.filter((x) => x.id !== editando.exercicio.id)),
+          )
         }
       />
+
+      <Folha
+        aberta={exercicioMenu !== null}
+        aoFechar={() => setMenu(null)}
+        titulo={exercicioMenu?.nome ?? ''}
+      >
+        {menu && exercicioMenu && (
+          <ul className="flex flex-col gap-1 pb-2">
+            <OpcaoMenu
+              icone={<PencilLine aria-hidden />}
+              texto="Editar exercício"
+              onClick={() => {
+                setEditando({ treinoId: menu.treinoId, exercicio: exercicioMenu })
+                setMenu(null)
+              }}
+            />
+            {podeJuntar(doMenu, menu.id) && (
+              <OpcaoMenu
+                icone={<Link2 aria-hidden />}
+                texto="Juntar com o próximo"
+                onClick={() => {
+                  mudarExercicios(menu.treinoId, (l) => juntarComProximo(l, menu.id, novoId()))
+                  setMenu(null)
+                }}
+              />
+            )}
+            {exercicioMenu.conjunto && (
+              <OpcaoMenu
+                icone={<Unlink2 aria-hidden />}
+                texto="Separar"
+                onClick={() => {
+                  mudarExercicios(menu.treinoId, (l) => separarDoConjunto(l, menu.id))
+                  setMenu(null)
+                }}
+              />
+            )}
+          </ul>
+        )}
+      </Folha>
 
       <Confirmar
         aberto={apagandoTreino !== null}
@@ -221,27 +300,46 @@ export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: P
 
 function ItemExercicio({
   exercicio,
+  posicao,
+  membros,
   aoAbrir,
+  aoAbrirMenu,
+  aoSoltar,
   rodape,
 }: {
   exercicio: RascunhoExercicio
+  posicao: number
+  membros: number
   aoAbrir: () => void
+  aoAbrirMenu: () => void
+  aoSoltar: () => void
   rodape?: ReactNode
 }) {
   const controles = useDragControls()
   const reduzido = useReducedMotion()
+  const junto = membros > 1
   const aviso = exercicio.confianca === 'media' || exercicio.confianca === 'baixa'
   return (
     <Reorder.Item
       value={exercicio}
       dragListener={false}
       dragControls={controles}
+      onDragEnd={aoSoltar}
       whileDrag={reduzido ? undefined : { scale: 1.02, boxShadow: '0 8px 24px rgb(0 0 0 / 0.14)' }}
       className={cn(
-        'flex flex-col rounded-campo border bg-card-2',
+        'relative flex flex-col overflow-hidden rounded-campo border bg-card-2',
         aviso ? 'border-dashed border-perigo/60' : 'border-transparent',
+        posicao > 0 ? 'rounded-t-none' : 'mt-1.5 first:mt-0',
+        posicao < membros - 1 && 'rounded-b-none',
       )}
     >
+      {junto && <span className="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden />}
+      {junto && posicao === 0 && (
+        <p className="flex items-center gap-1.5 px-4 pt-2.5 text-label text-accent-text">
+          <Link2 className="size-4" aria-hidden />
+          {nomeDoConjunto(membros)}
+        </p>
+      )}
       <div className="flex items-center">
         <button
           type="button"
@@ -251,18 +349,22 @@ function ItemExercicio({
         >
           <GripVertical className="size-5" aria-hidden />
         </button>
-        <button
-          type="button"
-          onClick={aoAbrir}
-          className="min-h-14 min-w-0 flex-1 py-2 pr-3 text-left"
-        >
-          <span className="block truncate text-body font-semibold">
+        <button type="button" onClick={aoAbrir} className="min-h-14 min-w-0 flex-1 py-2 text-left">
+          <span className="line-clamp-2 text-body font-semibold">
             {exercicio.nome || 'Sem nome'}
           </span>
-          <span className="tabular block truncate text-label text-muted-foreground">
+          <span className="tabular block text-label text-muted-foreground">
             {NOMES_GRUPO[exercicio.grupo]} · {resumoExercicio(exercicio)}
           </span>
         </button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Opções de ${exercicio.nome || 'exercício'}`}
+          onClick={aoAbrirMenu}
+        >
+          <Ellipsis aria-hidden />
+        </Button>
       </div>
       {rodape}
     </Reorder.Item>
@@ -284,11 +386,22 @@ function FolhaExercicio({
 }) {
   const [e, setE] = useState<RascunhoExercicio | null>(exercicio)
   const [grupoManual, setGrupoManual] = useState(!novo)
+  const [tipoManual, setTipoManual] = useState(!novo)
   const [erros, setErros] = useState<Record<string, string>>({})
   const [confirmandoNome, setConfirmandoNome] = useState(false)
   const perfil = usePerfil()
   const [unidadeEditada, setUnidadeEditada] = useState<ConfigUnidade | null>(null)
-  const unidade = unidadeEditada ?? configDaChave(perfil, normalizarNome(e?.nome ?? ''))
+  const tempo = e?.tipo === 'tempo'
+  const chave = normalizarNome(e?.nome ?? '')
+  const temSeries = useTemSeries(chave)
+  const contaCorpo =
+    !tempo && !perfil?.unidades?.[chave] && temSeries === false && usaPesoDoCorpo(e?.nome ?? '')
+  const unidade =
+    unidadeEditada ??
+    (contaCorpo
+      ? { unidade: 'corpo' as const, kgPorPlaca: null, pctCorpo: pctDoCorpo(e?.nome ?? '') }
+      : configDaChave(perfil, chave))
+  const naTela = unidadeDaCarga(unidade, tempo).unidade
 
   function campo<K extends keyof RascunhoExercicio>(k: K, v: RascunhoExercicio[K]) {
     setE((atual) => (atual ? { ...atual, [k]: v } : atual))
@@ -296,7 +409,10 @@ function FolhaExercicio({
 
   function concluir(final: RascunhoExercicio) {
     if (unidadeEditada)
-      void definirUnidade(normalizarNome(final.nome), configFinal(unidadeEditada, final.nome))
+      void definirUnidade(
+        normalizarNome(final.nome),
+        configFinal(unidadeEditada, final.nome, final.tipo === 'tempo'),
+      )
     aoSalvar({ ...final, nome: final.nome.trim(), confianca: undefined })
     aoFechar()
   }
@@ -337,7 +453,12 @@ function FolhaExercicio({
               placeholder="Ex.: Supino reto com barra"
               onChange={(ev) => {
                 const nome = ev.target.value
-                setE({ ...e, nome, grupo: grupoManual ? e.grupo : grupoAutomatico(nome) })
+                setE({
+                  ...e,
+                  nome,
+                  grupo: grupoManual ? e.grupo : grupoAutomatico(nome),
+                  ...(!tipoManual && faixaDoNome(nome)),
+                })
               }}
               className="h-12 rounded-campo text-body"
               aria-invalid={!!erros.nome}
@@ -367,32 +488,66 @@ function FolhaExercicio({
             min={1}
             max={10}
           />
-          <div className="grid grid-cols-2 gap-2">
-            <Stepper
-              rotulo="Reps mín."
-              valor={e.repsMin}
-              aoMudar={(v) => campo('repsMin', v)}
-              passo={1}
-              min={1}
-              max={100}
-              inicial={8}
-            />
-            <Stepper
-              rotulo="Reps máx."
-              valor={e.repsMax}
-              aoMudar={(v) => campo('repsMax', v)}
-              passo={1}
-              min={1}
-              max={100}
-              inicial={12}
-            />
-          </div>
-          {erros.repsMin && (
+          <Segmentado
+            rotulo="Contar"
+            opcoes={CONTAR}
+            valor={tempo ? 'tempo' : 'reps'}
+            aoMudar={(tipo) => {
+              setTipoManual(true)
+              setErros({})
+              const vazia = e.segMin == null && e.segMax == null
+              setE({ ...e, tipo, ...(tipo === 'tempo' && vazia && FAIXA_PADRAO) })
+            }}
+          />
+          {tempo ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Stepper
+                rotulo="Segundos mín."
+                valor={e.segMin ?? null}
+                aoMudar={(v) => campo('segMin', v)}
+                passo={PASSO_SEGUNDOS}
+                min={SEGUNDOS_MIN}
+                max={SEGUNDOS_MAX}
+                inicial={FAIXA_PADRAO.segMin}
+              />
+              <Stepper
+                rotulo="Segundos máx."
+                valor={e.segMax ?? null}
+                aoMudar={(v) => campo('segMax', v)}
+                passo={PASSO_SEGUNDOS}
+                min={SEGUNDOS_MIN}
+                max={SEGUNDOS_MAX}
+                inicial={FAIXA_PADRAO.segMax}
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <Stepper
+                rotulo="Reps mín."
+                valor={e.repsMin}
+                aoMudar={(v) => campo('repsMin', v)}
+                passo={1}
+                min={1}
+                max={100}
+                inicial={8}
+              />
+              <Stepper
+                rotulo="Reps máx."
+                valor={e.repsMax}
+                aoMudar={(v) => campo('repsMax', v)}
+                passo={1}
+                min={1}
+                max={100}
+                inicial={12}
+              />
+            </div>
+          )}
+          {(erros.repsMin || erros.segMin) && (
             <p role="alert" className="-mt-2 text-label text-perigo">
-              {erros.repsMin}
+              {erros.repsMin || erros.segMin}
             </p>
           )}
-          {e.repsMin === null && e.repsMax === null && (
+          {!tempo && e.repsMin === null && e.repsMax === null && (
             <Linha rotulo="Repetições em texto">
               <Input
                 value={e.repsTexto ?? ''}
@@ -412,11 +567,11 @@ function FolhaExercicio({
             max={600}
             inicial={90}
           />
-          <CamposUnidade config={unidade} nome={e.nome} aoMudar={setUnidadeEditada} />
-          {unidade.unidade !== 'placa' && (
+          <CamposUnidade config={unidade} nome={e.nome} tempo={tempo} aoMudar={setUnidadeEditada} />
+          {naTela !== 'placa' && (
             <div className="grid grid-cols-2 gap-2">
               <Stepper
-                rotulo={unidade.unidade === 'corpo' ? 'Lastro inicial (kg)' : 'Carga inicial (kg)'}
+                rotulo={naTela === 'corpo' ? 'Lastro inicial (kg)' : 'Carga inicial (kg)'}
                 valor={e.cargaInicialKg}
                 aoMudar={(v) => campo('cargaInicialKg', v === null ? null : Math.round(v * 4) / 4)}
                 passo={e.incrementoKg}

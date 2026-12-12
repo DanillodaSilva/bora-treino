@@ -29,6 +29,38 @@ export function normalizarConjuntos<E extends ComConjunto>(exercicios: E[]): E[]
   return exercicios.map((e) => (e.conjunto && !valido(e.conjunto) ? { ...e, conjunto: null } : e))
 }
 
+interface Juntavel extends ComConjunto {
+  id: string
+}
+
+function vizinhos<E extends Juntavel>(exercicios: E[], id: string): [E[], E[]] | null {
+  const grupos = agruparConjuntos(exercicios)
+  const i = grupos.findIndex((g) => g[g.length - 1].id === id)
+  if (i < 0 || !grupos[i + 1]) return null
+  return grupos[i].length + grupos[i + 1].length > MAX_NO_CONJUNTO
+    ? null
+    : [grupos[i], grupos[i + 1]]
+}
+
+export function podeJuntar<E extends Juntavel>(exercicios: E[], id: string): boolean {
+  return vizinhos(exercicios, id) !== null
+}
+
+export function juntarComProximo<E extends Juntavel>(
+  exercicios: E[],
+  id: string,
+  novoConjunto: string,
+): E[] {
+  const grupos = vizinhos(exercicios, id)
+  if (!grupos) return exercicios
+  const membros = new Set(grupos.flat().map((e) => e.id))
+  return exercicios.map((e) => (membros.has(e.id) ? { ...e, conjunto: novoConjunto } : e))
+}
+
+export function separarDoConjunto<E extends Juntavel>(exercicios: E[], id: string): E[] {
+  return normalizarConjuntos(exercicios.map((e) => (e.id === id ? { ...e, conjunto: null } : e)))
+}
+
 export function nomeDoConjunto(membros: number): string {
   return membros >= 3 ? 'Tri-set' : 'Bi-set'
 }

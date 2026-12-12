@@ -34,6 +34,22 @@ describe('rascunho da ficha', () => {
     expect(volta.exercicios[0]).toEqual(original[0])
   })
 
+  it('ida e volta guarda tempo e bi-set', () => {
+    const completa = completaDoExemplo()
+    const lista = Object.values(completa.exercicios)[0]
+    Object.assign(lista[0], { conjunto: 'c', repsMin: null, repsMax: null, repsTexto: null })
+    Object.assign(lista[0], { tipo: 'tempo', segMin: 30, segMax: 45 })
+    Object.assign(lista[1], { conjunto: 'c' })
+    const volta = fichaDoRascunho(rascunhoDeFicha(completa), completa.ficha, 'manual')
+    expect(volta.exercicios.slice(0, 2)).toEqual(lista.slice(0, 2))
+  })
+
+  it('tira o bi-set que ficou com um exercício só', () => {
+    const r = rascunhoVazio('2026-12-07')
+    r.treinos[0].exercicios = [{ ...exercicioVazio('Supino reto'), conjunto: 'c' }]
+    expect(fichaDoRascunho(r, null, 'manual').exercicios[0].conjunto).toBeUndefined()
+  })
+
   it('ignora treino sem exercício e refaz as letras pela ordem', () => {
     const r = rascunhoVazio('2026-12-07')
     r.treinos = [treinoVazio(0), treinoVazio(1)]
@@ -71,6 +87,13 @@ describe('validação do rascunho', () => {
       esquemaExercicio.safeParse({ ...exercicioVazio('X'), repsMin: 12, repsMax: 8 }).success,
     ).toBe(false)
     expect(esquemaExercicio.safeParse({ ...exercicioVazio('X'), series: 11 }).success).toBe(false)
+  })
+  it('recusa segundos fora de 5–600 e mínimo acima do máximo', () => {
+    const prancha = exercicioVazio('Prancha')
+    expect(esquemaExercicio.safeParse(prancha).success).toBe(true)
+    expect(esquemaExercicio.safeParse({ ...prancha, segMin: 60 }).success).toBe(false)
+    expect(esquemaExercicio.safeParse({ ...prancha, segMax: 601 }).success).toBe(false)
+    expect(esquemaExercicio.safeParse({ ...prancha, segMin: 4 }).success).toBe(false)
   })
 })
 

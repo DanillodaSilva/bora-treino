@@ -139,6 +139,13 @@ export function useUltimaPesagem(): Pesagem | null | undefined {
   return useLiveQuery(async () => (await db.pesagens.orderBy('data').last()) ?? null, [])
 }
 
+export function useTemSeries(chave: string): boolean | undefined {
+  return useLiveQuery(
+    async () => (await db.series.where('chave').equals(chave).count()) > 0,
+    [chave],
+  )
+}
+
 export interface HistoricoChave {
   ultima: Serie[]
   anteriores: Serie[]
