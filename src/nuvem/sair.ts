@@ -42,6 +42,8 @@ const UI_INICIAL = {
   lembreteLigado: false,
   lembreteHora: HORA_PADRAO,
   lembreteDias: null,
+  saudeLigada: false,
+  saudeLidaEm: null,
 } as const
 
 export async function limparLocal(): Promise<void> {

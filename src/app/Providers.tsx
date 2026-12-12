@@ -12,6 +12,7 @@ import { useDescansoNativo } from './useDescansoNativo'
 import { useAvisosMotivacao } from './useAvisosMotivacao'
 import { useLembretes } from './useLembretes'
 import { useMissoesDesde } from './useMissoes'
+import { useLeituraSaude } from './useSaude'
 import { useWidget } from './useWidget'
 import { useRegistroRapido } from './useRegistroRapido'
 
@@ -41,6 +42,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useMotorNuvem()
   useMissoesDesde()
   useAvisosMotivacao()
+  useLeituraSaude()
   useEffect(() => {
     iniciarConta()
     void pedirPersistencia()
