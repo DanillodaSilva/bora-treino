@@ -20,6 +20,7 @@ import {
   valorNaUnidade,
 } from '@/dominio/unidades'
 import { anteciparTroca, unirTrocas } from '@/dominio/trocas'
+import { metasAtivas, serieBateMeta } from '@/dominio/metas'
 import { SEM_FORMATO, valoresDasSeries } from '@/dominio/valoresSerie'
 import type {
   ConfigUnidade,
@@ -462,7 +463,27 @@ export async function concluirSessao(id: Id, cardioMin: number | null = null): P
       ...(feitas === 0 ? { tipo: 'checkin' as const } : {}),
     })
     const sessao = await db.sessoes.get(id)
-    if (sessao) await trazerTrocaParaODia(sessao.treinoId, sessao.data)
+    if (!sessao) return
+    await trazerTrocaParaODia(sessao.treinoId, sessao.data)
+    await baterMetas(sessao)
+  })
+}
+
+async function baterMetas(sessao: Sessao): Promise<void> {
+  const metasCarga = (await db.perfil.get('perfil'))?.metasCarga
+  if (!metasCarga?.length) return
+  const series = await db.series.where('sessaoId').equals(sessao.id).toArray()
+  const ids = new Set(
+    metasAtivas(metasCarga)
+      .filter((m) => series.some((s) => s.chave === m.chave && serieBateMeta(s, m)))
+      .map((m) => m.id),
+  )
+  if (!ids.size) return
+  const atualizadaEm = agora().toISOString()
+  await db.perfil.update('perfil', {
+    metasCarga: metasCarga.map((m) =>
+      ids.has(m.id) ? { ...m, batidaEm: sessao.data, atualizadaEm } : m,
+    ),
   })
 }
 

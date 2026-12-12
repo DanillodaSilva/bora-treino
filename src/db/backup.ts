@@ -68,6 +68,26 @@ const perfil = z.object({
     .array(z.object({ de: data, para: data.nullable(), treinoId: id, em: z.string() }))
     .optional(),
   metaSeries: z.object({ min: z.number(), max: z.number() }).nullable().optional(),
+  metasCarga: z
+    .array(
+      z.object({
+        id,
+        chave: z.string(),
+        nome: z.string(),
+        tipo: z.enum(['carga', 'placa', 'corpo', 'tempo']),
+        alvo: z.number(),
+        reps: numNulo,
+        ate: data.nullable(),
+        inicio: z.number(),
+        criadaEm: z.string(),
+        batidaEm: data.nullable(),
+        atualizadaEm: z.string(),
+        apagada: z.boolean().optional(),
+      }),
+    )
+    .optional(),
+  semanasLeves: z.array(z.object({ chave: z.string(), de: data, ate: data })).optional(),
+  estagnacaoIgnorada: z.record(z.string(), data).optional(),
   visual: z
     .object({
       cabeca: z.string().optional(),
@@ -131,6 +151,7 @@ const exercicio = z.object({
   segMin: numNulo.optional(),
   segMax: numNulo.optional(),
   conjunto: textoNulo.optional(),
+  recomecarCom: z.object({ valor: z.number(), desde: data }).nullable().optional(),
 })
 
 const sessao = z.object({
@@ -188,6 +209,7 @@ const serie = z.object({
       }),
     )
     .optional(),
+  leve: z.boolean().optional(),
 })
 
 const pesagem = z.object({

@@ -50,6 +50,32 @@ export interface Perfil {
   visual?: ItensEquipados
   metaSeries?: MetaSeries | null
   trocasDeDia?: TrocaDeDia[]
+  metasCarga?: MetaCarga[]
+  semanasLeves?: SemanaLeve[]
+  estagnacaoIgnorada?: Record<string, DataISO>
+}
+
+export type TipoMeta = 'carga' | 'placa' | 'corpo' | 'tempo'
+
+export interface MetaCarga {
+  id: Id
+  chave: string
+  nome: string
+  tipo: TipoMeta
+  alvo: number
+  reps: number | null
+  ate: DataISO | null
+  inicio: number
+  criadaEm: string
+  batidaEm: DataISO | null
+  atualizadaEm: string
+  apagada?: boolean
+}
+
+export interface SemanaLeve {
+  chave: string
+  de: DataISO
+  ate: DataISO
 }
 
 export interface MetaSeries {
@@ -119,6 +145,7 @@ export interface ExercicioPlano {
   segMin?: number | null
   segMax?: number | null
   conjunto?: string | null
+  recomecarCom?: { valor: number; desde: DataISO } | null
 }
 
 export type TipoSessao = 'completa' | 'checkin'
@@ -162,6 +189,7 @@ export interface Serie {
   segundos?: number | null
   conjunto?: string | null
   quedas?: Queda[]
+  leve?: boolean
 }
 
 export interface Pesagem {

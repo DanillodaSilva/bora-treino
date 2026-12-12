@@ -258,6 +258,7 @@ export function textoUltima(
 }
 
 export interface SerieHistorico extends SerieFeita {
+  leve?: boolean
   sessaoId: string
   chave: string
   ordem: number
@@ -282,6 +283,7 @@ export interface PontoExercicio {
   segundos?: number | null
   series: SerieBase[]
   recorde: SerieBase | null
+  leve?: true
 }
 
 const memoHistorico = new WeakMap<object, WeakMap<object, Map<string, PontoExercicio[]>>>()
@@ -360,6 +362,7 @@ function calcularHistorico(
           reps: melhor?.reps ?? null,
         }),
         ...(formato === 'tempo' && { formato, segundos: melhor?.segundos ?? null }),
+        ...(ordenada.some((s) => s.leve) && { leve: true }),
       }
       const pontos = resultado.get(chave)
       if (pontos) pontos.push(ponto)

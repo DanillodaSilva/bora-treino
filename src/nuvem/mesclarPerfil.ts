@@ -1,9 +1,16 @@
+import { acrescentaMeta, unirMetas } from '@/dominio/metas'
 import { acrescentaTroca, unirTrocas } from '@/dominio/trocas'
 import type { Perfil } from '@/tipos'
 
-const LISTAS = ['medalhasVistas', 'resumosVistos', 'saudeIgnorados', 'corpoIgnorados'] as const
+const LISTAS = [
+  'medalhasVistas',
+  'resumosVistos',
+  'saudeIgnorados',
+  'corpoIgnorados',
+  'compras',
+] as const
 
-type Campos = Pick<Perfil, 'missoesDesde' | 'trocasDeDia' | (typeof LISTAS)[number]>
+type Campos = Pick<Perfil, 'missoesDesde' | 'trocasDeDia' | 'metasCarga' | (typeof LISTAS)[number]>
 
 type Linha = Partial<Campos> | Record<string, unknown> | undefined
 
@@ -12,6 +19,7 @@ function camposDe(linha: Linha): Campos {
   const campos: Campos = {
     missoesDesde: typeof l.missoesDesde === 'string' ? l.missoesDesde : undefined,
     trocasDeDia: Array.isArray(l.trocasDeDia) ? l.trocasDeDia : undefined,
+    metasCarga: Array.isArray(l.metasCarga) ? l.metasCarga : undefined,
   }
   for (const nome of LISTAS) campos[nome] = Array.isArray(l[nome]) ? l[nome] : undefined
   return campos
@@ -29,6 +37,8 @@ export function mesclarPerfil(linhaA: Linha, linhaB: Linha): Campos {
   }
   const trocas = unirTrocas(a.trocasDeDia, b.trocasDeDia)
   if (trocas.length) resultado.trocasDeDia = trocas
+  const metas = unirMetas(a.metasCarga, b.metasCarga)
+  if (metas.length) resultado.metasCarga = metas
   return resultado
 }
 
@@ -36,6 +46,7 @@ export function acrescentaAlgo(linha: Linha, mesclado: Campos): boolean {
   const base = camposDe(linha)
   if (mesclado.missoesDesde !== base.missoesDesde) return true
   if (acrescentaTroca(base.trocasDeDia, mesclado.trocasDeDia ?? [])) return true
+  if (acrescentaMeta(base.metasCarga, mesclado.metasCarga ?? [])) return true
   return LISTAS.some((nome) => {
     const tem = new Set(base[nome] ?? [])
     return (mesclado[nome] ?? []).some((id) => !tem.has(id))
