@@ -3,6 +3,7 @@ import { diferencaDias, inicioMes, inicioSemana, somarDias } from './datas'
 import { diasTreinados } from './estatisticas'
 import { LIMITES, ordemSessao, sessoesComRecorde } from './mascote'
 import type { SemanaMissoes } from './missoes'
+import { volumeDaSerie } from './progressao'
 import { semanasSeguidas } from './semanas'
 
 export type NivelMedalha = 'bronze' | 'prata' | 'ouro'
@@ -266,11 +267,8 @@ export function calcularMedalhas(e: EntradaMedalhas): EstadoMedalha[] {
 
   const feitasPorSessao = new Map<string, number>()
   for (const s of e.series) {
-    if (!s.feita || s.cargaKg === null || s.cargaKg <= 0) continue
-    feitasPorSessao.set(
-      s.sessaoId,
-      (feitasPorSessao.get(s.sessaoId) ?? 0) + s.cargaKg * (s.reps ?? 0),
-    )
+    if (!s.feita) continue
+    feitasPorSessao.set(s.sessaoId, (feitasPorSessao.get(s.sessaoId) ?? 0) + volumeDaSerie(s))
   }
   const volumes = concluidas.map((s) => ({ data: s.data, valor: feitasPorSessao.get(s.id) ?? 0 }))
   const cardio = concluidas.map((s) => ({ data: s.data, valor: s.cardioMin ?? 0 }))

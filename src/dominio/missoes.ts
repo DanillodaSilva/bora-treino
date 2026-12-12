@@ -2,6 +2,7 @@ import type { DataISO, Grupo, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 import { diaSemana, diferencaDias, inicioSemana, somarDias } from './datas'
 import { ordemSessao, sessoesComRecorde } from './mascote'
 import { diasPlanejados } from './plano'
+import { volumeDaSerie } from './progressao'
 
 export type IdMissao =
   | 'meta'
@@ -160,10 +161,7 @@ function naSemana(data: DataISO, inicio: DataISO): boolean {
 }
 
 function volumeDe(series: SerieMissao[]): number {
-  return series.reduce(
-    (soma, s) => (s.cargaKg !== null && s.cargaKg > 0 ? soma + s.cargaKg * (s.reps ?? 0) : soma),
-    0,
-  )
+  return series.reduce((soma, s) => soma + volumeDaSerie(s), 0)
 }
 
 export function volumeDaSemana(inicio: DataISO, dados: DadosMissoes): number {

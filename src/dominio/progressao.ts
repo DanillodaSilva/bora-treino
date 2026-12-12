@@ -43,14 +43,17 @@ export function melhorSerie<T extends SerieFeita>(series: T[]): T | null {
   })
 }
 
+export function volumeDaSerie(s: SerieBase): number {
+  return s.cargaKg !== null && s.cargaKg > 0 ? s.cargaKg * (s.reps ?? 0) : 0
+}
+
 export function volume(series: SerieFeita[]): { volumeKg: number; repsTotal: number } {
   let volumeKg = 0
   let repsTotal = 0
   for (const s of series) {
     if (!s.feita) continue
-    const reps = s.reps ?? 0
-    repsTotal += reps
-    if (s.cargaKg !== null && s.cargaKg > 0) volumeKg += reps * s.cargaKg
+    repsTotal += s.reps ?? 0
+    volumeKg += volumeDaSerie(s)
   }
   return { volumeKg: Math.round(volumeKg), repsTotal }
 }

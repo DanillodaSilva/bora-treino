@@ -9,6 +9,7 @@ import {
   somarDias,
 } from './datas'
 import { diasPlanejados } from './plano'
+import { volumeDaSerie } from './progressao'
 
 export type SessaoBase = Pick<Sessao, 'data' | 'status'>
 
@@ -156,9 +157,9 @@ export function destaquesCargas(
   const desde = somarDias(hoje, -27)
   let volume4s = 0
   for (const s of series) {
-    if (!s.feita || s.cargaKg === null || s.cargaKg <= 0 || !s.reps) continue
+    if (!s.feita) continue
     const data = sessaoData.get(s.sessaoId)
-    if (data && data >= desde && data <= hoje) volume4s += s.cargaKg * s.reps
+    if (data && data >= desde && data <= hoje) volume4s += volumeDaSerie(s)
   }
   const mes = hoje.slice(0, 7)
   return {
