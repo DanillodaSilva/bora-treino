@@ -37,7 +37,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, aoMudar }:
           className={cn(
             'min-h-12 min-w-0 rounded-campo px-1 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
             o.valor === valor
-              ? 'bg-card font-semibold text-foreground shadow-sm'
+              ? 'bg-card font-semibold text-foreground shadow-sm dark:bg-border'
               : 'text-muted-foreground',
           )}
         >
