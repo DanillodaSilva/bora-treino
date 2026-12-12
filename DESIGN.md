@@ -372,3 +372,40 @@ Widget nativo de 4 × 2 células (mínimo 250 × 110 dp), feito em XML. Não lê
 - **Direita:** linha 1 em 16 sp 700 ("Hoje: Treino A", "Treino em andamento", "Hoje é descanso", "Treino de hoje feito!"); linha 2 em 14 sp secundário (o nome do treino ou "Volta amanhã: Treino B"); linha 3 em 13 sp secundário ("Sequência: 4 semanas").
 - **Botão:** "Começar", "Continuar" ou "Abrir", laranja `#F97316` com texto `#1C0A00`, 48 dp de altura e raio de 14 dp.
 - **Fora da conta:** só "Entre no Bora para ver seu treino" e o botão "Abrir".
+
+## Mapa do corpo
+
+Boneco próprio em SVG (`MapaCorpo`), frente e costas lado a lado, com orelhas e focinho de capivara. Contorno em `--mapa-contorno` e corpo em `--mapa-corpo`. Primeira aba do Progresso, já aberta.
+
+| Séries na semana | Token          | Claro       | Escuro      | Legenda   |
+| ---------------- | -------------- | ----------- | ----------- | --------- |
+| 0                | `--mapa-nada`  | zinco-200   | `#27272A`   | "nada"    |
+| 1 até mín − 1    | `--mapa-pouco` | laranja-200 | laranja-200 | "pouco"   |
+| mín até máx      | `--mapa-meta`  | laranja-500 | laranja-500 | "na meta" |
+| acima de máx     | `--mapa-acima` | laranja-700 | laranja-700 | "acima"   |
+
+- **Períodos:** controle segmentado "Esta semana · 7 dias · 30 dias". Em 30 dias, o número é a média por semana.
+- **Toque:** cada músculo tem uma área maior que o desenho e abre a folha com as séries, a meta, a última vez e os 3 exercícios com mais séries.
+- **Cor nunca é o único sinal:** o número está na folha e no `aria-label` ("Peito: 12 séries").
+- **Movimento:** músculos entram com 20 ms entre eles e a cor troca em 250 ms. Com "Remover animações", sem os dois.
+
+## Séries por músculo
+
+Uma linha de 48 px por músculo: nome, barra com a faixa da meta sombreada atrás, número em `tabular` e o selo "Abaixo" (neutro), "Na meta" (`--sucesso`) ou "Acima" (`--accent-text`). Músculos da ficha sem séries ficam no fim, em `--muted-foreground`. A meta muda numa folha com dois steppers e "Voltar ao padrão".
+
+## Resumo do mês
+
+Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-500` com texto `#1C0A00`; blocos em `--p-laranja-700` com texto branco. Branco nunca vai direto sobre o laranja-500, porque não tem contraste.
+
+- **6 cartões:** treinos e calendário, toneladas em elefantes, recordes, músculo do mês, evolução da Capi e a despedida com "Compartilhar".
+- **Números:** de 64 a 104 px, peso 800, contando em 600 ms. Os elementos entram com 60 ms entre eles.
+- **Gestos:** toque na direita avança e na esquerda volta, segurar pausa, arrastar para baixo fecha (140 px ou um gesto rápido). O arrasto segue o dedo e a soltura é uma mola.
+- **Tempo:** 6 s por cartão, com barra no topo. "Pausar" está sempre visível, e foco por teclado ou leitor de tela pausa sozinho.
+- **Imagem:** PNG de 1080 × 1920 em canvas, com a Capi em 520 px, 4 números em grade 2 × 2, o músculo do mês e o endereço do site.
+- **Aviso no Hoje:** do dia 1 ao 7, um cartão no topo com "Ver" e ×. Qualquer um dos dois dispensa em todos os celulares.
+
+## Health Connect
+
+- **Perfil:** cartão com um estado por vez: "Conectar", "Conectado · peso e passos" (com "Ler agora" e "Desconectar") ou "Instalar". Sem Health Connect no aparelho, o cartão não existe. O rodapé sempre diz que o Bora só lê.
+- **Corpo:** pesagens importadas levam a pílula "Health Connect" (`--card-2`, `text-micro`). O cartão "Passos" mostra hoje em `text-title`, a média e 7 barras em `--grafico-1`.
+- **Regra:** uma pesagem por dia, a mais recente; a manual sempre vence.
