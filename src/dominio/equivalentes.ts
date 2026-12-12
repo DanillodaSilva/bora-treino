@@ -29,6 +29,7 @@ export interface ExercicioCatalogo {
   grupo: Grupo
   padrao: Padrao
   equipamento: Equipamento
+  porTempo?: true
 }
 
 export const NOMES_EQUIPAMENTO: Record<Equipamento, string> = {
@@ -78,6 +79,7 @@ const LISTA: [string, Grupo, Padrao, Equipamento][] = [
   ['Remada máquina', 'costas', 'puxar_horizontal', 'maquina'],
   ['Remada cavalinho', 'costas', 'puxar_horizontal', 'barra'],
   ['Remada no smith', 'costas', 'puxar_horizontal', 'smith'],
+  ['Super-homem', 'costas', 'puxar_horizontal', 'peso_corporal'],
   ['Rosca direta com barra', 'biceps', 'flexao_cotovelo', 'barra'],
   ['Rosca alternada com halteres', 'biceps', 'flexao_cotovelo', 'halteres'],
   ['Rosca martelo', 'biceps', 'flexao_cotovelo', 'halteres'],
@@ -90,6 +92,7 @@ const LISTA: [string, Grupo, Padrao, Equipamento][] = [
   ['Tríceps francês com halter', 'triceps', 'extensao_cotovelo', 'halteres'],
   ['Mergulho no banco', 'triceps', 'extensao_cotovelo', 'peso_corporal'],
   ['Tríceps máquina', 'triceps', 'extensao_cotovelo', 'maquina'],
+  ['Mergulho nas paralelas', 'triceps', 'extensao_cotovelo', 'peso_corporal'],
   ['Agachamento livre', 'quadriceps', 'agachar', 'barra'],
   ['Agachamento no smith', 'quadriceps', 'agachar', 'smith'],
   ['Leg press', 'quadriceps', 'agachar', 'maquina'],
@@ -97,11 +100,15 @@ const LISTA: [string, Grupo, Padrao, Equipamento][] = [
   ['Agachamento goblet', 'quadriceps', 'agachar', 'halteres'],
   ['Afundo com halteres', 'quadriceps', 'agachar', 'halteres'],
   ['Agachamento búlgaro', 'quadriceps', 'agachar', 'halteres'],
+  ['Agachamento sem peso', 'quadriceps', 'agachar', 'peso_corporal'],
+  ['Afundo sem peso', 'quadriceps', 'agachar', 'peso_corporal'],
+  ['Cadeirinha na parede', 'quadriceps', 'agachar', 'peso_corporal'],
   ['Cadeira extensora', 'quadriceps', 'extensao_joelho', 'maquina'],
   ['Levantamento terra', 'posterior', 'dobrar_quadril', 'barra'],
   ['Stiff com barra', 'posterior', 'dobrar_quadril', 'barra'],
   ['Stiff com halteres', 'posterior', 'dobrar_quadril', 'halteres'],
   ['Elevação pélvica', 'gluteos', 'dobrar_quadril', 'barra'],
+  ['Elevação pélvica no chão', 'gluteos', 'dobrar_quadril', 'peso_corporal'],
   ['Mesa flexora', 'posterior', 'flexao_joelho', 'maquina'],
   ['Cadeira flexora', 'posterior', 'flexao_joelho', 'maquina'],
   ['Flexora em pé', 'posterior', 'flexao_joelho', 'maquina'],
@@ -112,12 +119,16 @@ const LISTA: [string, Grupo, Padrao, Equipamento][] = [
   ['Panturrilha sentado', 'panturrilha', 'panturrilha', 'maquina'],
   ['Panturrilha no leg press', 'panturrilha', 'panturrilha', 'maquina'],
   ['Panturrilha no smith', 'panturrilha', 'panturrilha', 'smith'],
+  ['Panturrilha em pé sem peso', 'panturrilha', 'panturrilha', 'peso_corporal'],
   ['Abdominal supra', 'abdomen', 'abdomen', 'peso_corporal'],
   ['Abdominal na polia', 'abdomen', 'abdomen', 'polia'],
   ['Prancha', 'abdomen', 'abdomen', 'peso_corporal'],
   ['Elevação de pernas', 'abdomen', 'abdomen', 'peso_corporal'],
   ['Abdominal máquina', 'abdomen', 'abdomen', 'maquina'],
+  ['Prancha lateral', 'abdomen', 'abdomen', 'peso_corporal'],
 ]
+
+const POR_TEMPO = new Set(['Prancha', 'Prancha lateral', 'Cadeirinha na parede'])
 
 export const CATALOGO: ExercicioCatalogo[] = LISTA.map(([nome, grupo, padrao, equipamento]) => ({
   chave: normalizarNome(nome),
@@ -125,6 +136,7 @@ export const CATALOGO: ExercicioCatalogo[] = LISTA.map(([nome, grupo, padrao, eq
   grupo,
   padrao,
   equipamento,
+  ...(POR_TEMPO.has(nome) ? { porTempo: true as const } : {}),
 }))
 
 const APELIDOS: Record<string, string> = {

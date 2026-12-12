@@ -3,7 +3,10 @@ import { normalizarNome } from './formatos'
 
 const REGRAS: [Grupo, (chave: string) => boolean][] = [
   ['peito', (c) => /supino|crucifixo(?! inverso)|crossover|peck|flexao/.test(c)],
-  ['costas', (c) => /remada|puxada|pulldown|barra fixa|serrote|levantamento terra/.test(c)],
+  [
+    'costas',
+    (c) => /remada|puxada|pulldown|barra fixa|serrote|levantamento terra|super.?homem/.test(c),
+  ],
   [
     'ombros',
     (c) => /desenvolvimento|elevacao lateral|elevacao frontal|crucifixo inverso|face pull/.test(c),
@@ -11,7 +14,7 @@ const REGRAS: [Grupo, (chave: string) => boolean][] = [
   ['biceps', (c) => c.includes('rosca') && !c.includes('punho')],
   ['triceps', (c) => /triceps|frances|testa|mergulho/.test(c)],
   ['antebraco', (c) => /punho|antebraco/.test(c)],
-  ['quadriceps', (c) => /agachamento|leg press|extensora|hack|afundo|bulgaro/.test(c)],
+  ['quadriceps', (c) => /agachamento|leg press|extensora|hack|afundo|bulgaro|cadeirinha/.test(c)],
   ['posterior', (c) => /flexora|stiff/.test(c)],
   ['gluteos', (c) => /pelvica|gluteo|abdutora|coice/.test(c)],
   ['panturrilha', (c) => /panturrilha|gemeos/.test(c)],
