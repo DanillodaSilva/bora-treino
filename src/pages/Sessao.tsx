@@ -27,6 +27,7 @@ import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CabecalhoConjunto, RodadasConjunto } from '@/components/sessao/Conjunto'
 import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
 import { FolhaRegistro } from '@/components/sessao/FolhaRegistro'
 import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
@@ -70,7 +71,7 @@ import {
   unidadeDaCarga,
 } from '@/dominio/unidades'
 import { avisoDescanso } from '@/dominio/descanso'
-import { DESCANSO_PADRAO } from '@/dominio/ordem'
+import { agruparConjuntos, depoisDeMarcar, DESCANSO_PADRAO, ordemDeExecucao } from '@/dominio/ordem'
 import { cn } from '@/lib/utils'
 import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
@@ -91,7 +92,18 @@ interface Bloco {
   feitas: number
   trocado: boolean
   tempo: boolean
+  conjunto: string | null
+  descansoSeg: number | null
 }
+
+interface Grupo {
+  ordem: number
+  membros: Bloco[]
+  feitas: number
+  total: number
+}
+
+const MS_ABRIR_LINHA = 280
 
 function cronometro(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -167,6 +179,7 @@ export default function Sessao() {
 
   const [abertos, setAbertos] = useState<Record<number, boolean | undefined>>({})
   const [linhas, setLinhas] = useState<Record<number, string | null | undefined>>({})
+  const [rolarPara, setRolarPara] = useState<string | null>(null)
   const [explosoes, setExplosoes] = useState<Record<string, number>>({})
   const [menu, setMenu] = useState<number | null>(null)
   const [trocando, setTrocando] = useState<number | null>(null)
@@ -194,12 +207,15 @@ export default function Sessao() {
         const primeira = ordenadas[0]
         const atual = ordenadas.find((s) => !s.feita) ?? primeira
         const exercicioId = ordenadas.find((s) => s.exercicioId)?.exercicioId
+        const plano = dados?.exercicios.find((e) => e.id === exercicioId) ?? null
         return {
           ordem,
           nome: atual.nomeExercicio,
           chave: atual.chave,
           grupo: atual.grupo,
-          plano: dados?.exercicios.find((e) => e.id === exercicioId) ?? null,
+          plano,
+          conjunto: atual.conjunto ?? null,
+          descansoSeg: plano?.descansoSeg ?? null,
           series: ordenadas,
           feitas: ordenadas.filter((s) => s.feita).length,
           trocado: ordenadas.some((s) => !!s.trocadoDe),
@@ -207,6 +223,28 @@ export default function Sessao() {
         }
       })
   }, [series, dados])
+
+  const grupos = useMemo<Grupo[]>(
+    () =>
+      agruparConjuntos(blocos).map((membros) => ({
+        ordem: membros[0].ordem,
+        membros,
+        feitas: membros.reduce((n, b) => n + b.feitas, 0),
+        total: membros.reduce((n, b) => n + b.series.length, 0),
+      })),
+    [blocos],
+  )
+
+  useEffect(() => {
+    if (!rolarPara) return
+    const id = setTimeout(() => {
+      document
+        .querySelector(`[data-serie="${CSS.escape(rolarPara)}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: reduzido ? 'auto' : 'smooth' })
+      setRolarPara(null)
+    }, MS_ABRIR_LINHA)
+    return () => clearTimeout(id)
+  }, [rolarPara, reduzido])
 
   const recordes = useMemo(
     () => (historico ? recordesPorBloco(blocos, historico) : new Set<string>()),
@@ -236,18 +274,22 @@ export default function Sessao() {
   }
 
   const { sessao } = dados
-  const atual = blocos.find((b) => b.feitas < b.series.length)?.ordem ?? null
+  const atual = grupos.find((g) => g.feitas < g.total)?.ordem ?? null
   const total = series.length
   const feitas = series.filter((s) => s.feita).length
 
-  function blocoAberto(b: Bloco): boolean {
-    return abertos[b.ordem] ?? b.ordem === atual
+  function grupoAberto(g: Grupo): boolean {
+    return abertos[g.ordem] ?? g.ordem === atual
   }
 
-  function linhaAberta(b: Bloco): string | null {
-    const escolhida = linhas[b.ordem]
+  function proximaDoGrupo(g: Grupo): Serie | null {
+    return ordemDeExecucao(g.membros).find((p) => !p.serie.feita)?.serie ?? null
+  }
+
+  function linhaAberta(g: Grupo): string | null {
+    const escolhida = linhas[g.ordem]
     if (escolhida !== undefined) return escolhida
-    return b.ordem === atual ? (b.series.find((s) => !s.feita)?.id ?? null) : null
+    return g.ordem === atual ? (proximaDoGrupo(g)?.id ?? null) : null
   }
 
   function iniciarTempo(serie: Serie) {
@@ -271,7 +313,7 @@ export default function Sessao() {
     await marcarSerie(serieId, true)
   }
 
-  function aoMarcada(b: Bloco, serie: Serie, feita: boolean) {
+  function aoMarcada(g: Grupo, b: Bloco, serie: Serie, feita: boolean) {
     if (!feita) return
     const anteriores = historico?.[b.chave]?.anteriores ?? []
     const outras = b.series.filter((s) => s.feita && s.id !== serie.id)
@@ -279,14 +321,12 @@ export default function Sessao() {
       vibrar.sucesso()
       setExplosoes((e) => ({ ...e, [serie.id]: (e[serie.id] ?? 0) + 1 }))
     }
-    iniciarDescanso(
-      sessao.id,
-      b.plano?.descansoSeg ?? DESCANSO_PADRAO,
-      avisoDescanso(blocos, serie.id),
-    )
-    const proxima = b.series.find((s) => !s.feita && s.id !== serie.id)
-    setLinhas((l) => ({ ...l, [b.ordem]: proxima?.id ?? null }))
-    if (!proxima) setAbertos((a) => ({ ...a, [b.ordem]: undefined }))
+    const { descansoSeg, proxima } = depoisDeMarcar(g.membros, serie.id)
+    if (descansoSeg === null) encerrarDescanso()
+    else iniciarDescanso(sessao.id, descansoSeg, avisoDescanso(blocos, serie.id))
+    setLinhas((l) => ({ ...l, [g.ordem]: proxima?.serie.id ?? null }))
+    if (!proxima) setAbertos((a) => ({ ...a, [g.ordem]: undefined }))
+    if (g.membros.length > 1) setRolarPara(proxima?.serie.id ?? null)
   }
 
   async function concluir(cardioMin: number | null) {
@@ -330,6 +370,104 @@ export default function Sessao() {
     })
   }
 
+  function dadosDoBloco(b: Bloco) {
+    const hist = historico?.[b.chave]
+    const config = configDaChave(perfil, b.chave)
+    const { unidade } = unidadeDaCarga(config, b.tempo)
+    const fmt = fmtNaUnidade(unidade)
+    const formato = formatoDoRegistro(unidade, b.tempo)
+    const ultimaNaUnidade = hist
+      ? naUnidade(ultimaNoFormato(hist.anteriores, formato), unidade)
+      : null
+    const ultima = ultimaNaUnidade ? textoUltima(ultimaNaUnidade, fmt) : null
+    const sugestao =
+      ultimaNaUnidade && b.plano
+        ? b.tempo
+          ? sugestaoTempo(ultimaNaUnidade, b.plano)
+          : sugestaoCarga(ultimaNaUnidade, planoNaUnidade(b.plano, unidade), fmt)
+        : null
+    const contarPeso =
+      !!perfil &&
+      !b.tempo &&
+      !perfil.unidades?.[b.chave] &&
+      !perfil.corpoIgnorados?.includes(b.chave) &&
+      usaPesoDoCorpo(b.nome)
+    return { config, ultimaNaUnidade, ultima, sugestao, contarPeso }
+  }
+
+  function antesDasSeries(b: Bloco): ReactNode {
+    const { ultima, sugestao, contarPeso } = dadosDoBloco(b)
+    return (
+      <>
+        {contarPeso && (
+          <AvisoPeso
+            nome={b.nome}
+            aoAbrir={() => setRegistrando({ ordem: b.ordem, corpo: true })}
+            aoIgnorar={() => void ignorarPesoDoCorpo(b.chave)}
+          />
+        )}
+        {(ultima || sugestao) && (
+          <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
+            {ultima && (
+              <span className="tabular text-label text-muted-foreground">Última: {ultima}</span>
+            )}
+            {sugestao && (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-micro',
+                  sugestao.tipo === 'subir'
+                    ? 'bg-primary/14 text-accent-text'
+                    : 'bg-card-2 text-muted-foreground',
+                )}
+              >
+                {sugestao.tipo === 'subir' && <TrendingUp className="size-3.5" aria-hidden />}
+                {sugestao.texto}
+              </span>
+            )}
+          </div>
+        )}
+        {b.plano?.observacao && (
+          <p className="px-1 pb-1 text-label text-muted-foreground italic">{b.plano.observacao}</p>
+        )}
+      </>
+    )
+  }
+
+  function linhaDaSerie(g: Grupo, b: Bloco, s: Serie, n: number): ReactNode {
+    const { config, ultimaNaUnidade } = dadosDoBloco(b)
+    const abertaAgora = linhaAberta(g) === s.id
+    return (
+      <LinhaSerie
+        key={s.id}
+        serie={s}
+        numero={n + 1}
+        nome={g.membros.length > 1 ? b.nome : undefined}
+        incrementoKg={b.plano?.incrementoKg ?? 2.5}
+        config={config}
+        aberta={abertaAgora}
+        recorde={recordes.has(s.id)}
+        peloVolume={instante - (peloVolume[s.id] ?? -Infinity) < MS_SELO_VOLUME}
+        explosao={explosoes[s.id] ?? 0}
+        quedasDaUltimaVez={ultimaNaUnidade?.find((u) => u.ordem === s.ordem)?.quedas}
+        aoAlternar={() => setLinhas((l) => ({ ...l, [g.ordem]: abertaAgora ? null : s.id }))}
+        aoMudar={(parcial) => void atualizarSerie(s.id, parcial)}
+        alvoSeg={b.plano?.tipo === 'tempo' ? alvoDeTempo(b.plano) : undefined}
+        aoIniciarTempo={() => iniciarTempo(s)}
+        aoMarcada={(feita, segundos) => aoMarcada(g, b, segundos ? { ...s, segundos } : s, feita)}
+        aoApagar={() => void apagarSerie(s.id)}
+      />
+    )
+  }
+
+  async function adicionar(g: Grupo) {
+    let primeira: string | null = null
+    for (const b of g.membros) {
+      const nova = await adicionarSerie(sessao.id, b.series[b.series.length - 1])
+      primeira ??= nova.id
+    }
+    setLinhas((l) => ({ ...l, [g.ordem]: primeira }))
+  }
+
   const blocoMenu = blocos.find((b) => b.ordem === menu) ?? null
   const blocoTrocando = blocos.find((b) => b.ordem === trocando) ?? null
   const blocoRegistro = blocos.find((b) => b.ordem === registrando?.ordem) ?? null
@@ -361,85 +499,78 @@ export default function Sessao() {
       <DicaVolume />
 
       <ol className="mt-2 flex flex-col gap-3">
-        {blocos.map((b, i) => {
-          const aberto = blocoAberto(b)
-          const completo = b.feitas === b.series.length
-          const hist = historico?.[b.chave]
-          const config = configDaChave(perfil, b.chave)
-          const { unidade } = unidadeDaCarga(config, b.tempo)
-          const fmt = fmtNaUnidade(unidade)
-          const formato = formatoDoRegistro(unidade, b.tempo)
-          const ultimaNaUnidade = hist
-            ? naUnidade(ultimaNoFormato(hist.anteriores, formato), unidade)
-            : null
-          const ultima = ultimaNaUnidade ? textoUltima(ultimaNaUnidade, fmt) : null
-          const sugestao =
-            ultimaNaUnidade && b.plano
-              ? b.tempo
-                ? sugestaoTempo(ultimaNaUnidade, b.plano)
-                : sugestaoCarga(ultimaNaUnidade, planoNaUnidade(b.plano, unidade), fmt)
-              : null
-          const contarPeso =
-            !!perfil &&
-            !b.tempo &&
-            !perfil.unidades?.[b.chave] &&
-            !perfil.corpoIgnorados?.includes(b.chave) &&
-            usaPesoDoCorpo(b.nome)
+        {grupos.map((g, i) => {
+          const b = g.membros[0]
+          const junto = g.membros.length > 1
+          const aberto = grupoAberto(g)
+          const completo = g.feitas === g.total
           return (
             <motion.li
-              key={b.ordem}
+              key={g.ordem}
               layout={reduzido ? false : 'position'}
               initial={reduzido ? { opacity: 0 } : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ ...molaSuave, delay: i < 8 ? i * 0.04 : 0 }}
               className={cn(
                 'cartao overflow-hidden',
-                b.ordem === atual && 'ring-2 ring-primary/30',
+                g.ordem === atual && 'ring-2 ring-primary/30',
               )}
             >
-              <div className="flex items-start gap-1 p-3 pr-1">
-                <button
-                  type="button"
-                  className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 text-left"
-                  aria-expanded={aberto}
-                  onClick={() => setAbertos((a) => ({ ...a, [b.ordem]: !aberto }))}
-                >
-                  <span className="line-clamp-2 text-heading">{b.nome}</span>
-                  <span className="tabular flex flex-wrap items-center gap-x-2 text-label text-muted-foreground">
-                    {b.trocado && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-medium">
-                        trocado
-                      </span>
+              {junto ? (
+                <CabecalhoConjunto
+                  membros={g.membros.map((m) => ({
+                    ordem: m.ordem,
+                    nome: m.nome,
+                    detalhe: <DetalheBloco bloco={m} />,
+                    extra: antesDasSeries(m),
+                  }))}
+                  rodadas={Math.max(...g.membros.map((m) => m.series.length))}
+                  feitas={g.feitas}
+                  total={g.total}
+                  aberto={aberto}
+                  aoAlternar={() => setAbertos((a) => ({ ...a, [g.ordem]: !aberto }))}
+                  aoAbrirMenu={setMenu}
+                />
+              ) : (
+                <div className="flex items-start gap-1 p-3 pr-1">
+                  <button
+                    type="button"
+                    className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 text-left"
+                    aria-expanded={aberto}
+                    onClick={() => setAbertos((a) => ({ ...a, [g.ordem]: !aberto }))}
+                  >
+                    <span className="line-clamp-2 text-heading">{b.nome}</span>
+                    <span className="tabular flex flex-wrap items-center gap-x-2 text-label text-muted-foreground">
+                      <DetalheBloco bloco={b} />
+                    </span>
+                  </button>
+                  <span
+                    className={cn(
+                      'tabular mt-3 inline-flex shrink-0 items-center gap-1 text-label',
+                      completo ? 'text-sucesso' : 'text-muted-foreground',
                     )}
-                    {NOMES_GRUPO[b.grupo]} · {alvo(b)}
+                  >
+                    {b.feitas}/{b.series.length}
+                    {completo && <Check className="size-4" strokeWidth={3} aria-label="completo" />}
                   </span>
-                </button>
-                <span
-                  className={cn(
-                    'tabular mt-3 inline-flex shrink-0 items-center gap-1 text-label',
-                    completo ? 'text-sucesso' : 'text-muted-foreground',
-                  )}
-                >
-                  {b.feitas}/{b.series.length}
-                  {completo && <Check className="size-4" strokeWidth={3} aria-label="completo" />}
-                </span>
-                <motion.span
-                  className="mt-3 text-muted-foreground"
-                  animate={{ rotate: aberto ? 180 : 0 }}
-                  transition={mola}
-                  aria-hidden
-                >
-                  <ChevronDown className="size-5" />
-                </motion.span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Opções de ${b.nome}`}
-                  onClick={() => setMenu(b.ordem)}
-                >
-                  <Ellipsis aria-hidden />
-                </Button>
-              </div>
+                  <motion.span
+                    className="mt-3 text-muted-foreground"
+                    animate={{ rotate: aberto ? 180 : 0 }}
+                    transition={mola}
+                    aria-hidden
+                  >
+                    <ChevronDown className="size-5" />
+                  </motion.span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Opções de ${b.nome}`}
+                    onClick={() => setMenu(b.ordem)}
+                  >
+                    <Ellipsis aria-hidden />
+                  </Button>
+                </div>
+              )}
               <AnimatePresence initial={false}>
                 {aberto && (
                   <motion.div
@@ -450,81 +581,25 @@ export default function Sessao() {
                     className="overflow-hidden"
                   >
                     <div className="flex flex-col gap-1 px-2 pb-2">
-                      {contarPeso && (
-                        <AvisoPeso
-                          nome={b.nome}
-                          aoAbrir={() => setRegistrando({ ordem: b.ordem, corpo: true })}
-                          aoIgnorar={() => void ignorarPesoDoCorpo(b.chave)}
+                      {junto ? (
+                        <RodadasConjunto
+                          passos={ordemDeExecucao(g.membros)}
+                          proximaId={proximaDoGrupo(g)?.id ?? null}
+                          linha={(p) => linhaDaSerie(g, p.bloco, p.serie, p.indice)}
                         />
+                      ) : (
+                        <>
+                          {antesDasSeries(b)}
+                          {b.series.map((s, n) => linhaDaSerie(g, b, s, n))}
+                        </>
                       )}
-                      {(ultima || sugestao) && (
-                        <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
-                          {ultima && (
-                            <span className="tabular text-label text-muted-foreground">
-                              Última: {ultima}
-                            </span>
-                          )}
-                          {sugestao && (
-                            <span
-                              className={cn(
-                                'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-micro',
-                                sugestao.tipo === 'subir'
-                                  ? 'bg-primary/14 text-accent-text'
-                                  : 'bg-card-2 text-muted-foreground',
-                              )}
-                            >
-                              {sugestao.tipo === 'subir' && (
-                                <TrendingUp className="size-3.5" aria-hidden />
-                              )}
-                              {sugestao.texto}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {b.plano?.observacao && (
-                        <p className="px-1 pb-1 text-label text-muted-foreground italic">
-                          {b.plano.observacao}
-                        </p>
-                      )}
-                      {b.series.map((s, n) => (
-                        <LinhaSerie
-                          key={s.id}
-                          serie={s}
-                          numero={n + 1}
-                          incrementoKg={b.plano?.incrementoKg ?? 2.5}
-                          config={config}
-                          aberta={linhaAberta(b) === s.id}
-                          recorde={recordes.has(s.id)}
-                          peloVolume={instante - (peloVolume[s.id] ?? -Infinity) < MS_SELO_VOLUME}
-                          explosao={explosoes[s.id] ?? 0}
-                          aoAlternar={() =>
-                            setLinhas((l) => ({
-                              ...l,
-                              [b.ordem]: linhaAberta(b) === s.id ? null : s.id,
-                            }))
-                          }
-                          aoMudar={(parcial) => void atualizarSerie(s.id, parcial)}
-                          alvoSeg={b.plano?.tipo === 'tempo' ? alvoDeTempo(b.plano) : undefined}
-                          aoIniciarTempo={() => iniciarTempo(s)}
-                          aoMarcada={(feita, segundos) =>
-                            aoMarcada(b, segundos ? { ...s, segundos } : s, feita)
-                          }
-                          aoApagar={() => void apagarSerie(s.id)}
-                        />
-                      ))}
                       <Button
                         variant="ghost"
                         size="sm"
                         className="self-start text-accent-text"
-                        onClick={async () => {
-                          const nova = await adicionarSerie(
-                            sessao.id,
-                            b.series[b.series.length - 1],
-                          )
-                          setLinhas((l) => ({ ...l, [b.ordem]: nova.id }))
-                        }}
+                        onClick={() => void adicionar(g)}
                       >
-                        <Plus aria-hidden /> Série
+                        <Plus aria-hidden /> {junto ? 'Rodada' : 'Série'}
                       </Button>
                     </div>
                   </motion.div>
@@ -685,6 +760,17 @@ export default function Sessao() {
         cancelar="Ficar"
       />
     </main>
+  )
+}
+
+function DetalheBloco({ bloco }: { bloco: Bloco }) {
+  return (
+    <>
+      {bloco.trocado && (
+        <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-medium">trocado</span>
+      )}
+      {NOMES_GRUPO[bloco.grupo]} · {alvo(bloco)}
+    </>
   )
 }
 

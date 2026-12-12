@@ -20,13 +20,15 @@ import {
   SEGUNDOS_MIN,
   SEGUNDOS_PADRAO,
 } from '@/dominio/formatoSerie'
-import { falaDaSerie, falaDoTempo, partesDaSerie, unidadeDaSerie } from '@/dominio/textoSerie'
+import { unidadeDaSerie } from '@/dominio/quedas'
+import { falaDaSerie, falaDoTempo, partesDaSerie } from '@/dominio/textoSerie'
 import { cargaDaSerie, KG, PLACAS_MAX, valorNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
 import { vibrar } from '@/nativo/vibrar'
 import { useCronometroSerie } from '@/store/cronometroSerie'
-import type { ConfigUnidade, Serie } from '@/tipos'
+import type { ConfigUnidade, Queda, Serie } from '@/tipos'
 import { Explosao } from './Explosao'
+import { Quedas } from './Quedas'
 import { Stepper } from './Stepper'
 
 const LARGURA_APAGAR = 112
@@ -34,6 +36,7 @@ const LARGURA_APAGAR = 112
 interface Props {
   serie: Serie
   numero: number
+  nome?: string
   incrementoKg: number
   config?: ConfigUnidade
   aberta: boolean
@@ -41,6 +44,7 @@ interface Props {
   peloVolume?: boolean
   explosao?: number
   alvoSeg?: number
+  quedasDaUltimaVez?: Queda[]
   aoAlternar: () => void
   aoMudar: (parcial: Partial<Omit<Serie, 'id'>>) => void
   aoMarcada?: (feita: boolean, segundos?: number) => void
@@ -51,6 +55,7 @@ interface Props {
 export function LinhaSerie({
   serie,
   numero,
+  nome,
   incrementoKg,
   config = KG,
   aberta,
@@ -58,6 +63,7 @@ export function LinhaSerie({
   peloVolume = false,
   explosao = 0,
   alvoSeg,
+  quedasDaUltimaVez,
   aoAlternar,
   aoMudar,
   aoMarcada,
@@ -107,7 +113,8 @@ export function LinhaSerie({
   const corpo = unidade === 'corpo'
   const tempo = formatoDaSerie(serie) === 'tempo'
   const valorCarga = valorNaUnidade(serie, unidade)
-  const { carga, quantidade } = partesDaSerie(serie, config)
+  const { carga, quantidade, quedas } = partesDaSerie(serie, config)
+  const rotulo = nome ? `série ${numero} de ${nome}` : `série ${numero}`
   const alvo = alvoSeg ?? serie.segundos ?? SEGUNDOS_PADRAO
 
   function mudarCarga(valor: number | null) {
@@ -149,23 +156,26 @@ export function LinhaSerie({
           serie.feita && 'bg-[color-mix(in_oklab,var(--sucesso)_10%,var(--card))]',
         )}
       >
+        {nome && <p className="truncate px-2 pt-2 text-label text-muted-foreground">{nome}</p>}
         <div
           className="flex min-h-14 touch-pan-y items-center gap-2 pl-1"
           onPointerDown={(e) => controles.start(e)}
         >
-          <span
-            className={cn(
-              'tabular grid size-7 shrink-0 place-items-center rounded-full text-label',
-              serie.feita ? 'text-sucesso' : 'text-muted-foreground',
-            )}
-          >
-            {numero}
-          </span>
+          {!nome && (
+            <span
+              className={cn(
+                'tabular grid size-7 shrink-0 place-items-center rounded-full text-label',
+                serie.feita ? 'text-sucesso' : 'text-muted-foreground',
+              )}
+            >
+              {numero}
+            </span>
+          )}
           <button
             type="button"
             onClick={revelada ? fechar : aoAlternar}
             aria-expanded={aberta}
-            aria-label={`Série ${numero}: ${falaDaSerie(serie, config)}. ${aberta ? 'Fechar ajuste' : 'Ajustar'}`}
+            aria-label={`S${rotulo.slice(1)}: ${falaDaSerie(serie, config)}. ${aberta ? 'Fechar ajuste' : 'Ajustar'}`}
             className="flex min-h-12 min-w-0 flex-1 flex-wrap content-center items-center gap-x-2 rounded-botao px-1 py-1 text-left"
           >
             <span className="tabular text-heading">{carga}</span>
@@ -174,6 +184,11 @@ export function LinhaSerie({
                 × {quantidade}
               </span>
             )}
+            {quedas.map((q, i) => (
+              <span key={i} className="tabular shrink-0 text-label text-muted-foreground">
+                → {q}
+              </span>
+            ))}
           </button>
           <AnimatePresence>
             {recorde && (
@@ -215,7 +230,7 @@ export function LinhaSerie({
               transition={mola}
               onClick={aoIniciarTempo}
               disabled={rodando}
-              aria-label={`Cronometrar série ${numero}, alvo de ${falaDoTempo(alvo)}`}
+              aria-label={`Cronometrar ${rotulo}, alvo de ${falaDoTempo(alvo)}`}
               className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/14 text-accent-text transition-opacity disabled:opacity-40"
             >
               <Play className="size-5 translate-x-px fill-current" aria-hidden />
@@ -231,9 +246,7 @@ export function LinhaSerie({
               void marcar()
             }}
             aria-pressed={serie.feita}
-            aria-label={
-              serie.feita ? `Desmarcar série ${numero}` : `Marcar série ${numero} como feita`
-            }
+            aria-label={serie.feita ? `Desmarcar ${rotulo}` : `Marcar ${rotulo} como feita`}
             className="relative grid size-12 shrink-0 place-items-center"
           >
             <motion.span
@@ -321,6 +334,15 @@ export function LinhaSerie({
                 <p className="px-1 pb-1 text-label text-muted-foreground">
                   Negativo é ajuda do elástico ou da máquina.
                 </p>
+              )}
+              {!tempo && (
+                <Quedas
+                  serie={serie}
+                  config={config}
+                  passoKg={incrementoKg}
+                  daUltimaVez={quedasDaUltimaVez}
+                  aoMudar={(lista) => aoMudar({ quedas: lista.length ? lista : undefined })}
+                />
               )}
               <button
                 type="button"

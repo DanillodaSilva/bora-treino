@@ -1,6 +1,7 @@
 import type { ConfigUnidade, Queda, Serie, Unidade } from '@/tipos'
 import { ajusteDaSerie, formatoDaSerie } from './formatoSerie'
 import { fmtAjuste, fmtPlacas, fmtTempo, numeroCarga } from './formatos'
+import { unidadeDaSerie, valorDaQueda } from './quedas'
 import { fmtNaUnidade, rotuloUnidade, valorNaUnidade } from './unidades'
 
 type SerieEscrita = Pick<
@@ -14,16 +15,10 @@ export interface PartesDaSerie {
   quedas: string[]
 }
 
-export function unidadeDaSerie(serie: SerieEscrita, config: ConfigUnidade): Unidade {
-  if (formatoDaSerie(serie) === 'corpo') return 'corpo'
-  return config.unidade === 'corpo' ? 'kg' : config.unidade
-}
-
-function textoDaQueda(q: Queda, unidade: Unidade): string {
-  const reps = q.reps ?? '–'
-  if (unidade === 'corpo') return `${fmtAjuste(q.ajusteKg ?? 0)} × ${reps}`
-  const valor = unidade === 'placa' ? (q.placas ?? null) : q.cargaKg
-  return `${valor === null ? '–' : numeroCarga(valor)} × ${reps}`
+export function textoDaQueda(q: Queda, unidade: Unidade): string {
+  const valor = valorDaQueda(q, unidade)
+  const carga = valor === null ? '–' : unidade === 'corpo' ? fmtAjuste(valor) : numeroCarga(valor)
+  return `${carga} × ${q.reps ?? '–'}`
 }
 
 export function partesDaSerie(serie: SerieEscrita, config: ConfigUnidade): PartesDaSerie {
