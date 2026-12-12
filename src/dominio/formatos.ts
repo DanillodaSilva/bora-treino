@@ -34,6 +34,16 @@ export function fmtCarga(kg: number): string {
   return `${carga.format(kg)} kg`
 }
 
+export function fmtTempo(segundos: number): string {
+  const s = Math.max(0, Math.round(segundos))
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+export function fmtAjuste(kg: number): string {
+  if (kg === 0) return 'Corpo'
+  return `Corpo ${kg > 0 ? '+' : MENOS}${carga.format(Math.abs(kg))} kg`
+}
+
 export function fmtVolume(kg: number): string {
   return `${inteiro.format(Math.round(kg))} kg`
 }

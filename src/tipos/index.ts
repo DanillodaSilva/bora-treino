@@ -39,6 +39,7 @@ export interface Perfil {
   medalhasVistas?: string[]
   resumosVistos?: string[]
   saudeIgnorados?: string[]
+  corpoIgnorados?: string[]
   visual?: ItensEquipados
   metaSeries?: MetaSeries | null
 }
@@ -52,11 +53,21 @@ export type Encaixe = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'costas' | 'mao
 
 export type ItensEquipados = Partial<Record<Encaixe, string>>
 
-export type Unidade = 'kg' | 'placa'
+export type Unidade = 'kg' | 'placa' | 'corpo'
+export type TipoSerie = 'reps' | 'tempo'
+export type MinutosPressa = 20 | 30 | 45
 
 export interface ConfigUnidade {
   unidade: Unidade
   kgPorPlaca: number | null
+  pctCorpo?: number | null
+}
+
+export interface Queda {
+  cargaKg: number | null
+  placas?: number | null
+  ajusteKg?: number | null
+  reps: number | null
 }
 
 export interface Ficha {
@@ -96,6 +107,10 @@ export interface ExercicioPlano {
   cargaInicialKg: number | null
   incrementoKg: number
   observacao: string | null
+  tipo?: TipoSerie
+  segMin?: number | null
+  segMax?: number | null
+  conjunto?: string | null
 }
 
 export type TipoSessao = 'completa' | 'checkin'
@@ -114,6 +129,7 @@ export interface Sessao {
   sensacao: 1 | 2 | 3 | 4 | 5 | null
   notas: string | null
   cardioMin?: number | null
+  encurtada?: { minutos: MinutosPressa; seriesOriginais: number } | null
 }
 
 export interface Serie {
@@ -133,6 +149,11 @@ export interface Serie {
   feitaEm: string | null
   origemId?: Id | null
   trocadoDe?: string | null
+  corpoKg?: number | null
+  ajusteKg?: number | null
+  segundos?: number | null
+  conjunto?: string | null
+  quedas?: Queda[]
 }
 
 export interface Pesagem {
