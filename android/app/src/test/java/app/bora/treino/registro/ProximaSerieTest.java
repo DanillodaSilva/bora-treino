@@ -120,4 +120,50 @@ public class ProximaSerieTest {
         assertEquals("Crucifixo Máquina", r.nome);
         assertEquals(5, r.ordemExercicio);
     }
+
+    private static String passo(ProximaSerie.Resultado r) {
+        return r.chave + " " + r.numero();
+    }
+
+    @Test
+    public void biSetSegueAVezETerminaComOQueSobra() {
+        Fixture.Preferencias prefs = new Fixture.Preferencias();
+        Retrato.publicar(prefs, Fixture.json(Fixture.FORMATOS));
+        String[] ordem = {
+            "supino reto com barra 1",
+            "barra fixa 1",
+            "supino reto com barra 2",
+            "barra fixa 2",
+            "supino reto com barra 3",
+            "prancha 1",
+            "prancha 2",
+        };
+        for (int i = 0; i < ordem.length; i++) {
+            ProximaSerie.Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+            assertEquals(ordem[i], passo(r));
+            Retrato.salvarSerie(prefs, r, r.cargaKg, 10, "2026-12-07T18:41:12-03:00", Fixture.HOJE, "id-" + i, "s");
+        }
+        assertEquals(ProximaSerie.Estado.COMPLETO, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE).estado);
+    }
+
+    @Test
+    public void biSetMostraARodadaEOAjusteNegativo() {
+        Retrato r = Retrato.deJson(Fixture.json(Fixture.FORMATOS));
+        ProximaSerie.Resultado barra = ProximaSerie.paraExercicio(r, "barra fixa");
+        assertEquals(2, barra.membros);
+        assertEquals(1, barra.rodada);
+        assertEquals(3, barra.rodadas);
+        assertEquals(-20, barra.cargaKg, 0);
+        assertEquals(true, barra.comCorpo());
+    }
+
+    @Test
+    public void tempoUsaSegundosNaFichaENosOutrosTreinos() {
+        Retrato r = Retrato.deJson(Fixture.json(Fixture.FORMATOS));
+        ProximaSerie.Resultado prancha = ProximaSerie.paraExercicio(r, "prancha");
+        assertEquals(true, prancha.porTempo());
+        assertEquals(45, prancha.segundos);
+        assertEquals(1, prancha.membros);
+        assertEquals(60, ProximaSerie.paraExercicio(r, "cadeirinha").segundos);
+    }
 }

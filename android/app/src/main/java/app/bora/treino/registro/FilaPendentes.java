@@ -33,6 +33,7 @@ public final class FilaPendentes {
         public double cargaKg;
         public String unidade = Retrato.KG;
         public int reps;
+        public Integer segundos;
     }
 
     private FilaPendentes() {}
@@ -81,8 +82,9 @@ public final class FilaPendentes {
             o.put("ordemExercicio", e.ordemExercicio);
             o.put("ordemSerie", e.ordemSerie);
             o.put("cargaKg", e.cargaKg);
-            if (Retrato.PLACA.equals(e.unidade)) o.put("unidade", Retrato.PLACA);
+            if (!Retrato.KG.equals(e.unidade)) o.put("unidade", e.unidade);
             o.put("reps", e.reps);
+            if (e.segundos != null) o.put("segundos", e.segundos);
             return o;
         } catch (JSONException ex) {
             throw new IllegalStateException(ex);
@@ -109,6 +111,8 @@ public final class FilaPendentes {
         e.unidade = Retrato.unidadeDe(o);
         e.cargaKg = Retrato.limitarCarga(o.getDouble("cargaKg"), e.unidade);
         e.reps = Retrato.limitarReps(o.getInt("reps"));
+        Integer segundos = Retrato.inteiroOuNulo(o, "segundos");
+        e.segundos = segundos == null ? null : Retrato.limitarSegundos(segundos);
         return e;
     }
 

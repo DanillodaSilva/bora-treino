@@ -27,6 +27,12 @@
     <string name="rr_serie">Série %1$d</string>
     <string name="rr_ultima">Última: %1$s</string>
     <string name="rr_peso">Peso</string>
+    <string name="rr_lastro">Lastro ou ajuda (kg)</string>
+    <string name="rr_segundos">Segundos</string>
+    <string name="rr_biset">Bi-set · rodada %1$d de %2$d</string>
+    <string name="rr_triset">Tri-set · rodada %1$d de %2$d</string>
+    <string name="rr_diminuir_segundos">Diminuir segundos</string>
+    <string name="rr_aumentar_segundos">Aumentar segundos</string>
     <string name="rr_kg">kg</string>
     <string name="rr_placa">placa</string>
     <string name="rr_placas">placas</string>

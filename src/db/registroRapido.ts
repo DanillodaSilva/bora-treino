@@ -5,6 +5,7 @@ import { limitarSegundos } from '@/dominio/formatoSerie'
 import { grupoAutomatico } from '@/dominio/grupos'
 import {
   chavesDoRetrato,
+  chaveUltimas,
   montarRetrato,
   NOME_TREINO_RAPIDO,
   type EstadoRetrato,
@@ -61,8 +62,11 @@ export async function carregarEstadoRetrato(
   }
   const ultimas = new Map<string, Serie[]>()
   const reservas = new Map<string, number | null>()
-  for (const chave of chavesDoRetrato(base)) {
-    ultimas.set(chave, await ultimasSeriesDaChave(chave, sessao?.id))
+  for (const { chave, formato } of chavesDoRetrato(base)) {
+    ultimas.set(
+      chaveUltimas(chave, formato),
+      await ultimasSeriesDaChave(chave, sessao?.id, formato),
+    )
     reservas.set(chave, await reservaDaChave(chave, configDaChave(perfil, chave), sessao?.id))
   }
   return { ...base, ultimas, reservas }

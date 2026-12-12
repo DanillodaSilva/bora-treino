@@ -62,6 +62,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private static final long MS_VEU = 200;
     private static final long MS_SAIDA = 180;
     private static final long MS_CHECK = 200;
+    private static final int PASSO_SEGUNDOS = 5;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final DecimalFormat formato = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("pt-BR")));
@@ -86,6 +87,10 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private TextView ultima;
     private EditText peso;
     private TextView unidade;
+    private TextView rotuloPeso;
+    private TextView rotuloReps;
+    private View repsMenos;
+    private View repsMais;
     private EditText reps;
     private View salvar;
     private View pular;
@@ -183,6 +188,10 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         ultima = findViewById(R.id.rr_ultima);
         peso = findViewById(R.id.rr_peso);
         unidade = findViewById(R.id.rr_unidade);
+        rotuloPeso = findViewById(R.id.rr_rotulo_peso);
+        rotuloReps = findViewById(R.id.rr_rotulo_reps);
+        repsMenos = findViewById(R.id.rr_reps_menos);
+        repsMais = findViewById(R.id.rr_reps_mais);
         reps = findViewById(R.id.rr_reps);
         salvar = findViewById(R.id.rr_salvar);
         pular = findViewById(R.id.rr_pular);
@@ -228,8 +237,8 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         findViewById(R.id.rr_voltar).setOnClickListener(v -> fecharLista());
         findViewById(R.id.rr_peso_menos).setOnClickListener(v -> ajustarPeso(-1));
         findViewById(R.id.rr_peso_mais).setOnClickListener(v -> ajustarPeso(1));
-        findViewById(R.id.rr_reps_menos).setOnClickListener(v -> ajustarReps(-1));
-        findViewById(R.id.rr_reps_mais).setOnClickListener(v -> ajustarReps(1));
+        repsMenos.setOnClickListener(v -> ajustarReps(-1));
+        repsMais.setOnClickListener(v -> ajustarReps(1));
         salvar.setOnClickListener(v -> salvar());
         pular.setOnClickListener(v -> pular());
         findViewById(R.id.rr_cancelar).setOnClickListener(v -> fechar());
@@ -343,11 +352,15 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         } else {
             ultima.setVisibility(View.GONE);
         }
-        peso.setKeyListener(DigitsKeyListener.getInstance(emPlacas() ? "0123456789" : "0123456789,."));
-        peso.setRawInputType(emPlacas() ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        rotuloPeso.setText(alvo.comCorpo() ? R.string.rr_lastro : R.string.rr_peso);
+        rotuloReps.setText(alvo.porTempo() ? R.string.rr_segundos : R.string.rr_repeticoes);
+        repsMenos.setContentDescription(getString(alvo.porTempo() ? R.string.rr_diminuir_segundos : R.string.rr_diminuir_reps));
+        repsMais.setContentDescription(getString(alvo.porTempo() ? R.string.rr_aumentar_segundos : R.string.rr_aumentar_reps));
+        peso.setKeyListener(DigitsKeyListener.getInstance(alvo.comCorpo() ? "0123456789,.-" : emPlacas() ? "0123456789" : "0123456789,."));
+        peso.setRawInputType(tecladoDoPeso());
         peso.setText(formatar(alvo.cargaKg));
         atualizarUnidade();
-        reps.setText(String.valueOf(alvo.reps));
+        reps.setText(String.valueOf(alvo.porTempo() ? alvo.segundos : alvo.reps));
         pular.setVisibility(alvo.extra ? View.INVISIBLE : View.VISIBLE);
     }
 
@@ -360,7 +373,14 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         return Retrato.NOME_TREINO_RAPIDO;
     }
 
+    private int tecladoDoPeso() {
+        if (emPlacas()) return InputType.TYPE_CLASS_NUMBER;
+        int decimal = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        return alvo.comCorpo() ? decimal | InputType.TYPE_NUMBER_FLAG_SIGNED : decimal;
+    }
+
     private String textoSerie(ProximaSerie.Resultado r) {
+        if (r.membros > 1) return getString(r.membros > 2 ? R.string.rr_triset : R.string.rr_biset, r.rodada, r.rodadas);
         if (r.extra && r.ordemSerie >= r.total) return getString(R.string.rr_serie_extra, r.numero());
         if (r.extra) return getString(R.string.rr_serie, r.numero());
         return getString(R.string.rr_serie_de, r.numero(), r.total);
@@ -371,6 +391,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     }
 
     private void atualizarUnidade() {
+        unidade.setVisibility(alvo != null && alvo.comCorpo() ? View.GONE : View.VISIBLE);
         if (!emPlacas()) {
             unidade.setText(R.string.rr_kg);
             return;
@@ -387,7 +408,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         double padrao = alvo == null ? 0 : alvo.cargaKg;
         String u = alvo == null ? Retrato.KG : alvo.unidade;
         try {
-            String texto = peso.getText().toString().trim().replace(',', '.');
+            String texto = peso.getText().toString().trim().replace(',', '.').replace('\u2212', '-');
             if (texto.isEmpty()) return Retrato.limitarCarga(padrao, u);
             return Retrato.limitarCarga(Double.parseDouble(texto), u);
         } catch (NumberFormatException e) {
@@ -396,14 +417,21 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     }
 
     private int lerReps() {
-        int padrao = alvo == null ? 0 : alvo.reps;
+        int padrao = alvo == null ? 0 : emTempo() ? alvo.segundos : alvo.reps;
         try {
             String texto = reps.getText().toString().trim();
-            if (texto.isEmpty()) return Retrato.limitarReps(padrao);
-            return Retrato.limitarReps(Integer.parseInt(texto));
+            return limitarQuantidade(texto.isEmpty() ? padrao : Integer.parseInt(texto));
         } catch (NumberFormatException e) {
-            return Retrato.limitarReps(padrao);
+            return limitarQuantidade(padrao);
         }
+    }
+
+    private int limitarQuantidade(int n) {
+        return emTempo() ? Retrato.limitarSegundos(n) : Retrato.limitarReps(n);
+    }
+
+    private boolean emTempo() {
+        return alvo != null && alvo.porTempo();
     }
 
     private void ajustarPeso(int sinal) {
@@ -412,7 +440,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     }
 
     private void ajustarReps(int sinal) {
-        reps.setText(String.valueOf(Retrato.limitarReps(lerReps() + sinal)));
+        reps.setText(String.valueOf(limitarQuantidade(lerReps() + sinal * (emTempo() ? PASSO_SEGUNDOS : 1))));
     }
 
     private void salvar() {
@@ -600,7 +628,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
             outroNome.requestFocus();
             return;
         }
-        boolean temSerie = alvo != null && alvo.estado == ProximaSerie.Estado.SERIE;
+        boolean temSerie = alvo != null && alvo.estado == ProximaSerie.Estado.SERIE && !alvo.comCorpo() && !alvo.porTempo();
         double carga = temSerie ? lerPeso() : 0;
         int repeticoes = temSerie ? lerReps() : 0;
         outroNome.setText("");

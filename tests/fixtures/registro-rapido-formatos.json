@@ -1,0 +1,123 @@
+{
+  "versao": 2,
+  "geradoEm": "2026-12-07T18:40:00-03:00",
+  "data": "2026-12-07",
+  "ativo": true,
+  "sessao": null,
+  "treino": {
+    "id": "7a000000-0000-4000-8000-00000000000a",
+    "letra": "A",
+    "nome": "Peito, ombros e tríceps"
+  },
+  "exercicios": [
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000001",
+      "chave": "supino reto com barra",
+      "nome": "Supino reto com barra",
+      "ordem": 0,
+      "seriesPlanejadas": 3,
+      "incrementoKg": 2.5,
+      "conjunto": "bi",
+      "ultima": "57,5 kg × 10, 10, 10, 10",
+      "series": [
+        {
+          "ordem": 0,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 57.5,
+          "reps": 10,
+          "vez": 0
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 57.5,
+          "reps": 10,
+          "vez": 2
+        },
+        {
+          "ordem": 2,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": 57.5,
+          "reps": 10,
+          "vez": 4
+        }
+      ]
+    },
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000002",
+      "chave": "barra fixa",
+      "nome": "Barra fixa",
+      "ordem": 1,
+      "seriesPlanejadas": 2,
+      "incrementoKg": 2.5,
+      "unidade": "corpo",
+      "conjunto": "bi",
+      "ultima": "Corpo −20 kg × 8",
+      "series": [
+        {
+          "ordem": 0,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": -20,
+          "reps": 8,
+          "vez": 1
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": -20,
+          "reps": 8,
+          "vez": 3
+        }
+      ]
+    },
+    {
+      "exercicioId": "e0a00000-0000-4000-8000-000000000003",
+      "chave": "prancha",
+      "nome": "Prancha",
+      "ordem": 2,
+      "seriesPlanejadas": 2,
+      "incrementoKg": 2.5,
+      "tipo": "tempo",
+      "ultima": null,
+      "series": [
+        {
+          "ordem": 0,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": null,
+          "reps": null,
+          "segundos": 45,
+          "vez": 5
+        },
+        {
+          "ordem": 1,
+          "feita": false,
+          "pulada": false,
+          "cargaKg": null,
+          "reps": null,
+          "segundos": 45,
+          "vez": 6
+        }
+      ]
+    }
+  ],
+  "outros": [
+    {
+      "exercicioId": "e0b00000-0000-4000-8000-000000000001",
+      "chave": "cadeirinha",
+      "nome": "Cadeirinha",
+      "treinoLetra": "B",
+      "incrementoKg": 2.5,
+      "tipo": "tempo",
+      "cargaKg": null,
+      "reps": null,
+      "segundos": 60,
+      "ultima": null
+    }
+  ]
+}

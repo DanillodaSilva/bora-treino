@@ -56,6 +56,56 @@ public class RetratoFilaTest {
     }
 
     @Test
+    public void leAVersao1ComoAntes() throws Exception {
+        String json = Fixture.json(Fixture.VERSAO_1);
+        Retrato r = Retrato.deJson(json);
+        assertEquals(1, r.versao);
+        assertNull(r.exercicios.get(1).series.get(1).vez);
+        assertTrue(iguais(new JSONObject(json), new JSONObject(r.paraJson())));
+        ProximaSerie.Resultado proxima = ProximaSerie.calcular(r, Fixture.HOJE);
+        assertEquals("supino inclinado com halteres", proxima.chave);
+        assertEquals(2, proxima.numero());
+        assertEquals(1, proxima.membros);
+    }
+
+    @Test
+    public void leEGravaOsFormatosNovosSemPerderCampos() throws Exception {
+        String json = Fixture.json(Fixture.FORMATOS);
+        Retrato r = Retrato.deJson(json);
+        assertEquals(2, r.versao);
+        assertTrue(iguais(new JSONObject(json), new JSONObject(r.paraJson())));
+    }
+
+    @Test
+    public void filaLevaPesoDoCorpoESegundos() {
+        Fixture.Preferencias prefs = new Fixture.Preferencias();
+        Retrato.publicar(prefs, Fixture.json(Fixture.FORMATOS));
+        Retrato r = Retrato.ler(prefs);
+        Retrato.salvarSerie(prefs, ProximaSerie.paraExercicio(r, "barra fixa"), -17.5, 9, AGORA, Fixture.HOJE, "corpo", "s");
+        Retrato.salvarSerie(prefs, ProximaSerie.paraExercicio(r, "prancha"), 0, 52, AGORA, Fixture.HOJE, "tempo", "s");
+        List<FilaPendentes.Entrada> fila = FilaPendentes.deJson(FilaPendentes.paraJson(FilaPendentes.ler(prefs)));
+        assertEquals(Retrato.CORPO, fila.get(0).unidade);
+        assertEquals(-17.5, fila.get(0).cargaKg, 0);
+        assertEquals(9, fila.get(0).reps);
+        assertNull(fila.get(0).segundos);
+        assertEquals(Retrato.KG, fila.get(1).unidade);
+        assertEquals(Integer.valueOf(52), fila.get(1).segundos);
+        Retrato.Serie prancha = Retrato.ler(prefs).exercicioPorChave("prancha").series.get(0);
+        assertTrue(prancha.feita);
+        assertEquals(Integer.valueOf(52), prancha.segundos);
+        assertNull(prancha.reps);
+    }
+
+    @Test
+    public void limitesDeAjusteESegundos() {
+        assertEquals(-150, Retrato.limitarCarga(-200, Retrato.CORPO), 0);
+        assertEquals(150, Retrato.limitarCarga(200, Retrato.CORPO), 0);
+        assertEquals(-20.25, Retrato.limitarCarga(-20.3, Retrato.CORPO), 0);
+        assertEquals(5, Retrato.limitarSegundos(0));
+        assertEquals(600, Retrato.limitarSegundos(900));
+    }
+
+    @Test
     public void salvarGravaFilaERetratoJuntos() {
         Fixture.Preferencias prefs = comFixture();
         ProximaSerie.Resultado alvo = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);

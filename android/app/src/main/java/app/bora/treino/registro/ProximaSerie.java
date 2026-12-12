@@ -4,6 +4,8 @@ import java.util.List;
 
 public final class ProximaSerie {
 
+    private static final int SEGUNDOS_PADRAO = 30;
+
     public enum Estado {
         SERIE,
         COMPLETO,
@@ -24,9 +26,22 @@ public final class ProximaSerie {
         public double incrementoKg = Retrato.INCREMENTO_PADRAO;
         public String unidade = Retrato.KG;
         public String ultima;
+        public String tipo;
+        public int segundos;
+        public int membros = 1;
+        public int rodada;
+        public int rodadas;
 
         public int numero() {
             return ordemSerie + 1;
+        }
+
+        public boolean porTempo() {
+            return Retrato.TEMPO.equals(tipo);
+        }
+
+        public boolean comCorpo() {
+            return Retrato.CORPO.equals(unidade);
         }
     }
 
@@ -44,18 +59,22 @@ public final class ProximaSerie {
 
     public static Resultado calcular(Retrato retrato, String hoje) {
         if (!atualizado(retrato, hoje)) return estado(Estado.DESATUALIZADO);
+        Retrato.Exercicio exercicio = null;
+        Retrato.Serie proxima = null;
         for (Retrato.Exercicio e : retrato.exerciciosEmOrdem()) {
             Retrato.Serie s = primeiraPendente(e);
-            if (s != null) return paraSerie(e, s);
+            if (s == null || (proxima != null && !antes(s, proxima))) continue;
+            exercicio = e;
+            proxima = s;
         }
-        return estado(Estado.COMPLETO);
+        return proxima == null ? estado(Estado.COMPLETO) : paraSerie(retrato, exercicio, proxima);
     }
 
     public static Resultado paraExercicio(Retrato retrato, String chave) {
         Retrato.Exercicio e = retrato.exercicioPorChave(chave);
         if (e != null) {
             Retrato.Serie s = primeiraPendente(e);
-            if (s != null) return paraSerie(e, s);
+            if (s != null) return paraSerie(retrato, e, s);
             return extra(e);
         }
         Retrato.Outro o = retrato.outroPorChave(chave);
@@ -63,11 +82,11 @@ public final class ProximaSerie {
         Resultado r = base(o.exercicioId, o.chave, o.nome, retrato.maiorOrdem() + 1, 0);
         r.total = 1;
         r.extra = true;
-        r.cargaKg = valor(o.cargaKg);
-        r.reps = valor(o.reps);
         r.incrementoKg = o.incrementoKg;
         r.unidade = o.unidade;
+        r.tipo = o.tipo;
         r.ultima = o.ultima;
+        valores(r, o.cargaKg, o.reps, o.segundos);
         return r;
     }
 
@@ -104,34 +123,51 @@ public final class ProximaSerie {
         return r;
     }
 
-    private static Resultado paraSerie(Retrato.Exercicio e, Retrato.Serie s) {
-        Resultado r = base(e.exercicioId, e.chave, e.nome, e.ordem, s.ordem);
+    private static boolean antes(Retrato.Serie a, Retrato.Serie b) {
+        return a.vez != null && (b.vez == null || a.vez < b.vez);
+    }
+
+    private static Resultado doExercicio(Retrato.Exercicio e, int ordemSerie) {
+        Resultado r = base(e.exercicioId, e.chave, e.nome, e.ordem, ordemSerie);
         r.total = e.series.size();
-        r.cargaKg = valor(s.cargaKg);
-        if (r.cargaKg <= 0) {
-            Retrato.Serie anterior = ultimaFeita(e.series);
-            if (anterior != null) r.cargaKg = valor(anterior.cargaKg);
-        }
-        r.reps = valor(s.reps);
         r.incrementoKg = e.incrementoKg;
         r.unidade = e.unidade;
+        r.tipo = e.tipo;
         r.ultima = e.ultima;
         return r;
     }
 
+    private static void valores(Resultado r, Double carga, Integer reps, Integer segundos) {
+        r.cargaKg = carga == null ? 0 : Retrato.limitarCarga(carga, r.comCorpo() ? Retrato.CORPO : Retrato.KG);
+        r.reps = reps == null ? 0 : Retrato.limitarReps(reps);
+        if (r.porTempo()) r.segundos = Retrato.limitarSegundos(segundos == null ? SEGUNDOS_PADRAO : segundos);
+    }
+
+    private static Resultado paraSerie(Retrato retrato, Retrato.Exercicio e, Retrato.Serie s) {
+        Resultado r = doExercicio(e, s.ordem);
+        valores(r, s.cargaKg, s.reps, s.segundos);
+        if (r.cargaKg <= 0 && !r.comCorpo() && !r.porTempo()) {
+            Retrato.Serie anterior = ultimaFeita(e.series);
+            if (anterior != null && anterior.cargaKg != null) r.cargaKg = Retrato.limitarCarga(anterior.cargaKg);
+        }
+        if (e.conjunto != null) {
+            r.membros = 0;
+            r.rodada = e.series.indexOf(s) + 1;
+            for (Retrato.Exercicio outro : retrato.exercicios) {
+                if (!e.conjunto.equals(outro.conjunto)) continue;
+                r.membros++;
+                r.rodadas = Math.max(r.rodadas, outro.series.size());
+            }
+        }
+        return r;
+    }
+
     private static Resultado extra(Retrato.Exercicio e) {
-        Resultado r = base(e.exercicioId, e.chave, e.nome, e.ordem, e.series.size());
-        r.total = e.series.size();
+        Resultado r = doExercicio(e, e.series.size());
         r.extra = true;
         Retrato.Serie ultima = ultimaFeita(e.series);
         if (ultima == null && !e.series.isEmpty()) ultima = e.series.get(e.series.size() - 1);
-        if (ultima != null) {
-            r.cargaKg = valor(ultima.cargaKg);
-            r.reps = valor(ultima.reps);
-        }
-        r.incrementoKg = e.incrementoKg;
-        r.unidade = e.unidade;
-        r.ultima = e.ultima;
+        if (ultima != null) valores(r, ultima.cargaKg, ultima.reps, ultima.segundos);
         return r;
     }
 
@@ -139,13 +175,5 @@ public final class ProximaSerie {
         Retrato.Serie achada = null;
         for (Retrato.Serie s : series) if (s.feita) achada = s;
         return achada;
-    }
-
-    private static double valor(Double v) {
-        return v == null ? 0 : Retrato.limitarCarga(v);
-    }
-
-    private static int valor(Integer v) {
-        return v == null ? 0 : Retrato.limitarReps(v);
     }
 }

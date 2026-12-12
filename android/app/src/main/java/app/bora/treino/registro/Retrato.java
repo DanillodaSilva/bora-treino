@@ -22,6 +22,11 @@ public final class Retrato {
     public static final double PLACAS_MAXIMAS = 50;
     public static final String KG = "kg";
     public static final String PLACA = "placa";
+    public static final String CORPO = "corpo";
+    public static final String TEMPO = "tempo";
+    public static final double AJUSTE_MAXIMO = 150;
+    public static final int SEGUNDOS_MINIMOS = 5;
+    public static final int SEGUNDOS_MAXIMOS = 600;
     public static final int REPS_MAXIMAS = 100;
     public static final double INCREMENTO_PADRAO = 2.5;
 
@@ -44,6 +49,8 @@ public final class Retrato {
         public boolean pulada;
         public Double cargaKg;
         public Integer reps;
+        public Integer segundos;
+        public Integer vez;
     }
 
     public static final class Exercicio {
@@ -54,6 +61,8 @@ public final class Retrato {
         public int seriesPlanejadas;
         public double incrementoKg = INCREMENTO_PADRAO;
         public String unidade = KG;
+        public String tipo;
+        public String conjunto;
         public String ultima;
         public List<Serie> series = new ArrayList<>();
     }
@@ -67,6 +76,8 @@ public final class Retrato {
         public String unidade = KG;
         public Double cargaKg;
         public Integer reps;
+        public Integer segundos;
+        public String tipo;
         public String ultima;
     }
 
@@ -94,13 +105,30 @@ public final class Retrato {
     }
 
     public static double limitarCarga(double carga, String unidade) {
+        if (CORPO.equals(unidade)) {
+            if (Double.isNaN(carga)) return 0;
+            return Math.max(-AJUSTE_MAXIMO, Math.min(AJUSTE_MAXIMO, Math.round(carga * 4) / 4.0));
+        }
         if (!PLACA.equals(unidade)) return limitarCarga(carga);
         if (Double.isNaN(carga) || carga < 0) return 0;
         return Math.min(PLACAS_MAXIMAS, Math.round(carga));
     }
 
     public static String unidadeDe(JSONObject o) {
-        return PLACA.equals(o.optString("unidade", KG)) ? PLACA : KG;
+        String unidade = o.optString("unidade", KG);
+        return PLACA.equals(unidade) || CORPO.equals(unidade) ? unidade : KG;
+    }
+
+    static String tipoDe(JSONObject o) {
+        return TEMPO.equals(o.optString("tipo")) ? TEMPO : null;
+    }
+
+    static Integer inteiroOuNulo(JSONObject o, String nome) throws JSONException {
+        return o.isNull(nome) ? null : o.getInt(nome);
+    }
+
+    public static int limitarSegundos(int segundos) {
+        return Math.max(SEGUNDOS_MINIMOS, Math.min(SEGUNDOS_MAXIMOS, segundos));
     }
 
     public static int limitarReps(int reps) {
@@ -140,6 +168,8 @@ public final class Retrato {
             alvo.chave = entrada.chave;
             alvo.nome = entrada.nomeExercicio;
             alvo.ordem = entrada.ordemExercicio;
+            alvo.unidade = entrada.unidade;
+            alvo.tipo = entrada.segundos == null ? null : TEMPO;
             Outro outro = outroPorChave(entrada.chave);
             if (outro != null) {
                 alvo.incrementoKg = outro.incrementoKg;
@@ -159,7 +189,8 @@ public final class Retrato {
         serie.feita = true;
         serie.pulada = false;
         serie.cargaKg = entrada.cargaKg;
-        serie.reps = entrada.reps;
+        serie.reps = entrada.segundos == null ? entrada.reps : null;
+        serie.segundos = entrada.segundos;
     }
 
     public void pular(String chave, int ordemSerie) {
@@ -176,7 +207,7 @@ public final class Retrato {
     public FilaPendentes.Entrada novaEntrada(
         ProximaSerie.Resultado alvo,
         double cargaKg,
-        int reps,
+        int quantidade,
         String agoraIso,
         String hoje,
         String novoId,
@@ -204,9 +235,10 @@ public final class Retrato {
         e.nomeExercicio = alvo.nome;
         e.ordemExercicio = alvo.ordemExercicio;
         e.ordemSerie = alvo.ordemSerie;
-        e.unidade = PLACA.equals(alvo.unidade) ? PLACA : KG;
+        e.unidade = alvo.unidade;
         e.cargaKg = limitarCarga(cargaKg, e.unidade);
-        e.reps = limitarReps(reps);
+        if (alvo.porTempo()) e.segundos = limitarSegundos(quantidade);
+        else e.reps = limitarReps(quantidade);
         aplicar(e);
         return e;
     }
@@ -275,6 +307,8 @@ public final class Retrato {
                 e.seriesPlanejadas = x.optInt("seriesPlanejadas", 0);
                 e.incrementoKg = x.optDouble("incrementoKg", INCREMENTO_PADRAO);
                 e.unidade = unidadeDe(x);
+                e.tipo = tipoDe(x);
+                e.conjunto = FilaPendentes.textoOuNulo(x, "conjunto");
                 e.ultima = FilaPendentes.textoOuNulo(x, "ultima");
                 JSONArray ss = x.optJSONArray("series");
                 for (int j = 0; ss != null && j < ss.length(); j++) {
@@ -284,7 +318,9 @@ public final class Retrato {
                     serie.feita = y.optBoolean("feita", false);
                     serie.pulada = y.optBoolean("pulada", false);
                     serie.cargaKg = y.isNull("cargaKg") ? null : y.getDouble("cargaKg");
-                    serie.reps = y.isNull("reps") ? null : y.getInt("reps");
+                    serie.reps = inteiroOuNulo(y, "reps");
+                    serie.segundos = inteiroOuNulo(y, "segundos");
+                    serie.vez = inteiroOuNulo(y, "vez");
                     e.series.add(serie);
                 }
                 e.series.sort(Comparator.comparingInt(z -> z.ordem));
@@ -300,8 +336,10 @@ public final class Retrato {
                 u.treinoLetra = x.optString("treinoLetra", "");
                 u.incrementoKg = x.optDouble("incrementoKg", INCREMENTO_PADRAO);
                 u.unidade = unidadeDe(x);
+                u.tipo = tipoDe(x);
                 u.cargaKg = x.isNull("cargaKg") ? null : x.getDouble("cargaKg");
-                u.reps = x.isNull("reps") ? null : x.getInt("reps");
+                u.reps = inteiroOuNulo(x, "reps");
+                u.segundos = inteiroOuNulo(x, "segundos");
                 u.ultima = FilaPendentes.textoOuNulo(x, "ultima");
                 r.outros.add(u);
             }
@@ -344,7 +382,9 @@ public final class Retrato {
                 x.put("ordem", e.ordem);
                 x.put("seriesPlanejadas", e.seriesPlanejadas);
                 x.put("incrementoKg", e.incrementoKg);
-                if (PLACA.equals(e.unidade)) x.put("unidade", PLACA);
+                if (!KG.equals(e.unidade)) x.put("unidade", e.unidade);
+                if (e.tipo != null) x.put("tipo", e.tipo);
+                if (e.conjunto != null) x.put("conjunto", e.conjunto);
                 x.put("ultima", FilaPendentes.nuloOu(e.ultima));
                 JSONArray ss = new JSONArray();
                 for (Serie s : e.series) {
@@ -354,6 +394,8 @@ public final class Retrato {
                     y.put("pulada", s.pulada);
                     y.put("cargaKg", s.cargaKg == null ? JSONObject.NULL : s.cargaKg);
                     y.put("reps", s.reps == null ? JSONObject.NULL : s.reps);
+                    if (s.segundos != null) y.put("segundos", s.segundos);
+                    if (s.vez != null) y.put("vez", s.vez);
                     ss.put(y);
                 }
                 x.put("series", ss);
@@ -368,9 +410,11 @@ public final class Retrato {
                 x.put("nome", u.nome);
                 x.put("treinoLetra", u.treinoLetra);
                 x.put("incrementoKg", u.incrementoKg);
-                if (PLACA.equals(u.unidade)) x.put("unidade", PLACA);
+                if (!KG.equals(u.unidade)) x.put("unidade", u.unidade);
+                if (u.tipo != null) x.put("tipo", u.tipo);
                 x.put("cargaKg", u.cargaKg == null ? JSONObject.NULL : u.cargaKg);
                 x.put("reps", u.reps == null ? JSONObject.NULL : u.reps);
+                if (u.segundos != null) x.put("segundos", u.segundos);
                 x.put("ultima", FilaPendentes.nuloOu(u.ultima));
                 os.put(x);
             }
@@ -408,7 +452,7 @@ public final class Retrato {
         SharedPreferences prefs,
         ProximaSerie.Resultado alvo,
         double cargaKg,
-        int reps,
+        int quantidade,
         String agoraIso,
         String hoje,
         String novoId,
@@ -417,7 +461,7 @@ public final class Retrato {
         synchronized (TRAVA) {
             Retrato atual = deJson(prefs.getString(CHAVE, null));
             if (atual == null) return null;
-            FilaPendentes.Entrada entrada = atual.novaEntrada(alvo, cargaKg, reps, agoraIso, hoje, novoId, novoSessaoId);
+            FilaPendentes.Entrada entrada = atual.novaEntrada(alvo, cargaKg, quantidade, agoraIso, hoje, novoId, novoSessaoId);
             prefs
                 .edit()
                 .putString(FilaPendentes.CHAVE, FilaPendentes.comEntrada(prefs.getString(FilaPendentes.CHAVE, null), entrada))

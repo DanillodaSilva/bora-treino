@@ -144,7 +144,7 @@
                             android:layout_height="wrap_content"
                             android:digits="0123456789,."
                             android:inputType="numberDecimal"
-                            android:maxLength="6" />
+                            android:maxLength="7" />
 
                         <TextView
                             android:id="@+id/rr_unidade"

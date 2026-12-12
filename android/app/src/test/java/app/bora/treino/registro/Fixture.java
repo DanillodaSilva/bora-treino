@@ -12,13 +12,19 @@ import java.util.Set;
 final class Fixture {
 
     static final String HOJE = "2026-12-07";
-    static final String CAMINHO = "../../tests/fixtures/registro-rapido-retrato.json";
+    static final String PASTA = "../../tests/fixtures/";
+    static final String VERSAO_1 = "registro-rapido-retrato-v1.json";
+    static final String FORMATOS = "registro-rapido-formatos.json";
 
     private Fixture() {}
 
     static String json() {
+        return json("registro-rapido-retrato.json");
+    }
+
+    static String json(String arquivo) {
         try {
-            return new String(Files.readAllBytes(Paths.get(CAMINHO)), StandardCharsets.UTF_8);
+            return new String(Files.readAllBytes(Paths.get(PASTA + arquivo)), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

@@ -1,5 +1,5 @@
 {
-  "versao": 1,
+  "versao": 2,
   "geradoEm": "2026-12-07T18:40:00-03:00",
   "data": "2026-12-07",
   "ativo": true,
@@ -29,28 +29,32 @@
           "feita": true,
           "pulada": false,
           "cargaKg": 60,
-          "reps": 10
+          "reps": 10,
+          "vez": 0
         },
         {
           "ordem": 1,
           "feita": true,
           "pulada": false,
           "cargaKg": 60,
-          "reps": 10
+          "reps": 10,
+          "vez": 1
         },
         {
           "ordem": 2,
           "feita": true,
           "pulada": false,
           "cargaKg": 60,
-          "reps": 10
+          "reps": 10,
+          "vez": 2
         },
         {
           "ordem": 3,
           "feita": true,
           "pulada": false,
           "cargaKg": 60,
-          "reps": 10
+          "reps": 10,
+          "vez": 3
         }
       ]
     },
@@ -68,21 +72,24 @@
           "feita": true,
           "pulada": false,
           "cargaKg": 16,
-          "reps": 12
+          "reps": 12,
+          "vez": 4
         },
         {
           "ordem": 1,
           "feita": false,
           "pulada": false,
           "cargaKg": 16,
-          "reps": 12
+          "reps": 12,
+          "vez": 5
         },
         {
           "ordem": 2,
           "feita": false,
           "pulada": false,
           "cargaKg": 16,
-          "reps": 12
+          "reps": 12,
+          "vez": 6
         }
       ]
     },
@@ -100,21 +107,24 @@
           "feita": false,
           "pulada": false,
           "cargaKg": 12,
-          "reps": 12
+          "reps": 12,
+          "vez": 7
         },
         {
           "ordem": 1,
           "feita": false,
           "pulada": false,
           "cargaKg": 12,
-          "reps": 12
+          "reps": 12,
+          "vez": 8
         },
         {
           "ordem": 2,
           "feita": false,
           "pulada": false,
           "cargaKg": 12,
-          "reps": 12
+          "reps": 12,
+          "vez": 9
         }
       ]
     },
@@ -132,21 +142,24 @@
           "feita": false,
           "pulada": false,
           "cargaKg": 6,
-          "reps": 15
+          "reps": 15,
+          "vez": 10
         },
         {
           "ordem": 1,
           "feita": false,
           "pulada": false,
           "cargaKg": 6,
-          "reps": 15
+          "reps": 15,
+          "vez": 11
         },
         {
           "ordem": 2,
           "feita": false,
           "pulada": false,
           "cargaKg": 6,
-          "reps": 15
+          "reps": 15,
+          "vez": 12
         }
       ]
     },
@@ -164,21 +177,24 @@
           "feita": false,
           "pulada": false,
           "cargaKg": 20,
-          "reps": 12
+          "reps": 12,
+          "vez": 13
         },
         {
           "ordem": 1,
           "feita": false,
           "pulada": false,
           "cargaKg": 20,
-          "reps": 12
+          "reps": 12,
+          "vez": 14
         },
         {
           "ordem": 2,
           "feita": false,
           "pulada": false,
           "cargaKg": 20,
-          "reps": 12
+          "reps": 12,
+          "vez": 15
         }
       ]
     }
