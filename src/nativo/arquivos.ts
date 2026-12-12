@@ -48,3 +48,25 @@ export async function salvarECompartilhar(
   }
   return 'compartilhado'
 }
+
+export async function compartilharImagem(
+  nome: string,
+  bytes: Uint8Array,
+  texto: string,
+): Promise<'compartilhado' | 'baixado'> {
+  if (!Capacitor.isNativePlatform()) {
+    baixarNoNavegador(nome, bytes, 'image/png')
+    return 'baixado'
+  }
+  const { uri } = await Filesystem.writeFile({
+    path: nome,
+    data: paraBase64(bytes),
+    directory: Directory.Cache,
+  })
+  try {
+    await Share.share({ text: texto, files: [uri], dialogTitle: 'Compartilhar resumo' })
+  } catch (e) {
+    if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) throw e
+  }
+  return 'compartilhado'
+}

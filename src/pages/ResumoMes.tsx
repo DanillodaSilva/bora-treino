@@ -11,12 +11,14 @@ import {
 } from 'motion/react'
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { useResumoMes } from '@/app/useResumoMes'
 import { cartoesDo } from '@/components/resumo/Cartoes'
 import { Button } from '@/components/ui/button'
 import { metaDeSeries } from '@/dominio/musculos'
 import { barraStatusLaranja } from '@/nativo/barraStatus'
+import { compartilharResumo } from '@/resumo/imagem'
 
 const SEGUNDOS = 6
 const TOQUE_MS = 250
@@ -49,6 +51,7 @@ function Stories({
   const ultimo = cartoes.length - 1
   const [indice, setIndice] = useState(0)
   const [pausado, setPausado] = useState(false)
+  const [compartilhando, setCompartilhando] = useState(false)
   const segurando = useRef(false)
   const toque = useRef<{ em: number; x: number } | null>(null)
   const controle = useRef<AnimationPlaybackControls | null>(null)
@@ -100,6 +103,19 @@ function Stories({
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [aoFechar, ir])
+
+  async function compartilhar() {
+    if (compartilhando) return
+    setCompartilhando(true)
+    try {
+      const fim = await compartilharResumo(resumo, { nome: perfil.nomeMascote, itens })
+      if (fim === 'baixado') toast.success('Imagem salva nos downloads')
+    } catch {
+      toast.error('Não deu para gerar a imagem. Tente de novo.')
+    } finally {
+      setCompartilhando(false)
+    }
+  }
 
   function segurar(e: PointerEvent) {
     if ((e.target as Element).closest('button')) return
@@ -195,8 +211,8 @@ function Stories({
             resumo,
             capi: { nome: perfil.nomeMascote, itens },
             meta: metaDeSeries(perfil),
-            compartilhando: false,
-            aoCompartilhar: () => undefined,
+            compartilhando,
+            aoCompartilhar: () => void compartilhar(),
             aoFechar,
           })}
         </section>

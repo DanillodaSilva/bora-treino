@@ -43,8 +43,11 @@ export async function capiEmSvg(
     .replace('<svg', `<svg width="${lado}" height="${lado}"`)
 }
 
-export async function capiEmPng(props: Omit<CapiProps, 'tamanho'>): Promise<string> {
-  const svg = await capiEmSvg(props)
+export async function capiEmPng(
+  props: Omit<CapiProps, 'tamanho'>,
+  lado: number = LADO_CAPI_PNG,
+): Promise<string> {
+  const svg = await capiEmSvg(props, lado)
   if (!svg) return ''
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   try {
@@ -53,11 +56,11 @@ export async function capiEmPng(props: Omit<CapiProps, 'tamanho'>): Promise<stri
     imagem.src = url
     await imagem.decode()
     const canvas = document.createElement('canvas')
-    canvas.width = LADO_CAPI_PNG
-    canvas.height = LADO_CAPI_PNG
+    canvas.width = lado
+    canvas.height = lado
     const ctx = canvas.getContext('2d')
     if (!ctx) return ''
-    ctx.drawImage(imagem, 0, 0, LADO_CAPI_PNG, LADO_CAPI_PNG)
+    ctx.drawImage(imagem, 0, 0, lado, lado)
     return canvas.toDataURL('image/png').split(',')[1] ?? ''
   } finally {
     URL.revokeObjectURL(url)
