@@ -363,6 +363,28 @@ describe('backup e datas', () => {
     }
   })
 
+  it('peso do corpo, tempo, quedas e bi-set sobem e voltam iguais', async () => {
+    const a = await celular()
+    const b = await celular()
+    const repo = new MemoriaRepositorio()
+    const s = sessao()
+    const corpo: Serie = {
+      ...serie(s.id, 0),
+      corpoKg: 82.5,
+      ajusteKg: -20,
+      cargaKg: 62.5,
+      conjunto: 'x',
+      quedas: [{ cargaKg: 52.5, placas: null, ajusteKg: -30, reps: 6 }],
+    }
+    const tempo: Serie = { ...serie(s.id, 1), cargaKg: null, reps: null, segundos: 45 }
+    await a.sessoes.put(s)
+    await a.series.bulkPut([corpo, tempo])
+    await sincronizar(a, repo, UID)
+    await sincronizar(b, repo, UID)
+    expect(await b.series.get(corpo.id)).toMatchObject(corpo)
+    expect(await b.series.get(tempo.id)).toMatchObject(tempo)
+  })
+
   it('pesagem do Health Connect sobe e volta igual; os passos ficam no celular', async () => {
     const a = await celular()
     const b = await celular()

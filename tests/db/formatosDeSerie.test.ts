@@ -6,6 +6,7 @@ import { aplicarPendentes } from '@/db/registroRapido'
 import {
   adicionarExercicioNaSessao,
   adicionarSerie,
+  apagarPesagem,
   concluirSessao,
   iniciarSessao,
   marcarSerie,
@@ -339,6 +340,41 @@ describe('fila do popup', () => {
     const [s] = await db.series.toArray()
     expect(s).toMatchObject({ cargaKg: 12.5, placas: null, reps: 8 })
     expect(s).not.toHaveProperty('ajusteKg')
+  })
+})
+
+describe('casos de borda', () => {
+  it('apagar a pesagem depois não mexe nas séries já feitas', async () => {
+    await pesar('2026-12-01', 80)
+    const barra = plano('Barra fixa')
+    await db.perfil.update('perfil', { unidades: { [barra.chave]: corpo } })
+    const sessao = await iniciarSessao(treino, [barra], '2026-12-09')
+    const [s] = await seriesDaSessao(sessao.id)
+    await marcarSerie(s.id, true)
+    const { id } = (await db.pesagens.toArray())[0]
+    await apagarPesagem(id)
+    expect(await db.series.get(s.id)).toMatchObject({ feita: true, corpoKg: 80, cargaKg: 80 })
+  })
+
+  it('backup da 1.7 abre na 1.8 sem converter nada', async () => {
+    await salvarFicha([plano('Barra fixa')])
+    await treinar([plano('Barra fixa')], '2026-12-02', 10)
+    await db.series.toCollection().modify({ cargaKg: 10 })
+    const antigo = JSON.parse(JSON.stringify(await exportarBackup()))
+    const novos = ['corpoKg', 'ajusteKg', 'segundos', 'quedas', 'conjunto']
+    for (const s of antigo.series) for (const campo of novos) delete s[campo]
+    for (const e of antigo.exercicios) for (const c of ['conjunto', 'tipo']) delete e[c]
+    for (const s of antigo.sessoes) delete s.encurtada
+    delete antigo.perfil.unidades
+    await apagarTudo()
+    await importarBackup(antigo)
+    const series = await db.series.toArray()
+    expect(series).toHaveLength(3)
+    for (const s of series) {
+      expect(s).toMatchObject({ cargaKg: 10, reps: 8 })
+      for (const campo of novos) expect(s).not.toHaveProperty(campo)
+    }
+    expect((await obterPerfil())?.unidades ?? {}).toEqual({})
   })
 })
 
