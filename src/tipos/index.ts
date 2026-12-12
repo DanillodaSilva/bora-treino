@@ -83,7 +83,7 @@ export interface MetaSeries {
   max: number
 }
 
-export type Encaixe = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'costas' | 'mao'
+export type Encaixe = 'cabeca' | 'rosto' | 'pescoco' | 'corpo' | 'costas' | 'mao' | 'cenario'
 
 export type ItensEquipados = Partial<Record<Encaixe, string>>
 

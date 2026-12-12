@@ -96,6 +96,7 @@ const perfil = z.object({
       corpo: z.string().optional(),
       costas: z.string().optional(),
       mao: z.string().optional(),
+      cenario: z.string().optional(),
     })
     .optional(),
 })

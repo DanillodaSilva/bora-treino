@@ -13,10 +13,10 @@ import {
 const concluida = (id: string, data: string) => ({ id, data, status: 'concluida' as const })
 
 describe('loja', () => {
-  it('tem 16 itens à venda de 50 a 400 moedas, 6 de medalha, 8 de temporada e ids únicos', () => {
+  it('tem 16 itens à venda de 50 a 400 moedas, 6 de medalha, 8 de temporada, 3 cenários e ids únicos', () => {
     expect(ITENS_COMPRAVEIS).toHaveLength(16)
     expect(ITENS_DE_MEDALHA).toHaveLength(6)
-    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(30)
+    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(33)
     const precos = ITENS_COMPRAVEIS.map((i) => i.preco)
     expect(Math.min(...precos)).toBe(50)
     expect(Math.max(...precos)).toBe(400)
@@ -48,6 +48,12 @@ describe('loja', () => {
         'faixa-verde',
       ]),
     ).toEqual({ cabeca: 'coroa' })
+  })
+
+  it('cenário só aparece depois de comprado', () => {
+    const visual = { cenario: 'cenario-praia' }
+    expect(visualValido(visual, ['cenario-praia'])).toEqual(visual)
+    expect(visualValido(visual, [])).toEqual({})
   })
 
   it('item de medalha não soma no gasto e não pode ser comprado', () => {

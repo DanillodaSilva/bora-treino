@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
+import { Cena, temCenario } from '@/components/capi/cenarios'
 import { useMissoes } from '@/app/useMissoes'
 import { CartaoMissoes } from '@/components/motivacao/CartaoMissoes'
 import { AvisoResumo } from '@/components/resumo/AvisoResumo'
@@ -54,6 +55,7 @@ import { metaDeSeries, seriesPorGrupo } from '@/dominio/musculos'
 import { duracaoEstimadaMin, agendaDaData } from '@/dominio/plano'
 import { jaCabe, OPCOES_PRESSA } from '@/dominio/pressa'
 import { volume } from '@/dominio/progressao'
+import { cn } from '@/lib/utils'
 import type { DataISO, ItensEquipados, Serie, Sessao, Treino } from '@/tipos'
 
 function primeiroNome(nome: string): string {
@@ -406,27 +408,43 @@ function CartaoCapi(props: {
     const t = setTimeout(() => setFala(falaAleatoria(props.humor)), Math.max(0, resta))
     return () => clearTimeout(t)
   }, [fala, props.humor])
+  const { cenario } = props.itens
+  const comCenario = temCenario(cenario)
+  const capi = (
+    <Capi
+      estagio={props.estagio}
+      humor={props.humor}
+      tamanho={comCenario ? 168 : 160}
+      nome={props.nome}
+      itens={props.itens}
+      interativa
+      estreia={estreia}
+      className={comCenario ? 'relative' : '-my-2 -ml-3 shrink-0'}
+      onToque={() => setFala((f) => falaAleatoria(props.humor, f))}
+      onSegurar={() => setFala(FALA_CARINHO)}
+    />
+  )
   return (
     <section className="cartao overflow-hidden p-4" aria-label={`${props.nome}, sua mascote`}>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Capi
-          estagio={props.estagio}
-          humor={props.humor}
-          tamanho={160}
-          nome={props.nome}
-          itens={props.itens}
-          interativa
-          estreia={estreia}
-          className="-my-2 -ml-3 shrink-0"
-          onToque={() => setFala((f) => falaAleatoria(props.humor, f))}
-          onSegurar={() => setFala(FALA_CARINHO)}
-        />
+        {temCenario(cenario) ? (
+          <Cena id={cenario} className="-mx-4 -mt-4 h-[200px] w-[calc(100%+32px)]">
+            {capi}
+          </Cena>
+        ) : (
+          capi
+        )}
         <div className="flex min-w-32 flex-1 basis-32 flex-col gap-3">
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={fala}
               aria-live="polite"
-              className="relative rounded-[16px] bg-card-2 px-3 py-2.5 text-body font-semibold before:absolute before:top-1/2 before:-left-1.5 before:size-3 before:-translate-y-1/2 before:rotate-45 before:rounded-[2px] before:bg-card-2"
+              className={cn(
+                'relative rounded-[16px] bg-card-2 px-3 py-2.5 text-body font-semibold before:absolute before:size-3 before:rotate-45 before:rounded-[2px] before:bg-card-2',
+                comCenario
+                  ? 'text-center before:-top-1.5 before:left-1/2 before:-translate-x-1/2'
+                  : 'before:top-1/2 before:-left-1.5 before:-translate-y-1/2',
+              )}
               initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94 }}
