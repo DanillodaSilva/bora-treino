@@ -54,6 +54,7 @@ export async function publicarWidget(): Promise<void> {
   }).catch(() => '')
   const dados = montarDadosWidget({
     treinos,
+    trocas: perfil?.trocasDeDia,
     sessoes,
     diasPorSemana,
     hoje: hojeISO(instante),

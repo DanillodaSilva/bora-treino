@@ -4,8 +4,8 @@ import { montarDadosWidget } from '@/dominio/widget'
 import type { DiaSemana } from '@/tipos'
 
 const treinos = [
-  { letra: 'A', nome: 'Peito e tríceps', dias: [1, 4] as DiaSemana[], ordem: 0 },
-  { letra: 'B', nome: 'Costas e bíceps', dias: [2] as DiaSemana[], ordem: 1 },
+  { id: 'a', letra: 'A', nome: 'Peito e tríceps', dias: [1, 4] as DiaSemana[], ordem: 0 },
+  { id: 'b', letra: 'B', nome: 'Costas e bíceps', dias: [2] as DiaSemana[], ordem: 1 },
 ]
 
 describe('widget', () => {
@@ -30,7 +30,32 @@ describe('widget', () => {
     expect(dados.emAndamento).toEqual({ data: '2026-12-14', nome: 'Treino extra' })
     expect(dados.feitoEm).toEqual(['2026-12-13', '2026-12-14'])
     expect(dados.capiPng).toBe('abc')
+    expect(dados).not.toHaveProperty('ajustes')
     expect(JSON.parse(JSON.stringify(dados))).toEqual(dados)
+  })
+
+  it('treino que mudou de dia vira ajuste da data, só de hoje em diante', () => {
+    const base = { treinos, sessoes: [], diasPorSemana: 3, hoje: '2026-12-15', capiPng: '' }
+    const em = '2026-12-14T10:00:00.000Z'
+    const dados = montarDadosWidget({
+      ...base,
+      trocas: [
+        { treinoId: 'a', de: '2026-12-14', para: '2026-12-16', em },
+        { treinoId: 'b', de: '2026-12-15', para: '2026-12-19', em },
+        { treinoId: 'a', de: '2026-12-17', para: null, em },
+      ],
+    })
+    expect(dados.ajustes).toEqual({
+      '2026-12-15': null,
+      '2026-12-16': { letra: 'A', nome: 'Peito e tríceps' },
+      '2026-12-19': { letra: 'B', nome: 'Costas e bíceps' },
+    })
+    expect(dados.semana['2']).toEqual({ letra: 'B', nome: 'Costas e bíceps' })
+    const daOutraFicha = montarDadosWidget({
+      ...base,
+      trocas: [{ treinoId: 'velho', de: '2026-12-15', para: '2026-12-16', em }],
+    })
+    expect(daOutraFicha.ajustes?.['2026-12-15']).toEqual(dados.semana['2'])
   })
 
   it('sem ficha e sem treinos', () => {

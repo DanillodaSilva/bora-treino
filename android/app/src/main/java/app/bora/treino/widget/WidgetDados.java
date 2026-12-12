@@ -1,5 +1,6 @@
 package app.bora.treino.widget;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
@@ -43,6 +44,7 @@ public final class WidgetDados {
     public static final String FORA = "Entre no Bora para ver seu treino";
 
     private final JSONObject semana;
+    private final JSONObject ajustes;
     private final JSONObject emAndamento;
     private final Set<String> feitoEm = new HashSet<>();
     private final int sequencia;
@@ -50,6 +52,7 @@ public final class WidgetDados {
 
     private WidgetDados(JSONObject o) {
         semana = o.optJSONObject("semana");
+        ajustes = o.optJSONObject("ajustes");
         emAndamento = o.optJSONObject("emAndamento");
         JSONArray feitos = o.optJSONArray("feitoEm");
         if (feitos != null) for (int i = 0; i < feitos.length(); i++) feitoEm.add(feitos.optString(i));
@@ -68,7 +71,8 @@ public final class WidgetDados {
         }
     }
 
-    private JSONObject treinoDoDia(int dia) {
+    private JSONObject treinoDe(String data, int dia) {
+        if (ajustes != null && ajustes.has(data)) return ajustes.optJSONObject(data);
         return semana == null ? null : semana.optJSONObject(String.valueOf(dia));
     }
 
@@ -81,10 +85,11 @@ public final class WidgetDados {
         return "Sequência: " + sequencia + (sequencia == 1 ? " semana" : " semanas");
     }
 
-    private String proximo(int dia) {
+    private String proximo(String hoje, int dia) {
+        LocalDate data = LocalDate.parse(hoje);
         for (int i = 1; i <= 7; i++) {
             int outro = ((dia - 1 + i) % 7) + 1;
-            JSONObject t = treinoDoDia(outro);
+            JSONObject t = treinoDe(data.plusDays(i).toString(), outro);
             if (t != null) return (i == 1 ? "Volta amanhã: " : "Próximo: ") + rotulo(t);
         }
         return "";
@@ -94,12 +99,12 @@ public final class WidgetDados {
         if (emAndamento != null && hoje.equals(emAndamento.optString("data"))) {
             return new Estado("Treino em andamento", emAndamento.optString("nome"), textoSequencia(), Botao.CONTINUAR);
         }
-        JSONObject treino = treinoDoDia(diaSemana);
+        JSONObject treino = treinoDe(hoje, diaSemana);
         if (feitoEm.contains(hoje)) {
-            return new Estado("Treino de hoje feito!", proximo(diaSemana), textoSequencia(), Botao.ABRIR);
+            return new Estado("Treino de hoje feito!", proximo(hoje, diaSemana), textoSequencia(), Botao.ABRIR);
         }
         if (treino == null) {
-            return new Estado("Hoje é descanso", proximo(diaSemana), textoSequencia(), Botao.ABRIR);
+            return new Estado("Hoje é descanso", proximo(hoje, diaSemana), textoSequencia(), Botao.ABRIR);
         }
         return new Estado("Hoje: " + rotulo(treino), treino.optString("nome"), textoSequencia(), Botao.COMECAR);
     }

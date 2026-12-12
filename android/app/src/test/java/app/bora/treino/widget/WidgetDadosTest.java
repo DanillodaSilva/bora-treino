@@ -47,6 +47,18 @@ public class WidgetDadosTest {
     }
 
     @Test
+    public void ajusteDaDataVemAntesDoDiaDaSemana() {
+        WidgetDados d = dados(",\"ajustes\":{\"2026-12-16\":null,\"2026-12-18\":{\"letra\":\"B\",\"nome\":\"Costas\"}}");
+        WidgetDados.Estado quarta = d.estado("2026-12-16", 3);
+        assertEquals("Hoje é descanso", quarta.linha1);
+        assertEquals("Próximo: Treino B", quarta.linha2);
+        assertEquals("Volta amanhã: Treino B", d.estado("2026-12-17", 4).linha2);
+        assertEquals("Hoje: Treino B", d.estado("2026-12-18", 5).linha1);
+        assertEquals("Hoje: Treino B", d.estado("2026-12-23", 3).linha1);
+        assertEquals("Hoje é descanso", d.estado("2026-12-25", 5).linha1);
+    }
+
+    @Test
     public void dadosInvalidos() {
         assertNull(WidgetDados.ler(null));
         assertNull(WidgetDados.ler("{\"versao\":2}"));
