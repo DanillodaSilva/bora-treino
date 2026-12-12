@@ -4,7 +4,8 @@ import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { ErroImportacao } from '@/importacao/extrairTexto'
 import { lerPdf } from '@/importacao/lerPdf'
 import { gerarModelo } from '@/importacao/modeloPdf'
-import type { FichaFonte, Leitura } from '@/importacao/tipos'
+import { lerSintaxe } from '@/importacao/parserSintaxe'
+import { rascunhoDeFonte, type FichaFonte, type Leitura } from '@/importacao/tipos'
 import { achatar, pdfDeTexto, pdfjsNode } from './pdfs'
 
 vi.setConfig({ testTimeout: 30000 })
@@ -81,6 +82,96 @@ describe('caminho A: formulário do modelo', () => {
     }
     const l = await lerPdf(await gerarModelo(um), pdfjsNode)
     expect(semConfianca(l)).toEqual(esperadoDoExemplo(um))
+  })
+})
+
+const COM_BISET: FichaFonte = {
+  nome: 'Formatos',
+  treinos: [
+    {
+      letra: 'A',
+      nome: 'Peito e core',
+      dias: [1],
+      exercicios: [
+        {
+          nome: 'Supino reto com barra',
+          series: 3,
+          repsMin: 8,
+          repsMax: 12,
+          descansoSeg: 90,
+          cargaKg: 40,
+        },
+        {
+          nome: 'Prancha',
+          series: 3,
+          repsMin: null,
+          repsMax: null,
+          tipo: 'tempo',
+          segMin: 30,
+          segMax: 45,
+          juntaComAnterior: true,
+          descansoSeg: 90,
+          cargaKg: null,
+        },
+      ],
+    },
+  ],
+}
+
+describe('tempo e bi-set', () => {
+  it('ida e volta no PDF modelo, com formulário e achatado', async () => {
+    const bytes = await gerarModelo(COM_BISET)
+    for (const b of [bytes, await achatar(bytes)]) {
+      const l = await lerPdf(b, pdfjsNode)
+      expect(semConfianca(l)).toEqual(esperadoDoExemplo(COM_BISET))
+      const [a, p] = rascunhoDeFonte(l.fonte, '2026-12-07').treinos[0].exercicios
+      expect(a.conjunto).toBeTruthy()
+      expect(p).toMatchObject({ nome: 'Prancha', conjunto: a.conjunto, tipo: 'tempo' })
+    }
+  })
+
+  it('na sintaxe, o + junta com o exercício de cima', () => {
+    const l = lerSintaxe([
+      'TREINO A: Peito e costas',
+      'Supino reto com barra | 3 | 8-12 | 90s',
+      '+ Remada curvada com barra | 3 | 8-12 | 90s',
+      'Prancha | 3 | 1:30 | 60s',
+    ])
+    const [a, b, c] = rascunhoDeFonte(l.fonte, '2026-12-07').treinos[0].exercicios
+    expect(a.conjunto).toBeTruthy()
+    expect(b).toMatchObject({ nome: 'Remada curvada com barra', conjunto: a.conjunto })
+    expect(c).toMatchObject({ conjunto: null, tipo: 'tempo', segMin: 90, segMax: 90 })
+    expect(l.avisos).toEqual([])
+  })
+
+  it('quatro juntos viram aviso e ficam separados', () => {
+    const l = lerSintaxe(['TREINO A: X', 'A1 | 3', '+ B1 | 3', '+ C1 | 3', '+ D1 | 3'])
+    expect(l.avisos).toEqual(['Treino A: bi-set com mais de 3 foi separado'])
+    const lista = rascunhoDeFonte(l.fonte, '2026-12-07').treinos[0].exercicios
+    expect(lista.every((e) => e.conjunto === null)).toBe(true)
+  })
+
+  it('PDF livre lê "3x30s" como tempo e só avisa do bi-set', async () => {
+    const linhas = [
+      'TREINO A - CORE',
+      'Prancha 3x30s descanso 60s',
+      'Prancha lateral 3x30-45s',
+      'Cadeirinha 3x1 min',
+      'Supino reto 3x12 60s',
+      'Bi-set',
+      'Rosca direta 3x10',
+      'Conjugado',
+    ]
+    const l = await lerPdf(await pdfDeTexto(linhas), pdfjsNode)
+    expect(l.fonte.treinos[0].exercicios).toMatchObject([
+      { nome: 'Prancha', tipo: 'tempo', segMin: 30, segMax: 30, descansoSeg: 60 },
+      { nome: 'Prancha lateral', tipo: 'tempo', segMin: 30, segMax: 45 },
+      { nome: 'Cadeirinha', tipo: 'tempo', segMin: 60, segMax: 60 },
+      { nome: 'Supino reto', repsMin: 12, repsMax: 12, descansoSeg: 60 },
+      { nome: 'Rosca direta', repsMax: 10 },
+    ])
+    expect(l.fonte.treinos[0].exercicios.some((e) => e.juntaComAnterior)).toBe(false)
+    expect(l.avisos).toEqual(["Achei 'bi-set' na ficha. Junte os exercícios no editor."])
   })
 })
 

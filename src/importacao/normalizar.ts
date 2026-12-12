@@ -1,3 +1,5 @@
+import { SEGUNDOS_MAX, SEGUNDOS_MIN } from '../dominio/formatoSerie.ts'
+import { MAX_NO_CONJUNTO } from '../dominio/ordem.ts'
 import type { DataISO, DiaSemana } from '../tipos/index.ts'
 
 export interface Avisos {
@@ -47,6 +49,63 @@ export interface Reps {
   repsMin: number | null
   repsMax: number | null
   repsTexto: string | null
+  tipo?: 'tempo'
+  segMin?: number
+  segMax?: number
+}
+
+export interface FaixaTempo {
+  segMin: number
+  segMax: number
+}
+
+const UNIDADE_SEG = '(?:segundos?|segs?|s)'
+const UM_TEMPO = `(?:\\d{1,2}:\\d{2}|\\d{1,2}\\s*min(?:utos?)?(?:\\s*\\d{1,2}\\s*${UNIDADE_SEG}?)?|\\d{1,3}\\s*${UNIDADE_SEG})`
+const RE_TEMPO = new RegExp(
+  `^(?:(\\d{1,3}|${UM_TEMPO})\\s*(?:-|–|—|a|à|até)\\s*)?(${UM_TEMPO})$`,
+  'i',
+)
+export const RE_SERIES_TEMPO = new RegExp(
+  `(\\d{1,2})\\s*[x×]\\s*((?:\\d{1,3}(?:[-–]|\\s+a\\s+))?${UM_TEMPO})(?![\\p{L}\\d])`,
+  'iu',
+)
+
+function segundosDe(texto: string): number {
+  const t = texto.toLowerCase()
+  const relogio = t.match(/^(\d+):(\d+)$/)
+  if (relogio) return Number(relogio[1]) * 60 + Number(relogio[2])
+  const minutos = t.match(/^(\d+)\s*min\D*(\d*)/)
+  if (minutos) return Number(minutos[1]) * 60 + Number(minutos[2] || 0)
+  return parseInt(t, 10)
+}
+
+export function lerTempo(texto: string | null | undefined): FaixaTempo | null {
+  const m = texto?.trim().match(RE_TEMPO)
+  if (!m) return null
+  const ate = segundosDe(m[2])
+  const semUnidade = /^\d+$/.test(m[1] ?? '')
+  const emMinutos = /^\d+\s*min\D*$/i.test(m[2])
+  const de = m[1] ? segundosDe(m[1]) * (semUnidade && emMinutos ? 60 : 1) : ate
+  const [segMin, segMax] = de <= ate ? [de, ate] : [ate, de]
+  return segMin >= SEGUNDOS_MIN && segMax <= SEGUNDOS_MAX ? { segMin, segMax } : null
+}
+
+export function separarJuncao(texto: string): { nome: string; juntaComAnterior?: true } {
+  const m = texto.trim().match(/^\+\s*(.*)$/)
+  return m ? { nome: m[1], juntaComAnterior: true } : { nome: texto.trim() }
+}
+
+export function avisarConjuntoGrande(
+  letra: string,
+  exercicios: { juntaComAnterior?: boolean }[],
+  avisos: Avisos,
+): void {
+  let tamanho = 0
+  for (const e of exercicios) {
+    tamanho = e.juntaComAnterior ? tamanho + 1 : 1
+    if (tamanho === MAX_NO_CONJUNTO + 1)
+      avisos.lista.push(`Treino ${letra}: bi-set com mais de ${MAX_NO_CONJUNTO} foi separado`)
+  }
 }
 
 export function normalizarReps(
@@ -57,6 +116,8 @@ export function normalizarReps(
   const nulo = { repsMin: null, repsMax: null, repsTexto: null }
   if (vazio(texto)) return nulo
   const t = texto!.trim()
+  const tempo = lerTempo(t)
+  if (tempo) return { ...nulo, tipo: 'tempo', ...tempo }
   const faixa = t.match(/^(\d{1,3})\s*(?:-|–|—|a|à|\/|até)\s*(\d{1,3})$/i)
   if (faixa) {
     let min = foraDaFaixa(Number(faixa[1]), 1, 100, 'repetições', contexto, avisos)

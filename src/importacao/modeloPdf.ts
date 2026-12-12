@@ -65,6 +65,8 @@ function numero(n: number | null | undefined): string {
 }
 
 function textoReps(e: ExercicioFonte): string {
+  if (e.tipo === 'tempo' && e.segMin && e.segMax)
+    return e.segMin === e.segMax ? `${e.segMax}s` : `${e.segMin}-${e.segMax}s`
   if (e.repsMin !== null && e.repsMax !== null) {
     return e.repsMin === e.repsMax ? String(e.repsMax) : `${e.repsMin}-${e.repsMax}`
   }
@@ -192,9 +194,9 @@ export async function gerarModelo(preenchido?: FichaFonte): Promise<Uint8Array> 
   const quadroY = ALTURA - 650
   capa.drawRectangle({
     x: MARGEM,
-    y: quadroY,
+    y: quadroY - 16,
     width: LARGURA - 2 * MARGEM,
-    height: 230,
+    height: 246,
     borderColor: LINHA,
     borderWidth: 1,
     color: rgb(0.98, 0.98, 0.98),
@@ -214,6 +216,8 @@ export async function gerarModelo(preenchido?: FichaFonte): Promise<Uint8Array> 
     { t: 'DIAS: SEG, QUI', f: mono, s: 9.5 },
     { t: '1. Supino reto com barra | 4 | 8-10 | 90 | 40 | descer controlando', f: mono, s: 9.5 },
     { t: '2. Supino inclinado com halteres | 3 | 10-12 | 90 | 16', f: mono, s: 9.5 },
+    { t: '+ Prancha | 3 | 30-45s | 90', f: mono, s: 9.5 },
+    { t: 'O + junta com o exercício de cima (bi-set). 30-45s conta o tempo.', f: helv, s: 9 },
   ]
   quadro.forEach((l, i) =>
     capa.drawText(l.t, { x: MARGEM + 14, y: quadroY + 204 - i * 18, size: l.s, font: l.f }),
@@ -293,7 +297,7 @@ export async function gerarModelo(preenchido?: FichaFonte): Promise<Uint8Array> 
       const y = TABELA_TOPO - (linha + 1) * ALTURA_LINHA
       const ex = treino?.exercicios[linha]
       const valores: Record<ColunaModelo, string> = {
-        nome: ex?.nome ?? '',
+        nome: ex ? `${ex.juntaComAnterior ? '+ ' : ''}${ex.nome}` : '',
         series: numero(ex?.series),
         reps: ex ? textoReps(ex) : '',
         descanso: numero(ex?.descansoSeg),
@@ -321,6 +325,16 @@ export async function gerarModelo(preenchido?: FichaFonte): Promise<Uint8Array> 
       font: helv,
       color: CINZA,
     })
+    pagina.drawText(
+      'Tempo: 45s ou 30-45s. Um + antes do nome junta com o exercício de cima (bi-set).',
+      {
+        x: MARGEM,
+        y: TABELA_TOPO - LINHAS_POR_TREINO * ALTURA_LINHA - 34,
+        size: 8.5,
+        font: helv,
+        color: CINZA,
+      },
+    )
     rodape(pagina, helv, indice + 2)
   })
 

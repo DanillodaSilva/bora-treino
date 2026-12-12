@@ -17,12 +17,14 @@ import {
   type ColunaModelo,
 } from './modeloPdf'
 import {
+  avisarConjuntoGrande,
   normalizarCarga,
   normalizarData,
   normalizarDescanso,
   normalizarReps,
   normalizarSeries,
   novosAvisos,
+  separarJuncao,
   vazio,
   type Avisos,
 } from './normalizar'
@@ -31,7 +33,7 @@ import type { ExercicioFonte, FichaFonte, Leitura, TreinoFonte } from './tipos'
 type Celulas = Record<ColunaModelo, string>
 
 function exercicioDasCelulas(c: Celulas, avisos: Avisos): ExercicioFonte | null {
-  const nome = c.nome.trim()
+  const { nome, ...juncao } = separarJuncao(c.nome)
   if (!nome) return null
   return {
     nome,
@@ -41,6 +43,7 @@ function exercicioDasCelulas(c: Celulas, avisos: Avisos): ExercicioFonte | null 
     cargaKg: normalizarCarga(c.carga, nome, avisos),
     observacao: c.obs.trim() || null,
     confianca: 'alta',
+    ...juncao,
   }
 }
 
@@ -58,6 +61,7 @@ function montarTreino(
     if (nome.trim() || dias.length) avisos.lista.push(`Treino ${letra} sem exercícios foi ignorado`)
     return null
   }
+  avisarConjuntoGrande(letra, exercicios, avisos)
   return { letra, nome: nome.trim() || `Treino ${letra}`, dias, exercicios }
 }
 

@@ -26,6 +26,34 @@ describe('normalização da tabela 6.4', () => {
   })
 
   it.each([
+    ['45s', 45, 45],
+    ['45 s', 45, 45],
+    ['45 seg', 45, 45],
+    ['45 segundos', 45, 45],
+    ['30-45s', 30, 45],
+    ['30 a 45 seg', 30, 45],
+    ['1 min', 60, 60],
+    ['1min', 60, 60],
+    ['1:30', 90, 90],
+    ['1min30', 90, 90],
+    ['1-2 min', 60, 120],
+    ['45-30s', 30, 45],
+  ])('repetições "%s" viram tempo', (texto, segMin, segMax) => {
+    expect(normalizarReps(texto)).toEqual({
+      repsMin: null,
+      repsMax: null,
+      repsTexto: null,
+      tipo: 'tempo',
+      segMin,
+      segMax,
+    })
+  })
+
+  it.each(['20 min', '3s', '45s cada lado'])('"%s" continua em texto', (texto) => {
+    expect(normalizarReps(texto)).toEqual({ repsMin: null, repsMax: null, repsTexto: texto })
+  })
+
+  it.each([
     ['90', 90],
     ['90s', 90],
     ['90 seg', 90],

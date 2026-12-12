@@ -2,11 +2,13 @@ import { caixaDeFrase } from '@/dominio/formatos'
 import type { DiaSemana } from '@/tipos'
 import { agruparLinhas, textoDaLinha, type PaginaTexto } from './extrairTexto'
 import {
+  lerTempo,
   normalizarCarga,
   normalizarDescanso,
   normalizarDias,
   normalizarSeries,
   novosAvisos,
+  RE_SERIES_TEMPO,
   semAcentos,
   soDias,
   type Avisos,
@@ -45,6 +47,32 @@ function limparNome(t: string) {
     .replace(/[\s\-–:|,]+$/, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+const RE_CONJUNTO = /\b(?:(?:bi|tri|super)[\s-]?set|conjugad[oa])\b/i
+const AVISO_CONJUNTO = "Achei 'bi-set' na ficha. Junte os exercícios no editor."
+
+function exercicioPorTempo(linha: string, avisos: Avisos): ExercicioFonte | null {
+  const m = linha.match(RE_SERIES_TEMPO)
+  const tempo = m && lerTempo(m[2])
+  if (!m || !tempo || tempo.segMax > tempo.segMin * 3) return null
+  const nome = limparNome(linha.slice(0, m.index))
+  if (!temLetras(nome)) return null
+  const carga = linha.match(RE_CARGA)
+  const series = normalizarSeries(m[1], nome, avisos)
+  return {
+    nome,
+    series,
+    repsMin: null,
+    repsMax: null,
+    repsTexto: null,
+    tipo: 'tempo',
+    ...tempo,
+    descansoSeg: descansoDe(linha.slice(m.index! + m[0].length), avisos, nome),
+    cargaKg: carga ? normalizarCarga(carga[1], nome, avisos) : null,
+    observacao: null,
+    confianca: series === null ? 'baixa' : 'alta',
+  }
 }
 
 function exercicioDaLinha(linha: string, avisos: Avisos): ExercicioFonte | null {
@@ -132,6 +160,8 @@ export function lerLivre(paginas: PaginaTexto[]): Leitura {
   const repetidas = repetidasEmTodas(porPagina)
   const linhas = porPagina.flat().filter((l) => !repetidas.has(l))
 
+  if (linhas.some((l) => RE_CONJUNTO.test(l))) avisos.lista.push(AVISO_CONJUNTO)
+
   const treinos: TreinoFonte[] = []
   const naoReconhecidas: string[] = []
   let atual: TreinoFonte | null = null
@@ -160,7 +190,7 @@ export function lerLivre(paginas: PaginaTexto[]): Leitura {
       t.dias = [...new Set([...t.dias, ...normalizarDias(linha)])].sort((a, b) => a - b)
       continue
     }
-    const ex = exercicioDaLinha(linha, avisos)
+    const ex = exercicioPorTempo(linha, avisos) ?? exercicioDaLinha(linha, avisos)
     if (ex) {
       garantirTreino().exercicios.push(ex)
       continue

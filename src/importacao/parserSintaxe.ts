@@ -1,5 +1,6 @@
 import { LETRAS } from './tipos'
 import {
+  avisarConjuntoGrande,
   normalizarCarga,
   normalizarData,
   normalizarDescanso,
@@ -8,6 +9,7 @@ import {
   normalizarSeries,
   novosAvisos,
   semAcentos,
+  separarJuncao,
 } from './normalizar'
 import type { FichaFonte, Leitura, TreinoFonte } from './tipos'
 
@@ -66,7 +68,7 @@ export function lerSintaxe(linhas: string[]): Leitura {
         .replace(RE_NUMERACAO, '')
         .split('|')
         .map((p) => p.trim())
-      const nome = partes[0]
+      const { nome, ...juncao } = separarJuncao(partes[0])
       if (!nome) {
         naoReconhecidas.push(linha)
         continue
@@ -83,6 +85,7 @@ export function lerSintaxe(linhas: string[]): Leitura {
         cargaKg: normalizarCarga(partes[4], nome, avisos),
         observacao: partes.slice(5).join(' | ').trim() || null,
         confianca: 'alta',
+        ...juncao,
       })
       continue
     }
@@ -90,6 +93,7 @@ export function lerSintaxe(linhas: string[]): Leitura {
   }
 
   const comExercicios = fonte.treinos.filter((t) => {
+    avisarConjuntoGrande(t.letra ?? '', t.exercicios, avisos)
     if (t.exercicios.length) return true
     avisos.lista.push(`Treino ${t.letra} sem exercícios foi ignorado`)
     return false
