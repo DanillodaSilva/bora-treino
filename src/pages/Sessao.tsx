@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  CirclePlay,
   Ellipsis,
   NotebookPen,
   PersonStanding,
@@ -32,6 +33,8 @@ import { Input } from '@/components/ui/input'
 import { CabecalhoConjunto, RodadasConjunto } from '@/components/sessao/Conjunto'
 import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
 import { FolhaRegistro } from '@/components/sessao/FolhaRegistro'
+import { FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
+import { guiaDoExercicio } from '@/components/capi/treino/guias'
 import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
 import { salvarComoRegistrar } from '@/db/comoRegistrar'
 import { useHistoricoChaves, usePerfil, useSessao, type HistoricoChave } from '@/db/consultas'
@@ -187,6 +190,7 @@ export default function Sessao() {
   const [menu, setMenu] = useState<number | null>(null)
   const [trocando, setTrocando] = useState<number | null>(null)
   const [observando, setObservando] = useState<number | null>(null)
+  const [ensinando, setEnsinando] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<{ ordem: number; corpo?: boolean } | null>(null)
   const [trocarCronometro, setTrocarCronometro] = useState<string | null>(null)
   const [adicionando, setAdicionando] = useState(false)
@@ -633,6 +637,16 @@ export default function Sessao() {
 
       <Folha aberta={menu !== null} aoFechar={() => setMenu(null)} titulo={blocoMenu?.nome ?? ''}>
         <ul className="flex flex-col gap-1 pb-2">
+          {blocoMenu && guiaDoExercicio(blocoMenu.nome) && (
+            <OpcaoMenu
+              icone={<CirclePlay aria-hidden />}
+              texto="Como fazer"
+              onClick={() => {
+                setEnsinando(blocoMenu.nome)
+                setMenu(null)
+              }}
+            />
+          )}
           <OpcaoMenu
             icone={<SkipForward aria-hidden />}
             texto="Pular exercício"
@@ -667,6 +681,8 @@ export default function Sessao() {
           />
         </ul>
       </Folha>
+
+      <FolhaComoFazer nome={ensinando} aoFechar={() => setEnsinando(null)} />
 
       <FolhaTrocar
         aberta={trocando !== null}

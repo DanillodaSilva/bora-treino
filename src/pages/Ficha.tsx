@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { molaSuave } from '@/app/movimento'
+import { BotaoComoFazer, FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
 import { FolhaMandarFicha } from '@/components/fichas/FolhaMandarFicha'
 import { resumoExercicio } from '@/components/shared/EditorFicha'
 import { TopoPilha } from '@/components/shared/TopoPilha'
@@ -28,6 +29,7 @@ const ORIGENS: Record<OrigemFicha, string> = {
 
 export default function Ficha() {
   const [mandando, setMandando] = useState(false)
+  const [ensinando, setEnsinando] = useState<string | null>(null)
   const navigate = useNavigate()
   const reduzido = useReducedMotion()
   const completa = useFichaAtiva()
@@ -113,14 +115,22 @@ export default function Ficha() {
                       <ul>
                         {membros.map((e) => (
                           <li key={e.id} className="pt-2">
-                            <LinhaExercicio exercicio={e} perfil={perfil} />
+                            <LinhaExercicio
+                              exercicio={e}
+                              perfil={perfil}
+                              aoEnsinar={setEnsinando}
+                            />
                           </li>
                         ))}
                       </ul>
                     </li>
                   ) : (
                     <li key={membros[0].id} className="py-2.5">
-                      <LinhaExercicio exercicio={membros[0]} perfil={perfil} />
+                      <LinhaExercicio
+                        exercicio={membros[0]}
+                        perfil={perfil}
+                        aoEnsinar={setEnsinando}
+                      />
                     </li>
                   ),
                 )}
@@ -136,6 +146,7 @@ export default function Ficha() {
         ficha={mandando ? completa.ficha : null}
         aoFechar={() => setMandando(false)}
       />
+      <FolhaComoFazer nome={ensinando} aoFechar={() => setEnsinando(null)} />
     </main>
   )
 }
@@ -143,17 +154,22 @@ export default function Ficha() {
 function LinhaExercicio({
   exercicio: e,
   perfil,
+  aoEnsinar,
 }: {
   exercicio: RascunhoExercicio
   perfil?: Perfil | null
+  aoEnsinar: (nome: string) => void
 }) {
   return (
-    <>
-      <p className="line-clamp-2 text-body font-semibold">{e.nome}</p>
-      <p className="tabular text-label text-muted-foreground">
-        {NOMES_GRUPO[e.grupo]} · {resumoExercicio(e, perfil)}
-      </p>
-      {e.observacao && <p className="text-label text-muted-foreground italic">{e.observacao}</p>}
-    </>
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-body font-semibold">{e.nome}</p>
+        <p className="tabular text-label text-muted-foreground">
+          {NOMES_GRUPO[e.grupo]} · {resumoExercicio(e, perfil)}
+        </p>
+        {e.observacao && <p className="text-label text-muted-foreground italic">{e.observacao}</p>}
+      </div>
+      <BotaoComoFazer nome={e.nome} aoAbrir={() => aoEnsinar(e.nome)} />
+    </div>
   )
 }

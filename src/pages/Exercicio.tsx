@@ -1,11 +1,14 @@
-import { Lightbulb, Trophy } from 'lucide-react'
+import { CirclePlay, Lightbulb, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
+import { guiaDoExercicio } from '@/components/capi/treino/guias'
 import { Barras } from '@/components/graficos/Barras'
 import { Linha } from '@/components/graficos/Linha'
 import { COR } from '@/components/graficos/tema'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
+import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
 import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
 import { fmtAjuste, fmtInteiro, fmtTempo, fmtVolume, numeroCarga } from '@/dominio/formatos'
@@ -51,6 +54,7 @@ export default function Exercicio() {
   const ficha = useFichaAtiva()
   const perfil = usePerfil()
   const hoje = hojeISO(useAgora())
+  const [ensinando, setEnsinando] = useState(false)
   const [periodo, setPeriodo] = useState<Periodo>('12s')
 
   const dados = useMemo(() => {
@@ -115,6 +119,12 @@ export default function Exercicio() {
         subtitulo={dados.grupo ? NOMES_GRUPO[dados.grupo] : undefined}
         aoVoltar={voltar}
       />
+      {guiaDoExercicio(dados.nome) && (
+        <Button variant="secondary" className="mt-2 w-full" onClick={() => setEnsinando(true)}>
+          <CirclePlay aria-hidden /> Como fazer
+        </Button>
+      )}
+      <FolhaComoFazer nome={ensinando ? dados.nome : null} aoFechar={() => setEnsinando(false)} />
 
       {!dados.pontos.length ? (
         <section className="cartao mt-2">
