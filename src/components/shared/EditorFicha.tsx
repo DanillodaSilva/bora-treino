@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { usePerfil } from '@/db/consultas'
 import { definirUnidade } from '@/db/repositorios'
 import { NOMES_DIAS } from '@/dominio/datas'
-import { fmtCarga, normalizarNome } from '@/dominio/formatos'
+import { fmtCarga, fmtFaixa, normalizarNome } from '@/dominio/formatos'
 import { GRUPOS, grupoAutomatico, NOMES_GRUPO } from '@/dominio/grupos'
 import {
   esquemaExercicio,
@@ -25,17 +25,13 @@ import { cn } from '@/lib/utils'
 import type { ConfigUnidade, DiaSemana, Grupo } from '@/tipos'
 import { Confirmar } from './Confirmar'
 import { Folha } from './Folha'
-import { CamposUnidade, configFinal } from './FolhaUnidade'
+import { CamposUnidade, configFinal } from './CamposUnidade'
 import { Stepper } from './Stepper'
 
 const DIAS: DiaSemana[] = [1, 2, 3, 4, 5, 6, 7]
 
 export function resumoExercicio(e: RascunhoExercicio): string {
-  const reps =
-    e.repsMin !== null && e.repsMax !== null && e.repsMin !== e.repsMax
-      ? `${e.repsMin}–${e.repsMax}`
-      : (e.repsMax ?? e.repsMin ?? e.repsTexto ?? '–')
-  const partes = [`${e.series} × ${reps}`]
+  const partes = [`${e.series} × ${fmtFaixa(e) ?? '–'}`]
   if (e.descansoSeg !== null) partes.push(`${e.descansoSeg} s`)
   if (e.cargaInicialKg !== null) partes.push(fmtCarga(e.cargaInicialKg))
   return partes.join(' · ')
@@ -299,7 +295,8 @@ function FolhaExercicio({
   }
 
   function concluir(final: RascunhoExercicio) {
-    if (unidadeEditada) void definirUnidade(normalizarNome(final.nome), configFinal(unidadeEditada))
+    if (unidadeEditada)
+      void definirUnidade(normalizarNome(final.nome), configFinal(unidadeEditada, final.nome))
     aoSalvar({ ...final, nome: final.nome.trim(), confianca: undefined })
     aoFechar()
   }
@@ -415,11 +412,11 @@ function FolhaExercicio({
             max={600}
             inicial={90}
           />
-          <CamposUnidade config={unidade} aoMudar={setUnidadeEditada} />
-          {unidade.unidade === 'kg' && (
+          <CamposUnidade config={unidade} nome={e.nome} aoMudar={setUnidadeEditada} />
+          {unidade.unidade !== 'placa' && (
             <div className="grid grid-cols-2 gap-2">
               <Stepper
-                rotulo="Carga inicial (kg)"
+                rotulo={unidade.unidade === 'corpo' ? 'Lastro inicial (kg)' : 'Carga inicial (kg)'}
                 valor={e.cargaInicialKg}
                 aoMudar={(v) => campo('cargaInicialKg', v === null ? null : Math.round(v * 4) / 4)}
                 passo={e.incrementoKg}

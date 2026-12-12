@@ -4,13 +4,7 @@ import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
 import { avaliarCompra, itemPorId, saldoDaLoja, type ResultadoCompra } from '@/dominio/loja'
 import { normalizarNome } from '@/dominio/formatos'
-import {
-  cargaEfetiva,
-  pctDoCorpo,
-  pesoNaData,
-  quedasComCorpo,
-  usaPesoDoCorpo,
-} from '@/dominio/corpoNaSerie'
+import { comAjuste, pctDoCorpo, pesoNaData, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
 import { FAIXA_PADRAO, formatoDaSerie, type FormatoSerie } from '@/dominio/formatoSerie'
 import { noCatalogo } from '@/dominio/equivalentes'
 import { grupoAutomatico } from '@/dominio/grupos'
@@ -473,15 +467,6 @@ export async function cancelarSessao(id: Id): Promise<boolean> {
 function temCarga(s: Serie): boolean {
   if (formatoDaSerie(s) === 'corpo') return !!valorNaUnidade(s, 'corpo')
   return (s.placas ?? 0) > 0 || (s.cargaKg ?? 0) > 0
-}
-
-function comAjuste(s: Serie, corpoKg: number | null, ajusteKg: number): Partial<Serie> {
-  return {
-    corpoKg,
-    ajusteKg,
-    cargaKg: cargaEfetiva(corpoKg, ajusteKg),
-    ...(s.quedas?.length && { quedas: quedasComCorpo(s.quedas, corpoKg) }),
-  }
 }
 
 async function corpoDeHoje(s: Serie): Promise<number | null> {

@@ -18,7 +18,8 @@ interface Props {
 
 function texto(valor: number | null, decimal: boolean): string {
   if (valor === null) return ''
-  return decimal ? String(valor).replace('.', ',') : String(valor)
+  const n = String(valor).replace('-', '−')
+  return decimal ? n.replace('.', ',') : n
 }
 
 function limitar(v: number, min: number, max: number): number {
@@ -50,12 +51,15 @@ export function Stepper({
 
   function confirmar(bruto: string) {
     setRascunho(null)
-    const limpo = bruto.replace(',', '.').trim()
+    const limpo = bruto.replace(',', '.').replace('−', '-').trim()
     if (limpo === '') return aoMudar(null)
     const n = Number(limpo)
     if (!Number.isFinite(n)) return
     aoMudar(limitar(decimal ? n : Math.round(n), min, max))
   }
+
+  const negativo = min < 0
+  const invalidos = negativo ? /[^\d.,\-−]/g : decimal ? /[^\d.,]/g : /\D/g
 
   const botao =
     'grid size-12 shrink-0 place-items-center rounded-botao text-foreground active:bg-border disabled:opacity-40'
@@ -80,7 +84,7 @@ export function Stepper({
         <div className="relative h-12 min-w-0 flex-1 overflow-hidden">
           <input
             id={id}
-            inputMode={decimal ? 'decimal' : 'numeric'}
+            inputMode={negativo ? 'tel' : decimal ? 'decimal' : 'numeric'}
             autoComplete="off"
             enterKeyHint="done"
             value={rascunho ?? texto(valor, decimal)}
@@ -89,7 +93,7 @@ export function Stepper({
               setRascunho(texto(valor, decimal))
               e.currentTarget.select()
             }}
-            onChange={(e) => setRascunho(e.target.value.replace(decimal ? /[^\d.,]/g : /\D/g, ''))}
+            onChange={(e) => setRascunho(e.target.value.replace(invalidos, ''))}
             onBlur={(e) => confirmar(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             className={cn(

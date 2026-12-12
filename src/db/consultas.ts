@@ -161,6 +161,7 @@ async function lerHistoricoChaves(
 export function useHistoricoChaves(
   sessaoId: string | undefined,
   chaves: string[],
+  versao = 0,
 ): Record<string, HistoricoChave> | undefined {
   const lista = [...new Set(chaves)].sort().join('|')
   const [lido, setLido] = useState<{
@@ -177,7 +178,7 @@ export function useHistoricoChaves(
     return () => {
       vivo = false
     }
-  }, [sessaoId, lista])
+  }, [sessaoId, lista, versao])
   if (!sessaoId) return {}
   return lido?.sessaoId === sessaoId && lido.lista === lista ? lido.valor : undefined
 }

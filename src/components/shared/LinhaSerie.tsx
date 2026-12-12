@@ -11,14 +11,10 @@ import {
 import { useRef, useState } from 'react'
 import { mola, molaSuave } from '@/app/movimento'
 import { marcarSerie } from '@/db/repositorios'
-import {
-  cargaDaSerie,
-  fmtNaUnidade,
-  KG,
-  PLACAS_MAX,
-  rotuloUnidade,
-  valorNaUnidade,
-} from '@/dominio/unidades'
+import { AJUSTE_MAX, comAjuste } from '@/dominio/corpoNaSerie'
+import { formatoDaSerie, PASSO_SEGUNDOS, SEGUNDOS_MAX, SEGUNDOS_MIN } from '@/dominio/formatoSerie'
+import { falaDaSerie, partesDaSerie, unidadeDaSerie } from '@/dominio/textoSerie'
+import { cargaDaSerie, KG, PLACAS_MAX, valorNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
 import { vibrar } from '@/nativo/vibrar'
 import type { ConfigUnidade, Serie } from '@/tipos'
@@ -37,7 +33,7 @@ interface Props {
   peloVolume?: boolean
   explosao?: number
   aoAlternar: () => void
-  aoMudar: (parcial: Pick<Partial<Serie>, 'cargaKg' | 'placas' | 'reps'>) => void
+  aoMudar: (parcial: Partial<Omit<Serie, 'id'>>) => void
   aoMarcada?: (feita: boolean) => void
   aoApagar: () => void
 }
@@ -75,13 +71,17 @@ export function LinhaSerie({
     animate(x, 0, mola)
   }
 
-  const placas = config.unidade === 'placa'
-  const valorCarga = valorNaUnidade(serie, config.unidade)
-  const carga =
-    valorCarga === null
-      ? `– ${rotuloUnidade(config.unidade)}`
-      : fmtNaUnidade(config.unidade)(valorCarga)
-  const reps = serie.reps === null ? '–' : serie.reps
+  const unidade = unidadeDaSerie(serie, config)
+  const placas = unidade === 'placa'
+  const corpo = unidade === 'corpo'
+  const tempo = formatoDaSerie(serie) === 'tempo'
+  const valorCarga = valorNaUnidade(serie, unidade)
+  const { carga, quantidade } = partesDaSerie(serie, config)
+
+  function mudarCarga(valor: number | null) {
+    if (corpo) return aoMudar(comAjuste(serie, serie.corpoKg ?? null, valor))
+    aoMudar(cargaDaSerie(valor, { ...config, unidade }))
+  }
 
   return (
     <div className="relative overflow-hidden rounded-campo">
@@ -133,11 +133,15 @@ export function LinhaSerie({
             type="button"
             onClick={revelada ? fechar : aoAlternar}
             aria-expanded={aberta}
-            aria-label={`Série ${numero}: ${carga}, ${reps} repetições. ${aberta ? 'Fechar ajuste' : 'Ajustar'}`}
-            className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-botao px-1 text-left"
+            aria-label={`Série ${numero}: ${falaDaSerie(serie, config)}. ${aberta ? 'Fechar ajuste' : 'Ajustar'}`}
+            className="flex min-h-12 min-w-0 flex-1 flex-wrap content-center items-center gap-x-2 rounded-botao px-1 py-1 text-left"
           >
-            <span className="tabular truncate text-heading">{carga}</span>
-            <span className="tabular shrink-0 text-body text-muted-foreground">× {reps}</span>
+            <span className="tabular text-heading">{carga}</span>
+            {quantidade !== null && (
+              <span className="tabular shrink-0 text-body text-muted-foreground">
+                × {quantidade}
+              </span>
+            )}
           </button>
           <AnimatePresence>
             {recorde && (
@@ -214,23 +218,39 @@ export function LinhaSerie({
             >
               <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 px-1 pt-1 pb-2">
                 <Stepper
-                  rotulo={placas ? 'Placas' : 'Carga (kg)'}
+                  rotulo={corpo ? 'Lastro ou ajuda (kg)' : placas ? 'Placas' : 'Carga (kg)'}
                   valor={valorCarga}
                   passo={placas ? 1 : incrementoKg}
-                  min={0}
-                  max={placas ? PLACAS_MAX : 500}
+                  min={corpo ? -AJUSTE_MAX : 0}
+                  max={corpo ? AJUSTE_MAX : placas ? PLACAS_MAX : 500}
                   decimal={!placas}
-                  aoMudar={(valor) => aoMudar(cargaDaSerie(valor, config))}
+                  aoMudar={mudarCarga}
                 />
-                <Stepper
-                  rotulo="Repetições"
-                  valor={serie.reps}
-                  passo={1}
-                  min={0}
-                  max={100}
-                  aoMudar={(r) => aoMudar({ reps: r })}
-                />
+                {tempo ? (
+                  <Stepper
+                    rotulo="Segundos"
+                    valor={serie.segundos ?? null}
+                    passo={PASSO_SEGUNDOS}
+                    min={SEGUNDOS_MIN}
+                    max={SEGUNDOS_MAX}
+                    aoMudar={(s) => s !== null && aoMudar({ segundos: s })}
+                  />
+                ) : (
+                  <Stepper
+                    rotulo="Repetições"
+                    valor={serie.reps}
+                    passo={1}
+                    min={0}
+                    max={100}
+                    aoMudar={(r) => aoMudar({ reps: r })}
+                  />
+                )}
               </div>
+              {corpo && (
+                <p className="px-1 pb-1 text-label text-muted-foreground">
+                  Negativo é ajuda do elástico ou da máquina.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={aoApagar}

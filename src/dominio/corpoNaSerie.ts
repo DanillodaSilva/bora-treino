@@ -18,7 +18,7 @@ const PCT_DO_CORPO: Record<string, number> = {
 
 const CHAVE_BARRA_COM_ELASTICO = 'barra fixa com elastico'
 
-export interface CargaDoCorpo {
+export type CargaDoCorpo = {
   corpoKg: number | null
   ajusteKg: number
   cargaKg: number | null
@@ -66,6 +66,21 @@ export function cargaDoCorpo(
   const ajusteKg = limitarAjuste(ajuste ?? 0)
   const corpoKg = pesoKg === null ? null : arredondarMeio((pesoKg * (pctCorpo ?? PCT_MAX)) / 100)
   return { corpoKg, ajusteKg, cargaKg: cargaEfetiva(corpoKg, ajusteKg) }
+}
+
+export function comAjuste(
+  s: { quedas?: Queda[] },
+  corpoKg: number | null,
+  ajuste: number | null,
+): CargaDoCorpo & { quedas?: Queda[] } {
+  const ajusteKg = limitarAjuste(ajuste ?? 0)
+  const quedas = quedasComCorpo(s.quedas, corpoKg)
+  return {
+    corpoKg,
+    ajusteKg,
+    cargaKg: cargaEfetiva(corpoKg, ajusteKg),
+    ...(quedas?.length && { quedas }),
+  }
 }
 
 export function quedasComCorpo(quedas: Queda[] | undefined, corpoKg: number | null) {

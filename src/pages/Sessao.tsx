@@ -4,11 +4,13 @@ import {
   ChevronDown,
   Ellipsis,
   NotebookPen,
+  PersonStanding,
   Plus,
   Repeat2,
   Scale,
   SkipForward,
   TrendingUp,
+  X,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -20,14 +22,15 @@ import { Confirmar } from '@/components/shared/Confirmar'
 import { CronometroDescanso } from '@/components/shared/CronometroDescanso'
 import { DicaVolume } from '@/components/shared/DicaVolume'
 import { Folha } from '@/components/shared/Folha'
-import { FolhaUnidade } from '@/components/shared/FolhaUnidade'
 import { LinhaSerie } from '@/components/shared/LinhaSerie'
 import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
+import { FolhaRegistro } from '@/components/sessao/FolhaRegistro'
 import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
+import { salvarComoRegistrar } from '@/db/comoRegistrar'
 import { useHistoricoChaves, usePerfil, useSessao, type HistoricoChave } from '@/db/consultas'
 import {
   adicionarExercicioNaSessao,
@@ -37,18 +40,36 @@ import {
   atualizarSessao,
   cancelarSessao,
   concluirSessao,
-  definirUnidade,
+  ignorarPesoDoCorpo,
   pularExercicio,
   restaurarSeries,
   desfazerTroca,
   trocarExercicio,
 } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
+import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
+import { formatoDaSerie } from '@/dominio/formatoSerie'
+import { fmtFaixa } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
-import { ehRecorde, melhorDeDuas, sugestaoCarga, textoUltima } from '@/dominio/progressao'
-import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
+import {
+  ehRecorde,
+  melhorDeDuas,
+  sugestaoCarga,
+  sugestaoTempo,
+  textoUltima,
+} from '@/dominio/progressao'
+import {
+  configDaChave,
+  fmtNaUnidade,
+  formatoDoRegistro,
+  naUnidade,
+  planoNaUnidade,
+  ultimaNoFormato,
+  unidadeDaCarga,
+} from '@/dominio/unidades'
 import { avisoDescanso } from '@/dominio/descanso'
+import { DESCANSO_PADRAO } from '@/dominio/ordem'
 import { cn } from '@/lib/utils'
 import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/registroRapido'
 import { useInterceptarVoltar } from '@/nativo/voltar'
@@ -57,8 +78,6 @@ import { sincronizarAgora } from '@/nuvem/motor'
 import { useDescanso } from '@/store/descanso'
 import { MS_SELO_VOLUME, useRegistroRapido } from '@/store/registroRapido'
 import type { ExercicioPlano, Serie } from '@/tipos'
-
-const DESCANSO_PADRAO = 90
 
 interface Bloco {
   ordem: number
@@ -69,6 +88,7 @@ interface Bloco {
   series: Serie[]
   feitas: number
   trocado: boolean
+  tempo: boolean
 }
 
 function cronometro(ms: number): string {
@@ -81,18 +101,9 @@ function cronometro(ms: number): string {
 
 function alvo(bloco: Bloco): string {
   const p = bloco.plano
-  const partes = [`${p?.series ?? bloco.series.length} ×`]
-  if (
-    p?.repsMin !== null &&
-    p?.repsMin !== undefined &&
-    p.repsMax !== null &&
-    p.repsMin !== p.repsMax
-  ) {
-    partes[0] += ` ${p.repsMin}–${p.repsMax}`
-  } else if (p?.repsMax) partes[0] += ` ${p.repsMax}`
-  else if (p?.repsTexto) partes[0] += ` ${p.repsTexto}`
-  else partes[0] = `${bloco.series.length} séries`
-  return [partes[0], `${p?.descansoSeg ?? DESCANSO_PADRAO} s`].join(' · ')
+  const faixa = p && fmtFaixa(p)
+  const series = faixa ? `${p.series} × ${faixa}` : `${bloco.series.length} séries`
+  return `${series} · ${p?.descansoSeg ?? DESCANSO_PADRAO} s`
 }
 
 function recordesPorBloco(blocos: Bloco[], historico: Record<string, HistoricoChave>): Set<string> {
@@ -125,9 +136,11 @@ export default function Sessao() {
   const dados = useSessao(id)
   const perfil = usePerfil()
   const series = useMemo(() => dados?.series ?? [], [dados])
+  const [versaoHistorico, setVersaoHistorico] = useState(0)
   const historico = useHistoricoChaves(
     id,
     series.map((s) => s.chave),
+    versaoHistorico,
   )
   const iniciarDescanso = useDescanso((s) => s.iniciar)
   const encerrarDescanso = useDescanso((s) => s.encerrar)
@@ -156,7 +169,7 @@ export default function Sessao() {
   const [menu, setMenu] = useState<number | null>(null)
   const [trocando, setTrocando] = useState<number | null>(null)
   const [observando, setObservando] = useState<number | null>(null)
-  const [unidadeDe, setUnidadeDe] = useState<number | null>(null)
+  const [registrando, setRegistrando] = useState<{ ordem: number; corpo?: boolean } | null>(null)
   const [adicionando, setAdicionando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [saindo, setSaindo] = useState(false)
@@ -187,6 +200,7 @@ export default function Sessao() {
           series: ordenadas,
           feitas: ordenadas.filter((s) => s.feita).length,
           trocado: ordenadas.some((s) => !!s.trocadoDe),
+          tempo: formatoDaSerie(atual) === 'tempo',
         }
       })
   }, [series, dados])
@@ -292,7 +306,7 @@ export default function Sessao() {
 
   const blocoMenu = blocos.find((b) => b.ordem === menu) ?? null
   const blocoTrocando = blocos.find((b) => b.ordem === trocando) ?? null
-  const blocoUnidade = blocos.find((b) => b.ordem === unidadeDe) ?? null
+  const blocoRegistro = blocos.find((b) => b.ordem === registrando?.ordem) ?? null
   const blocoObs = blocos.find((b) => b.ordem === observando) ?? null
 
   return (
@@ -326,13 +340,25 @@ export default function Sessao() {
           const completo = b.feitas === b.series.length
           const hist = historico?.[b.chave]
           const config = configDaChave(perfil, b.chave)
-          const fmt = fmtNaUnidade(config.unidade)
-          const ultimaNaUnidade = hist ? naUnidade(hist.ultima, config.unidade) : null
+          const { unidade } = unidadeDaCarga(config, b.tempo)
+          const fmt = fmtNaUnidade(unidade)
+          const formato = formatoDoRegistro(unidade, b.tempo)
+          const ultimaNaUnidade = hist
+            ? naUnidade(ultimaNoFormato(hist.anteriores, formato), unidade)
+            : null
           const ultima = ultimaNaUnidade ? textoUltima(ultimaNaUnidade, fmt) : null
           const sugestao =
             ultimaNaUnidade && b.plano
-              ? sugestaoCarga(ultimaNaUnidade, planoNaUnidade(b.plano, config.unidade), fmt)
+              ? b.tempo
+                ? sugestaoTempo(ultimaNaUnidade, b.plano)
+                : sugestaoCarga(ultimaNaUnidade, planoNaUnidade(b.plano, unidade), fmt)
               : null
+          const contarPeso =
+            !!perfil &&
+            !b.tempo &&
+            !perfil.unidades?.[b.chave] &&
+            !perfil.corpoIgnorados?.includes(b.chave) &&
+            usaPesoDoCorpo(b.nome)
           return (
             <motion.li
               key={b.ordem}
@@ -398,6 +424,13 @@ export default function Sessao() {
                     className="overflow-hidden"
                   >
                     <div className="flex flex-col gap-1 px-2 pb-2">
+                      {contarPeso && (
+                        <AvisoPeso
+                          nome={b.nome}
+                          aoAbrir={() => setRegistrando({ ordem: b.ordem, corpo: true })}
+                          aoIgnorar={() => void ignorarPesoDoCorpo(b.chave)}
+                        />
+                      )}
                       {(ultima || sugestao) && (
                         <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
                           {ultima && (
@@ -503,9 +536,9 @@ export default function Sessao() {
           />
           <OpcaoMenu
             icone={<Scale aria-hidden />}
-            texto="Carga em kg ou placas"
+            texto="Como registrar"
             onClick={() => {
-              setUnidadeDe(menu)
+              if (menu !== null) setRegistrando({ ordem: menu })
               setMenu(null)
             }}
           />
@@ -545,13 +578,25 @@ export default function Sessao() {
         }}
       />
 
-      <FolhaUnidade
-        aberta={unidadeDe !== null}
-        nome={blocoUnidade?.nome ?? ''}
-        config={configDaChave(perfil, blocoUnidade?.chave ?? '')}
-        aoFechar={() => setUnidadeDe(null)}
-        aoSalvar={async (config) => {
-          if (blocoUnidade) await definirUnidade(blocoUnidade.chave, config)
+      <FolhaRegistro
+        aberta={registrando !== null}
+        nome={blocoRegistro?.nome ?? ''}
+        chave={blocoRegistro?.chave ?? ''}
+        tempo={blocoRegistro?.tempo ?? false}
+        config={
+          registrando?.corpo
+            ? {
+                unidade: 'corpo',
+                kgPorPlaca: null,
+                pctCorpo: pctDoCorpo(blocoRegistro?.nome ?? ''),
+              }
+            : configDaChave(perfil, blocoRegistro?.chave ?? '')
+        }
+        aoFechar={() => setRegistrando(null)}
+        aoSalvar={async (escolha) => {
+          if (!blocoRegistro) return
+          await salvarComoRegistrar(blocoRegistro.chave, escolha)
+          setVersaoHistorico((v) => v + 1)
         }}
       />
 
@@ -599,6 +644,37 @@ export default function Sessao() {
         cancelar="Ficar"
       />
     </main>
+  )
+}
+
+function AvisoPeso({
+  nome,
+  aoAbrir,
+  aoIgnorar,
+}: {
+  nome: string
+  aoAbrir: () => void
+  aoIgnorar: () => void
+}) {
+  return (
+    <div className="mx-1 mb-1 flex items-center rounded-botao bg-primary/14">
+      <button
+        type="button"
+        onClick={aoAbrir}
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-botao px-3 text-left text-label text-accent-text outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <PersonStanding className="size-5 shrink-0" aria-hidden />
+        Contar o meu peso
+      </button>
+      <button
+        type="button"
+        onClick={aoIgnorar}
+        aria-label={`Não contar o meu peso em ${nome}`}
+        className="grid size-12 shrink-0 place-items-center rounded-botao text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </div>
   )
 }
 
