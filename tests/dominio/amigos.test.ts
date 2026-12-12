@@ -51,6 +51,8 @@ describe('convite', () => {
   it('o link do app só abre com um código válido', () => {
     expect(destinoDoLink('bora://amigo/ABCD2345')).toEqual({ tipo: 'amigo', codigo: 'ABCD2345' })
     expect(destinoDoLink('bora://amigo/xx')).toBeNull()
+    expect(destinoDoLink('bora://ficha/ABCD2345')).toEqual({ tipo: 'ficha', codigo: 'ABCD2345' })
+    expect(destinoDoLink('bora://ficha/ABCD2345/x')).toBeNull()
   })
 })
 

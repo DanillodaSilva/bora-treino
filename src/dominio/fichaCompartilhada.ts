@@ -6,7 +6,10 @@ import { GRUPOS, grupoAutomatico } from './grupos'
 export const NOME_MAX = 60
 export const BYTES_MAX = 32 * 1024
 
-const nome = z.string().trim().min(1).max(NOME_MAX)
+// eslint-disable-next-line no-control-regex
+const INVISIVEIS = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\s]+/g
+const limpo = z.string().transform((s) => s.replace(INVISIVEIS, ' ').trim())
+const nome = limpo.pipe(z.string().min(1).max(NOME_MAX))
 const numero = (min: number, max: number) => z.number().int().min(min).max(max).nullable()
 const emOrdem = (min: number | null, max: number | null) =>
   min === null || max === null || min <= max
@@ -22,7 +25,7 @@ const esquemaExercicio = z
     tipo: z.enum(['reps', 'tempo']),
     repsMin: numero(1, 100),
     repsMax: numero(1, 100),
-    repsTexto: z.string().trim().max(30).nullable(),
+    repsTexto: limpo.pipe(z.string().max(30)).nullable(),
     segMin: numero(SEGUNDOS_MIN, SEGUNDOS_MAX),
     segMax: numero(SEGUNDOS_MIN, SEGUNDOS_MAX),
     descansoSeg: numero(0, 600),

@@ -25,6 +25,7 @@ export const MAX_TREINOS = LETRAS.length
 
 export interface ExercicioFonte {
   nome: string
+  grupo?: Grupo
   series: number | null
   repsMin: number | null
   repsMax: number | null
@@ -284,6 +285,7 @@ export function rascunhoDeFonte(fonte: FichaFonte, inicio: DataISO): RascunhoFic
       dias: [...t.dias],
       exercicios: comConjuntos(t.exercicios).map(({ e, conjunto }) => ({
         ...exercicioVazio(e.nome),
+        ...(e.grupo && { grupo: e.grupo }),
         ...faixaDaFonte(e),
         conjunto,
         series: e.series ?? 3,

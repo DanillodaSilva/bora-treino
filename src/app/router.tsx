@@ -69,6 +69,7 @@ export const router = createBrowserRouter([
           { path: '/ficha/editar', lazy: pagina(() => import('@/pages/FichaEditar')) },
           { path: '/fichas-prontas', lazy: pagina(() => import('@/pages/FichasProntas')) },
           { path: '/importar', lazy: pagina(() => import('@/pages/Importar')) },
+          { path: '/importar/codigo', lazy: pagina(() => import('@/pages/FichaPorCodigo')) },
           { path: '/importar/revisao', lazy: pagina(() => import('@/pages/RevisaoImportacao')) },
           { path: '/progresso/exercicio/:chave', lazy: pagina(() => import('@/pages/Exercicio')) },
           { path: '/resumo/:mes', lazy: pagina(() => import('@/pages/ResumoMes')) },

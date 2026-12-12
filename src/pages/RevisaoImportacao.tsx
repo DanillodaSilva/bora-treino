@@ -57,6 +57,7 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
   const valido = esquemaRascunho.safeParse(rascunho)
   const livre = leitura.origem === 'livre'
   const pronta = leitura.origem === 'pronta'
+  const recebida = leitura.origem === 'amigo'
 
   function pedirSalvar() {
     if (!valido.success) {
@@ -80,9 +81,11 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-28">
       <TopoPilha
-        titulo="Revisar ficha"
+        titulo={recebida ? 'Ficha recebida' : 'Revisar ficha'}
         subtitulo={rotuloOrigem(leitura.origem, avisos.length > 0)}
-        aoVoltar={() => (pronta ? navigate(-1) : navigate('/importar', { replace: true }))}
+        aoVoltar={() =>
+          pronta || recebida ? navigate(-1) : navigate('/importar', { replace: true })
+        }
       />
 
       <div className="mt-2">

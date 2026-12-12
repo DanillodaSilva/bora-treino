@@ -101,6 +101,15 @@ describe('ficha que chega de fora', () => {
     expect(suja).toEqual(base())
   })
 
+  it('tira quebra de linha e letra invisível dos nomes', () => {
+    const f = com((x) => {
+      x.nome = ' Treino\n\u202eABC\u0000 '
+      x.treinos[0].nome = '\u202e'
+    })
+    expect(f).toBeNull()
+    expect(com((x) => (x.nome = ' Treino\n\u202eABC\u0000 '))?.nome).toBe('Treino ABC')
+  })
+
   it('grupo desconhecido vira o grupo do nome', () => {
     const f = com((x) => Object.assign(x.treinos[0].exercicios[0], { grupo: 'asa' }))
     expect(f?.treinos[0].exercicios[0].grupo).toBe('peito')

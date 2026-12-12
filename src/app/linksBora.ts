@@ -5,7 +5,10 @@ import { extrairCodigo } from '@/dominio/amigos'
 import { useUi } from '@/store/ui'
 
 export type DestinoLink =
-  { tipo: 'sessao'; id: string } | { tipo: 'treinoHoje' } | { tipo: 'amigo'; codigo: string }
+  | { tipo: 'sessao'; id: string }
+  | { tipo: 'treinoHoje' }
+  | { tipo: 'amigo'; codigo: string }
+  | { tipo: 'ficha'; codigo: string }
 
 const ID = /^[\w-]{1,64}$/
 
@@ -22,9 +25,9 @@ export function destinoDoLink(url: string): DestinoLink | null {
     return { tipo: 'sessao', id: partes[1] }
   if (partes.length === 2 && partes[0] === 'treino' && partes[1] === 'hoje')
     return { tipo: 'treinoHoje' }
-  if (partes.length === 2 && partes[0] === 'amigo') {
+  if (partes.length === 2 && (partes[0] === 'amigo' || partes[0] === 'ficha')) {
     const codigo = extrairCodigo(partes[1])
-    if (codigo) return { tipo: 'amigo', codigo }
+    if (codigo) return { tipo: partes[0], codigo }
   }
   return null
 }
@@ -47,6 +50,12 @@ const tratadores: Partial<Record<DestinoLink['tipo'], Tratador>> = {
   amigo: async (d) => {
     if (d.tipo !== 'amigo') return
     useUi.setState({ convitePendente: d.codigo })
+    const { router } = await import('./router')
+    await router.navigate('/')
+  },
+  ficha: async (d) => {
+    if (d.tipo !== 'ficha') return
+    useUi.setState({ fichaPendente: d.codigo })
     const { router } = await import('./router')
     await router.navigate('/')
   },

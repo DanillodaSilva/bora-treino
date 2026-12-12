@@ -1,4 +1,12 @@
-import { AlertTriangle, FileDown, FileText, FileUp, Loader2, PencilLine } from 'lucide-react'
+import {
+  AlertTriangle,
+  FileDown,
+  FileText,
+  FileUp,
+  Loader2,
+  PencilLine,
+  TicketCheck,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -123,6 +131,14 @@ export default function Importar() {
           </div>
         )}
       </section>
+
+      <Button
+        variant="secondary"
+        className="mt-3 w-full"
+        onClick={() => navigate('/importar/codigo')}
+      >
+        <TicketCheck aria-hidden /> Tenho um código
+      </Button>
 
       <section className="cartao mt-3 flex flex-col gap-3 p-4" aria-labelledby="titulo-modelo">
         <div className="flex items-start gap-3">

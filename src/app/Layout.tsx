@@ -42,6 +42,12 @@ export function Layout() {
     useUi.setState({ convitePendente: null })
     void navigate(`/amigos?convite=${convite}`, { replace: true })
   }, [convite, navigate])
+  const fichaPendente = useUi((s) => s.fichaPendente)
+  useEffect(() => {
+    if (!fichaPendente || convite) return
+    useUi.setState({ fichaPendente: null })
+    void navigate('/importar/codigo', { state: { codigo: fichaPendente } })
+  }, [fichaPendente, convite, navigate])
   const avisos: Record<string, string | false> = {
     '/perfil': atrasado && 'alterações esperando a nuvem',
     '/amigos': pedidos > 0 && `${pedidos} ${pedidos === 1 ? 'pedido novo' : 'pedidos novos'}`,

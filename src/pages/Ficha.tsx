@@ -1,4 +1,4 @@
-import { FileUp, Link2, PencilLine, Send, Sparkles } from 'lucide-react'
+import { FileUp, Link2, PencilLine, Send, Sparkles, TicketCheck } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -47,6 +47,9 @@ export default function Ficha() {
             </Button>
             <Button variant="secondary" onClick={() => navigate('/importar')}>
               <FileUp aria-hidden /> Importar PDF
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/importar/codigo')}>
+              <TicketCheck aria-hidden /> Tenho um código
             </Button>
             <Button variant="secondary" onClick={() => navigate('/ficha/editar')}>
               <PencilLine aria-hidden /> Montar na mão
