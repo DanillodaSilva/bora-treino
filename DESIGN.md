@@ -409,3 +409,12 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **Perfil:** cartão com um estado por vez: "Conectar", "Conectado · peso e passos" (com "Ler agora" e "Desconectar") ou "Instalar". Sem Health Connect no aparelho, o cartão não existe. O rodapé sempre diz que o Bora só lê.
 - **Corpo:** pesagens importadas levam a pílula "Health Connect" (`--card-2`, `text-micro`). O cartão "Passos" mostra hoje em `text-title`, a média e 7 barras em `--grafico-1`.
 - **Regra:** uma pesagem por dia, a mais recente; a manual sempre vence.
+
+## Amigos
+
+- **Aba:** a quarta de cinco. Pontinho `--primary` quando há pedido novo, com o total no texto para leitor de tela.
+- **Entrada:** Capi acenando, "Seus amigos veem" (check em `--sucesso`) e "Ninguém vê" (olho riscado, neutro) antes do apelido. Com convite, o título vira "Você recebeu um convite".
+- **Item da lista:** Capi parada de 72 px, apelido em `text-heading`, um traço por treino da meta (`--primary` ou `--border`), "3 de 4 treinos nesta semana" e as semanas seguidas. O selo "Treinou hoje" usa `bg-sucesso/12`. Só o perfil do amigo anima a Capi.
+- **Ordem:** quem treinou hoje, depois quem está mais perto da meta, depois o apelido.
+- **Sem internet:** a última lista continua na tela, com uma faixa em `--card-2` e "Atualizado há 2 horas".
+- **Ações delicadas:** remover, bloquear e denunciar ficam no fim do perfil do amigo, sempre com confirmação e sem avisar a pessoa.
