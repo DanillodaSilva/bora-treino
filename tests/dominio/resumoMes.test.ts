@@ -122,6 +122,41 @@ describe('recordes do mês', () => {
     expect(r.totalRecordes).toBe(4)
   })
 
+  it('completa os 3 com peso do corpo e tempo, sem contar como alta em %', () => {
+    const corpo = { corpoKg: 80, ajusteKg: 0 }
+    const r = resumo({
+      sessoes,
+      series: [
+        ...series('antes', 'Supino', 1, 70, 1),
+        ...series('mes', 'Supino', 1, 76, 1),
+        ...series('antes', 'Barra fixa', 1, 80, 8, corpo),
+        ...series('mes', 'Barra fixa', 1, 80, 9, corpo),
+        ...series('antes', 'Prancha', 1, null, 0, { segundos: 60 }),
+        ...series('mes', 'Prancha', 1, null, 0, { segundos: 75 }),
+      ],
+    })
+    expect(r.recordes.map((x) => [x.nome, x.texto, x.alta])).toEqual([
+      ['Supino', '76 kg × 1', '+6 kg'],
+      ['Barra fixa', 'Corpo × 9', '+1 rep'],
+      ['Prancha', '1:15', '+15 s'],
+    ])
+  })
+
+  it('mais lastro vira alta em kg e peso do corpo maior não é recorde', () => {
+    const r = resumo({
+      sessoes,
+      series: [
+        ...series('antes', 'Barra fixa', 1, 80, 8, { corpoKg: 80, ajusteKg: 0 }),
+        ...series('mes', 'Barra fixa', 1, 85, 3, { corpoKg: 80, ajusteKg: 5 }),
+        ...series('antes', 'Flexão', 1, 52, 10, { corpoKg: 52, ajusteKg: 0 }),
+        ...series('mes', 'Flexão', 1, 55, 10, { corpoKg: 55, ajusteKg: 0 }),
+      ],
+    })
+    expect(r.recordes.map((x) => [x.nome, x.texto, x.alta])).toEqual([
+      ['Barra fixa', 'Corpo +5 kg × 3', '+5 kg'],
+    ])
+  })
+
   it('no primeiro mês não há recorde', () => {
     const r = resumo({ sessoes: [sessoes[1]], series: series('mes', 'Supino', 3, 60, 8) })
     expect(r.recordes).toEqual([])

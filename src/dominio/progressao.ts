@@ -105,7 +105,7 @@ export interface Maximos {
 
 export const MINIMO_RECORDE = { corpo: 1, tempo: 10 }
 
-function parDaSerie(s: SerieBase, formato: FormatoSerie): Par {
+export function parDaSerie(s: SerieBase, formato: FormatoSerie): Par {
   return formato === 'tempo'
     ? { intensidade: s.cargaKg ?? 0, quantidade: s.segundos ?? 0 }
     : { intensidade: ajusteDaSerie(s) ?? 0, quantidade: s.reps ?? 0 }
@@ -394,6 +394,21 @@ export function noPeriodo(pontos: PontoExercicio[], periodo: Periodo, hoje: stri
 
 export function textoSeries(series: SerieBase[]): string {
   return series.map(textoDaSerie).join(', ')
+}
+
+export function textoDaMelhor(s: SerieBase, fmt: (carga: number) => string = fmtCarga): string {
+  const formato = formatoDaSerie(s)
+  if (formato === 'tempo') {
+    const tempo = fmtTempo(s.segundos ?? 0)
+    return s.cargaKg ? `${fmt(s.cargaKg)} × ${tempo}` : tempo
+  }
+  const carga =
+    formato === 'corpo'
+      ? fmtAjuste(ajusteDaSerie(s) ?? 0)
+      : s.cargaKg === null
+        ? '–'
+        : fmt(s.cargaKg)
+  return `${carga} × ${s.reps ?? '–'}`
 }
 
 function textoDaSerie(s: SerieBase): string {

@@ -8,7 +8,7 @@ import { MedalhaIcone } from '@/components/motivacao/MedalhaIcone'
 import { NumeroContando } from '@/components/shared/NumeroContando'
 import { Button } from '@/components/ui/button'
 import { diaDoMes, gradeDoMes, nomeDoMes, nomeMes, somarMeses } from '@/dominio/datas'
-import { fmtInteiro, fmtSeries, numeroCarga, numeroPeso } from '@/dominio/formatos'
+import { fmtInteiro, fmtSeries, numeroPeso } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { NOMES_ESTAGIO } from '@/dominio/mascote'
 import { medalhaPorId } from '@/dominio/medalhas'
@@ -172,15 +172,13 @@ function Recordes({ resumo }: DadosCartoes) {
       {resumo.recordes.length ? (
         <ul className="flex flex-col gap-3">
           {resumo.recordes.map((r) => (
-            <li key={r.chave}>
+            <li key={`${r.chave}-${r.formato}`}>
               <Bloco className="flex items-center justify-between gap-3">
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-heading">{r.nome}</span>
-                  <span className="tabular block text-body">
-                    {numeroCarga(r.cargaKg)} kg × {r.reps}
-                  </span>
+                  <span className="tabular block text-body">{r.texto}</span>
                 </span>
-                <span className="tabular shrink-0 text-title">+{numeroCarga(r.altaKg)} kg</span>
+                <span className="tabular shrink-0 text-title">{r.alta}</span>
               </Bloco>
             </li>
           ))}
@@ -192,7 +190,11 @@ function Recordes({ resumo }: DadosCartoes) {
       )}
       {resumo.recordes.length > 0 && (
         <Item>
-          <p className="text-label">Alta no 1RM estimado</p>
+          <p className="text-label">
+            {resumo.recordes.every((r) => r.formato === 'carga')
+              ? 'Alta no 1RM estimado'
+              : 'Alta no 1RM estimado, nas repetições ou no tempo'}
+          </p>
         </Item>
       )}
     </Cascata>

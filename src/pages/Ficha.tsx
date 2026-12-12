@@ -1,4 +1,4 @@
-import { FileUp, PencilLine, Sparkles } from 'lucide-react'
+import { FileUp, Link2, PencilLine, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,9 +11,10 @@ import { useFichaAtiva } from '@/db/consultas'
 import { salvarFichaCompleta } from '@/db/repositorios'
 import { dataCurta, hojeISO, NOMES_DIAS } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
+import { agruparConjuntos, nomeDoConjunto } from '@/dominio/ordem'
 import { duracaoEstimadaMin } from '@/dominio/plano'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
-import { montarFicha, rascunhoDeFicha } from '@/importacao/tipos'
+import { montarFicha, rascunhoDeFicha, type RascunhoExercicio } from '@/importacao/tipos'
 import type { OrigemFicha } from '@/tipos'
 
 const ORIGENS: Record<OrigemFicha, string> = {
@@ -103,22 +104,48 @@ export default function Ficha() {
                 </div>
               </div>
               <ul className="flex flex-col divide-y divide-border">
-                {linhas.map((e) => (
-                  <li key={e.id} className="py-2.5">
-                    <p className="truncate text-body font-semibold">{e.nome}</p>
-                    <p className="tabular truncate text-label text-muted-foreground">
-                      {NOMES_GRUPO[e.grupo]} · {resumoExercicio(e)}
-                    </p>
-                    {e.observacao && (
-                      <p className="text-label text-muted-foreground italic">{e.observacao}</p>
-                    )}
-                  </li>
-                ))}
+                {agruparConjuntos(linhas).map((membros) =>
+                  membros.length > 1 ? (
+                    <li key={membros[0].id} className="relative py-2.5 pl-3">
+                      <span
+                        className="absolute inset-y-2.5 left-0 w-1 rounded-full bg-primary"
+                        aria-hidden
+                      />
+                      <p className="flex items-center gap-1.5 text-label text-accent-text">
+                        <Link2 className="size-4" aria-hidden />
+                        {nomeDoConjunto(membros.length)}
+                      </p>
+                      <ul>
+                        {membros.map((e) => (
+                          <li key={e.id} className="pt-2">
+                            <LinhaExercicio exercicio={e} />
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ) : (
+                    <li key={membros[0].id} className="py-2.5">
+                      <LinhaExercicio exercicio={membros[0]} />
+                    </li>
+                  ),
+                )}
               </ul>
             </motion.li>
           )
         })}
       </ol>
     </main>
+  )
+}
+
+function LinhaExercicio({ exercicio: e }: { exercicio: RascunhoExercicio }) {
+  return (
+    <>
+      <p className="line-clamp-2 text-body font-semibold">{e.nome}</p>
+      <p className="tabular text-label text-muted-foreground">
+        {NOMES_GRUPO[e.grupo]} · {resumoExercicio(e)}
+      </p>
+      {e.observacao && <p className="text-label text-muted-foreground italic">{e.observacao}</p>}
+    </>
   )
 }

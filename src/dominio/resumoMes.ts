@@ -2,6 +2,8 @@ import type { DataISO, Grupo, Serie, Sessao } from '@/tipos'
 import { diferencaDias, fimMes, inicioMes, somarMeses } from './datas'
 import { diasTreinados } from './estatisticas'
 import { estadoDoXp, ganhosPorDia } from './mascote'
+import { fmtCarga, fmtTempo } from './formatos'
+import { formatoDaSerie, type FormatoSerie } from './formatoSerie'
 import type { EstadoMedalha } from './medalhas'
 import {
   GRUPOS_MUSCULO,
@@ -10,7 +12,17 @@ import {
   type GrupoMusculo,
   type SerieMusculo,
 } from './musculos'
-import { arredondarMeio, e1rm, melhorSerie, volume } from './progressao'
+import {
+  arredondarMeio,
+  e1rm,
+  ehRecordeSobre,
+  maximosAnteriores,
+  melhorSerie,
+  parDaSerie,
+  textoDaMelhor,
+  volume,
+  type Par,
+} from './progressao'
 import { semanasSeguidas } from './semanas'
 
 export type MesISO = string
@@ -21,7 +33,7 @@ export const DIAS_DE_AVISO = 7
 type SessaoResumo = Pick<Sessao, 'id' | 'data' | 'tipo' | 'status' | 'inicio' | 'fim'> & {
   cardioMin?: number | null
 }
-type SerieResumo = SerieMusculo & Pick<Serie, 'reps'>
+type SerieResumo = SerieMusculo & Pick<Serie, 'reps' | 'corpoKg' | 'ajusteKg' | 'segundos'>
 
 export interface EntradaResumo {
   mes: MesISO
@@ -35,8 +47,11 @@ export interface EntradaResumo {
 export interface RecordeDoMes {
   chave: string
   nome: string
-  cargaKg: number
-  reps: number
+  texto: string
+  alta: string
+  formato: FormatoSerie
+  cargaKg: number | null
+  reps: number | null
   altaKg: number
   altaPct: number
 }
@@ -105,7 +120,57 @@ export function resumoParaAvisar(
   return teveTreino && !vistos.includes(anterior) ? anterior : null
 }
 
-function recordesDoMes(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes[] {
+function porChaveEFormato(series: SerieResumo[]): Map<string, SerieResumo[]> {
+  const mapa = new Map<string, SerieResumo[]>()
+  for (const s of series) {
+    const formato = formatoDaSerie(s)
+    if (!s.feita || formato === 'carga') continue
+    const id = `${formato}|${s.chave}`
+    const lista = mapa.get(id)
+    if (lista) lista.push(s)
+    else mapa.set(id, [s])
+  }
+  return mapa
+}
+
+function altaDoPar(serie: SerieResumo, pares: Par[], formato: 'corpo' | 'tempo'): string {
+  const { intensidade, quantidade } = parDaSerie(serie, formato)
+  const igual = pares.find((p) => p.intensidade === intensidade)
+  if (!igual) {
+    const maior = Math.max(...pares.map((p) => p.intensidade))
+    return `+${fmtCarga(intensidade - maior)}`
+  }
+  const alta = quantidade - igual.quantidade
+  if (formato === 'tempo') return `+${fmtTempo(alta)}`
+  return `+${alta} ${alta === 1 ? 'rep' : 'reps'}`
+}
+
+function recordesSemCarga(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes[] {
+  const anteriores = porChaveEFormato(antes)
+  return [...porChaveEFormato(doMes).entries()]
+    .flatMap(([id, lista]) => {
+      const max = maximosAnteriores(anteriores.get(id) ?? [])
+      const melhor = melhorSerie(lista.filter((s) => ehRecordeSobre(s, max)))
+      const formato = melhor && formatoDaSerie(melhor)
+      if (!melhor || !formato || formato === 'carga') return []
+      return [
+        {
+          chave: melhor.chave,
+          nome: melhor.nomeExercicio,
+          texto: textoDaMelhor(melhor),
+          alta: altaDoPar(melhor, max[formato] ?? [], formato),
+          formato,
+          cargaKg: melhor.cargaKg,
+          reps: melhor.reps,
+          altaKg: 0,
+          altaPct: 0,
+        },
+      ]
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+function recordesDeCarga(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes[] {
   const melhores = new Map<string, number>()
   for (const s of antes) {
     const valor = s.feita ? e1rm(s.cargaKg, s.reps) : null
@@ -127,14 +192,25 @@ function recordesDoMes(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes
         {
           chave,
           nome: melhor.nomeExercicio,
-          cargaKg: melhor.cargaKg!,
-          reps: melhor.reps!,
+          texto: textoDaMelhor(melhor),
+          alta: `+${fmtCarga(arredondarMeio(novo - anterior))}`,
+          formato: 'carga' as const,
+          cargaKg: melhor.cargaKg,
+          reps: melhor.reps,
           altaKg: arredondarMeio(novo - anterior),
           altaPct: Math.round(((novo - anterior) / anterior) * 1000) / 10,
         },
       ]
     })
     .sort((a, b) => b.altaPct - a.altaPct || a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+function recordesDoMes(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes[] {
+  const comCarga = (s: SerieResumo) => formatoDaSerie(s) === 'carga'
+  return [
+    ...recordesDeCarga(antes.filter(comCarga), doMes.filter(comCarga)),
+    ...recordesSemCarga(antes, doMes),
+  ]
 }
 
 export function resumoMes(e: EntradaResumo): ResumoMes {

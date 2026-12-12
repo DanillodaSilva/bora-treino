@@ -8,18 +8,27 @@ import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
 import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
 import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
-import { fmtInteiro, fmtVolume, numeroCarga } from '@/dominio/formatos'
+import { fmtAjuste, fmtInteiro, fmtTempo, fmtVolume, numeroCarga } from '@/dominio/formatos'
+import type { FormatoSerie } from '@/dominio/formatoSerie'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import {
   e1rm,
   historicoPorChave,
   noPeriodo,
   sugestaoCarga,
+  sugestaoTempo,
+  textoDaMelhor,
   textoSeries,
   variacaoPct,
   type Periodo,
 } from '@/dominio/progressao'
-import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
+import {
+  configDaChave,
+  fmtNaUnidade,
+  naUnidade,
+  noFormato,
+  planoNaUnidade,
+} from '@/dominio/unidades'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +38,11 @@ const PERIODOS: { valor: Periodo; rotulo: string }[] = [
   { valor: '6m', rotulo: '6 meses' },
   { valor: 'tudo', rotulo: 'Tudo' },
 ]
+
+const TITULOS: Partial<Record<FormatoSerie, string>> = {
+  corpo: 'Repetições da melhor série',
+  tempo: 'Tempo da melhor série',
+}
 
 export default function Exercicio() {
   const chave = decodeURIComponent(useParams().chave ?? '')
@@ -55,19 +69,27 @@ export default function Exercicio() {
           .find((e) => e.chave === chave)
       : undefined
     const ultimo = pontos.at(-1)
+    const formato = ultimo?.formato ?? 'carga'
     const ultimaSerie = ultimo
-      ? doExercicio.filter((s) => s.sessaoId === ultimo.sessaoId).sort((a, b) => a.ordem - b.ordem)
+      ? noFormato(doExercicio, formato)
+          .filter((s) => s.sessaoId === ultimo.sessaoId)
+          .sort((a, b) => a.ordem - b.ordem)
       : []
+    const tempo = plano?.tipo === 'tempo'
     return {
       nome: plano?.nome ?? doExercicio.at(-1)?.nomeExercicio ?? chave,
       grupo: plano?.grupo ?? doExercicio.at(-1)?.grupo ?? null,
       pontos,
+      formato,
+      tempo,
       sugestao: plano
-        ? sugestaoCarga(
-            naUnidade(ultimaSerie, config.unidade),
-            planoNaUnidade(plano, config.unidade),
-            fmtNaUnidade(config.unidade),
-          )
+        ? tempo
+          ? sugestaoTempo(ultimaSerie, plano)
+          : sugestaoCarga(
+              naUnidade(ultimaSerie, config.unidade),
+              planoNaUnidade(plano, config.unidade),
+              fmtNaUnidade(config.unidade),
+            )
         : null,
       temPlano: !!plano,
       emPlacas,
@@ -81,7 +103,10 @@ export default function Exercicio() {
 
   const visiveis = noPeriodo(dados.pontos, periodo, hoje)
   const recordes = dados.pontos.filter((p) => p.recorde).reverse()
-  const variacao = variacaoPct(dados.pontos)
+  const comCarga = dados.formato === 'carga'
+  const variacao = comCarga ? variacaoPct(dados.pontos) : null
+  const comVolume =
+    !dados.emPlacas && dados.formato !== 'tempo' && (comCarga || visiveis.some((p) => p.volumeKg))
 
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-10">
@@ -127,7 +152,7 @@ export default function Exercicio() {
           <section className="cartao flex flex-col gap-2 p-3" aria-labelledby="titulo-1rm">
             <div className="flex items-baseline justify-between gap-2 px-1">
               <h2 id="titulo-1rm" className="text-heading">
-                {dados.emPlacas ? 'Placas por treino' : '1RM estimado'}
+                {TITULOS[dados.formato] ?? (dados.emPlacas ? 'Placas por treino' : '1RM estimado')}
               </h2>
               {variacao !== null && !dados.emPlacas && (
                 <span className="tabular text-label text-muted-foreground">
@@ -136,7 +161,29 @@ export default function Exercicio() {
                 </span>
               )}
             </div>
-            {visiveis.length && dados.emPlacas ? (
+            {visiveis.length && dados.formato === 'corpo' ? (
+              <Linha
+                titulo="Repetições da melhor série por treino"
+                dados={visiveis.map((p) => ({
+                  data: p.data,
+                  reps: p.reps ?? null,
+                  detalhe: fmtAjuste(p.ajusteKg ?? 0),
+                }))}
+                series={[{ chave: 'reps', nome: 'Repetições', cor: COR.serie1 }]}
+                formatar={fmtInteiro}
+              />
+            ) : visiveis.length && dados.formato === 'tempo' ? (
+              <Linha
+                titulo="Tempo da melhor série por treino"
+                dados={visiveis.map((p) => ({
+                  data: p.data,
+                  segundos: p.segundos ?? null,
+                  ...(p.cargaKg && { detalhe: dados.fmt(p.cargaKg) }),
+                }))}
+                series={[{ chave: 'segundos', nome: 'Tempo', cor: COR.serie1 }]}
+                formatar={fmtTempo}
+              />
+            ) : visiveis.length && dados.emPlacas ? (
               <Linha
                 titulo="Placas da melhor série por treino"
                 dados={visiveis.map((p) => ({ data: p.data, carga: p.cargaKg }))}
@@ -160,7 +207,7 @@ export default function Exercicio() {
             )}
           </section>
 
-          {visiveis.length > 0 && !dados.emPlacas && (
+          {visiveis.length > 0 && comVolume && (
             <section className="cartao flex flex-col gap-2 p-3" aria-labelledby="titulo-volume">
               <h2 id="titulo-volume" className="px-1 text-heading">
                 Volume por treino
@@ -183,7 +230,9 @@ export default function Exercicio() {
               {dados.sugestao
                 ? `${dados.sugestao.texto} no próximo treino.`
                 : dados.temPlano
-                  ? 'Use a mesma carga em todas as séries até bater as repetições máximas.'
+                  ? dados.tempo
+                    ? 'Faça o tempo máximo em todas as séries para subir 5 segundos.'
+                    : 'Use a mesma carga em todas as séries até bater as repetições máximas.'
                   : 'Este exercício não está na ficha ativa.'}
             </p>
           </section>
@@ -198,15 +247,15 @@ export default function Exercicio() {
               </h2>
               <ul>
                 {recordes.map((p) => {
-                  const est = dados.emPlacas ? null : e1rm(p.recorde!.cargaKg, p.recorde!.reps)
+                  const est =
+                    dados.emPlacas || !comCarga ? null : e1rm(p.recorde!.cargaKg, p.recorde!.reps)
                   return (
                     <li
                       key={p.sessaoId}
                       className="flex min-h-12 items-center gap-3 border-t border-border px-2.5 py-2"
                     >
                       <span className="tabular flex-1 text-body font-semibold">
-                        {p.recorde!.cargaKg !== null ? dados.fmt(p.recorde!.cargaKg) : '–'} ×{' '}
-                        {p.recorde!.reps ?? '–'}
+                        {textoDaMelhor(p.recorde!, dados.fmt)}
                         {est !== null && (
                           <span className="font-normal text-muted-foreground">
                             {' '}
@@ -245,7 +294,7 @@ export default function Exercicio() {
                       {dados.emPlacas && ' placas'}
                     </td>
                     <td className="tabular px-2.5 py-2.5 text-right align-top text-label whitespace-nowrap text-muted-foreground">
-                      {dados.emPlacas ? '' : fmtVolume(p.volumeKg)}
+                      {comVolume ? fmtVolume(p.volumeKg) : ''}
                     </td>
                   </tr>
                 ))}

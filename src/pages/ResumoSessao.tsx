@@ -25,13 +25,16 @@ import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consultas'
 import { atualizarSessao } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
-import { fmtCarga, fmtInteiro, fmtVolume } from '@/dominio/formatos'
+import { fmtInteiro, fmtVolume } from '@/dominio/formatos'
+import { formatoDaSerie } from '@/dominio/formatoSerie'
 import { visualValido } from '@/dominio/loja'
 import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
 import { moedasDaSessao } from '@/dominio/moedas'
 import { e1rm, volume } from '@/dominio/progressao'
+import { partesDaSerie } from '@/dominio/textoSerie'
+import { configDaChave } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import type { Sessao } from '@/tipos'
+import type { Serie, Sessao } from '@/tipos'
 
 const SENSACOES: { valor: NonNullable<Sessao['sensacao']>; rotulo: string; Icone: LucideIcon }[] = [
   { valor: 1, rotulo: 'Péssimo', Icone: Angry },
@@ -120,6 +123,11 @@ export default function ResumoSessao() {
     void atualizarSessao(sessao.id, { notas: notas.trim() || null })
   }
 
+  function textoDoRecorde(r: Serie): string {
+    const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, r.chave))
+    return quantidade === null ? carga : `${carga} × ${quantidade}`
+  }
+
   const entrada = (i: number) => ({
     initial: reduzido ? { opacity: 0 } : { opacity: 0, y: 8 },
     animate: { opacity: 1, y: 0 },
@@ -174,12 +182,12 @@ export default function ResumoSessao() {
             </h2>
             <ul className="flex flex-col gap-2">
               {recordes.map((r) => {
-                const est = e1rm(r.cargaKg, r.reps)
+                const est = formatoDaSerie(r) === 'carga' ? e1rm(r.cargaKg, r.reps) : null
                 return (
                   <li key={r.id} className="rounded-campo bg-card-2 px-3 py-2.5">
                     <p className="truncate text-body font-semibold">{r.nomeExercicio}</p>
                     <p className="tabular text-label text-muted-foreground">
-                      {r.cargaKg !== null ? fmtCarga(r.cargaKg) : '–'} × {r.reps ?? '–'}
+                      {textoDoRecorde(r)}
                       {est !== null && ` · 1RM est. ${fmtInteiro(est)} kg`}
                     </p>
                   </li>

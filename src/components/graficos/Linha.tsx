@@ -28,11 +28,12 @@ interface Props {
 interface ConteudoDica {
   active?: boolean
   label?: string | number
-  payload?: readonly { dataKey?: unknown; value?: unknown }[]
+  payload?: readonly { dataKey?: unknown; value?: unknown; payload?: { detalhe?: string } }[]
 }
 
 const DIA_MS = 86_400_000
 
+const comDetalhe = (data: string, detalhe: unknown) => (detalhe ? `${data} · ${detalhe}` : data)
 const paraTempo = (data: string) => Date.parse(`${data}T00:00:00Z`)
 const paraData = (t: number) => new Date(t).toISOString().slice(0, 10)
 
@@ -100,7 +101,10 @@ export function Linha({ titulo, dados, series, formatar, meta, altura = 200 }: P
               content={(p: ConteudoDica) =>
                 p.active && p.payload?.length ? (
                   <Dica
-                    titulo={dataCurta(paraData(Number(p.label)))}
+                    titulo={comDetalhe(
+                      dataCurta(paraData(Number(p.label))),
+                      p.payload[0].payload?.detalhe,
+                    )}
                     linhas={series.flatMap((s) => {
                       const item = p.payload!.find((x) => x.dataKey === s.chave)
                       return typeof item?.value === 'number'
@@ -141,7 +145,7 @@ export function Linha({ titulo, dados, series, formatar, meta, altura = 200 }: P
         titulo={titulo}
         colunas={['Data', ...series.map((s) => s.nome)]}
         linhas={dados.map((d) => [
-          dataCurta(d.data),
+          comDetalhe(dataCurta(d.data), d.detalhe),
           ...series.map((s) =>
             typeof d[s.chave] === 'number' ? formatar(d[s.chave] as number) : '–',
           ),

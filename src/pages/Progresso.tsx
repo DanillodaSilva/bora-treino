@@ -20,7 +20,12 @@ import { dataCurta, hojeISO } from '@/dominio/datas'
 import { destaquesCargas, frequenciaSemanal, mapaConstancia } from '@/dominio/estatisticas'
 import { semanasSeguidas } from '@/dominio/semanas'
 import { fmtInteiro, fmtVolume } from '@/dominio/formatos'
-import { historicoPorChave, variacaoPct } from '@/dominio/progressao'
+import {
+  historicoPorChave,
+  textoDaMelhor,
+  variacaoPct,
+  type PontoExercicio,
+} from '@/dominio/progressao'
 import { useAgora } from '@/lib/useAgora'
 import type { DataISO, Perfil } from '@/tipos'
 import { PainelCorpo } from './Corpo'
@@ -79,8 +84,23 @@ interface ItemExercicio {
   nome: string
   valores: number[]
   variacao: number | null
-  ultimo: number | null
+  ultimo: string | undefined
   sessoes: number
+}
+
+function valorDoPonto(p: PontoExercicio): number | null {
+  if (p.formato === 'tempo') return p.segundos ?? null
+  return p.formato === 'corpo' ? (p.reps ?? null) : p.e1rm
+}
+
+function textoDoPonto(p: PontoExercicio, e1rm: number | undefined): string | undefined {
+  if (p.formato) {
+    const { cargaKg, reps = null, ajusteKg, segundos } = p
+    const daSerie =
+      p.formato === 'corpo' ? { cargaKg: null, reps, ajusteKg } : { cargaKg, reps, segundos }
+    return `Última: ${textoDaMelhor(daSerie)}`
+  }
+  return e1rm === undefined ? undefined : `1RM est. ${fmtInteiro(e1rm)} kg`
 }
 
 function Cargas({
@@ -126,13 +146,14 @@ function Cargas({
 
     const itens: ItemExercicio[] = [...daFicha, ...antigos].map((chave) => {
       const pts = porChave.get(chave) ?? []
-      const valores = pts.flatMap((p) => (p.e1rm === null ? [] : [p.e1rm]))
+      const ultimo = pts.at(-1)
+      const valores = pts.flatMap((p) => valorDoPonto(p) ?? [])
       return {
         chave,
         nome: nomes.get(chave) ?? chave,
         valores: valores.slice(-12),
-        variacao: variacaoPct(pts),
-        ultimo: valores.at(-1) ?? null,
+        variacao: ultimo?.formato ? null : variacaoPct(pts),
+        ultimo: ultimo && textoDoPonto(ultimo, valores.at(-1)),
         sessoes: pts.length,
       }
     })
@@ -173,8 +194,8 @@ function Cargas({
                           {it.variacao > 0 ? '+' : ''}
                           {it.variacao}% desde o início
                         </span>
-                      ) : it.ultimo !== null ? (
-                        `1RM est. ${fmtInteiro(it.ultimo)} kg`
+                      ) : it.ultimo ? (
+                        it.ultimo
                       ) : it.sessoes ? (
                         `${it.sessoes} ${it.sessoes === 1 ? 'treino' : 'treinos'}`
                       ) : (
