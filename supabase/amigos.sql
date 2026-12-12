@@ -125,7 +125,7 @@ begin
   select (r.dados ->> 'nascimento')::date into nascimento
   from public.registros r
   where r.uid = auth.uid() and r.tabela = 'perfil' and r.id = 'perfil' and not r.excluido;
-  if nascimento is null or nascimento > current_date - interval '16 years' then
+  if nascimento is null or nascimento > current_date - interval '18 years' then
     raise exception 'idade' using errcode = 'P0001';
   end if;
   insert into public.cartoes (uid, apelido, codigo, mostra_hoje)

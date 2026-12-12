@@ -62,9 +62,9 @@ describe('entrada', () => {
     expect(erroDoApelido('<b>oi')).not.toBeNull()
   })
 
-  it('libera no dia em que completa 16 anos', () => {
-    expect(podeEntrar('2010-12-09', HOJE)).toBe(true)
-    expect(podeEntrar('2010-12-10', HOJE)).toBe(false)
+  it('libera no dia em que completa 18 anos', () => {
+    expect(podeEntrar('2008-12-09', HOJE)).toBe(true)
+    expect(podeEntrar('2008-12-10', HOJE)).toBe(false)
     expect(podeEntrar(null, HOJE)).toBe(false)
   })
 })

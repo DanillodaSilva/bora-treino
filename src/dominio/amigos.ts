@@ -4,7 +4,7 @@ import { diasTreinados, type SessaoBase } from './estatisticas'
 import { itemPorId, visualValido } from './loja'
 import { semanasSeguidas } from './semanas'
 
-export const IDADE_MINIMA = 16
+export const IDADE_MINIMA = 18
 export const APELIDO_MAX = 20
 const JANELA_DIAS = 60
 

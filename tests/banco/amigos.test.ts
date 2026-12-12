@@ -107,10 +107,10 @@ describe('quem está fora', () => {
 })
 
 describe('entrada', () => {
-  it('menor de 16 ou sem nascimento não entra', async () => {
+  it('menor de 18 ou sem nascimento não entra', async () => {
     const { rows } = await banco.pg.query<{ novo: string; certo: string }>(
-      `select (current_date - interval '16 years' + interval '1 day')::date::text as novo,
-              (current_date - interval '16 years')::date::text as certo`,
+      `select (current_date - interval '18 years' + interval '1 day')::date::text as novo,
+              (current_date - interval '18 years')::date::text as certo`,
     )
     await banco.conta(uid(10), rows[0].novo)
     await banco.conta(uid(11), null)

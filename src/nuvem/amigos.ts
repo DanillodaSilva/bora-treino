@@ -3,6 +3,7 @@ import {
   type Amigo,
   type CartaoPublico,
   type Convite,
+  IDADE_MINIMA,
   type MeuCartao,
   type Motivo,
   type Situacao,
@@ -26,7 +27,7 @@ export class ErroAmigos extends Error {
 
 const MENSAGENS: Record<CodigoErro, string> = {
   rede: 'Sem internet. Tente de novo quando conectar.',
-  idade: 'Amigos é para quem tem 16 anos ou mais.',
+  idade: `Amigos é para quem tem ${IDADE_MINIMA} anos ou mais.`,
   limite: 'Vocês chegaram ao limite de amigos ou pedidos.',
   inexistente: 'Esse código não existe mais. Peça um novo.',
   sem_cartao: 'Entre em Amigos primeiro.',
