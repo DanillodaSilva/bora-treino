@@ -34,7 +34,7 @@ export function criarAgenda<T extends TreinoDaAgenda>(treinos: T[], trocas?: Tro
   const daFicha = (treino: T, data: DataISO) => treino.dias.includes(diaSemana(data))
   const ordenados = [...treinos].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
   return (data: DataISO): TreinoNoDia<T>[] =>
-    ordenados.flatMap((treino) => {
+    ordenados.flatMap((treino): TreinoNoDia<T>[] => {
       const suas = vigentes.filter((t) => t.treinoId === treino.id)
       if (daFicha(treino, data) && !suas.some((t) => t.de === data))
         return [{ treino, troca: null }]
