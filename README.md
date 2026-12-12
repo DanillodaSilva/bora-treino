@@ -15,6 +15,10 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
 - **Capi:** 10 estágios de evolução por XP e 9 humores que reagem à sua rotina. O Perfil mostra todas as formas, com o XP que falta para cada uma.
 - **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
+- **Peso do corpo:** barra fixa, flexão e parecidos contam o peso da última pesagem, com lastro ou ajuda.
+- **Séries por tempo:** prancha e isometrias em segundos, com cronômetro na própria série.
+- **Bi-set, tri-set e drop-set:** rodadas com um descanso só, e quedas de carga dentro da série.
+- **Tô com pressa:** monta uma versão de 20, 30 ou 45 minutos do treino do dia, sem mudar a ficha.
 - **Missões da semana:** 3 missões sorteadas toda segunda, com XP e moedas. A mesma conta recebe as mesmas missões em qualquer celular.
 - **Semanas seguidas:** conta as semanas em que a meta foi batida. A cada 4, um escudo (até 2) salva a sequência numa semana difícil.
 - **Medalhas:** 21 medalhas de treinos, constância, recordes, volume, missões e horários. Valem também para os treinos antigos.
@@ -77,13 +81,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.7.1-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-1.8.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-1.7.1-debug.apk
-   apksigner verify apk/Bora-1.7.1-debug.apk
+   aapt2 dump badging apk/Bora-1.8.0-debug.apk
+   apksigner verify apk/Bora-1.8.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -94,7 +98,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-1.7.1.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-1.8.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
