@@ -5,6 +5,7 @@ import { descansoNativo } from '@/nativo/descanso'
 import { cancelarLembretes } from '@/nativo/lembretes'
 import { registroRapido } from '@/nativo/registroRapido'
 import { widgetNativo } from '@/nativo/widget'
+import { useCronometroSerie } from '@/store/cronometroSerie'
 import { useDescanso } from '@/store/descanso'
 import { useUi } from '@/store/ui'
 import { sairDoLogin } from './conta'
@@ -49,6 +50,7 @@ const UI_INICIAL = {
 export async function limparLocal(): Promise<void> {
   desligarNuvem()
   useDescanso.getState().encerrar()
+  useCronometroSerie.getState().encerrar()
   await descansoNativo()
     .encerrar()
     .catch(() => undefined)

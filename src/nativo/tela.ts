@@ -1,6 +1,11 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
-const nativo = registerPlugin<{ leitorDeTela(): Promise<{ ligado: boolean }> }>('Tela')
+interface TelaPlugin {
+  leitorDeTela(): Promise<{ ligado: boolean }>
+  manterLigada(opcoes: { ligada: boolean }): Promise<void>
+}
+
+const nativo = registerPlugin<TelaPlugin>('Tela')
 
 export async function leitorDeTelaLigado(): Promise<boolean> {
   if (Capacitor.getPlatform() !== 'android') return false
@@ -8,4 +13,9 @@ export async function leitorDeTelaLigado(): Promise<boolean> {
     (r) => r.ligado,
     () => false,
   )
+}
+
+export async function manterTelaLigada(ligada: boolean): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android') return
+  await nativo.manterLigada({ ligada }).catch(() => undefined)
 }

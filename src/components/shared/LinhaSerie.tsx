@@ -1,4 +1,4 @@
-import { Sparkles, Trash2, Smartphone } from 'lucide-react'
+import { Play, Sparkles, Trash2, Smartphone } from 'lucide-react'
 import {
   animate,
   AnimatePresence,
@@ -10,13 +10,21 @@ import {
 } from 'motion/react'
 import { useRef, useState } from 'react'
 import { mola, molaSuave } from '@/app/movimento'
-import { marcarSerie } from '@/db/repositorios'
+import { CronometroSerie } from '@/components/sessao/CronometroSerie'
+import { atualizarSerie, marcarSerie } from '@/db/repositorios'
 import { AJUSTE_MAX, comAjuste } from '@/dominio/corpoNaSerie'
-import { formatoDaSerie, PASSO_SEGUNDOS, SEGUNDOS_MAX, SEGUNDOS_MIN } from '@/dominio/formatoSerie'
-import { falaDaSerie, partesDaSerie, unidadeDaSerie } from '@/dominio/textoSerie'
+import {
+  formatoDaSerie,
+  PASSO_SEGUNDOS,
+  SEGUNDOS_MAX,
+  SEGUNDOS_MIN,
+  SEGUNDOS_PADRAO,
+} from '@/dominio/formatoSerie'
+import { falaDaSerie, falaDoTempo, partesDaSerie, unidadeDaSerie } from '@/dominio/textoSerie'
 import { cargaDaSerie, KG, PLACAS_MAX, valorNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
 import { vibrar } from '@/nativo/vibrar'
+import { useCronometroSerie } from '@/store/cronometroSerie'
 import type { ConfigUnidade, Serie } from '@/tipos'
 import { Explosao } from './Explosao'
 import { Stepper } from './Stepper'
@@ -32,9 +40,11 @@ interface Props {
   recorde?: boolean
   peloVolume?: boolean
   explosao?: number
+  alvoSeg?: number
   aoAlternar: () => void
   aoMudar: (parcial: Partial<Omit<Serie, 'id'>>) => void
-  aoMarcada?: (feita: boolean) => void
+  aoMarcada?: (feita: boolean, segundos?: number) => void
+  aoIniciarTempo?: () => void
   aoApagar: () => void
 }
 
@@ -47,9 +57,11 @@ export function LinhaSerie({
   recorde = false,
   peloVolume = false,
   explosao = 0,
+  alvoSeg,
   aoAlternar,
   aoMudar,
   aoMarcada,
+  aoIniciarTempo,
   aoApagar,
 }: Props) {
   const reduzido = useReducedMotion()
@@ -57,13 +69,32 @@ export function LinhaSerie({
   const x = useMotionValue(0)
   const opacidadeApagar = useTransform(x, [-24, -1], [1, 0])
   const caixa = useRef<HTMLDivElement>(null)
+  const marcarRef = useRef<HTMLButtonElement>(null)
   const [revelada, setRevelada] = useState(false)
+  const [gravado, setGravado] = useState<number | null>(null)
+  const rodando = useCronometroSerie((s) => s.serieId === serie.id)
+  const encerrarCronometro = useCronometroSerie((s) => s.encerrar)
 
   async function marcar() {
     const feita = !serie.feita
     await marcarSerie(serie.id, feita)
     if (feita) vibrar.serie()
     aoMarcada?.(feita)
+  }
+
+  async function parar(segundos: number) {
+    encerrarCronometro()
+    await atualizarSerie(serie.id, { segundos })
+    await marcarSerie(serie.id, true)
+    vibrar.serie()
+    setGravado(segundos)
+    marcarRef.current?.focus({ preventScroll: true })
+    aoMarcada?.(true, segundos)
+  }
+
+  function cancelar() {
+    encerrarCronometro()
+    marcarRef.current?.focus({ preventScroll: true })
   }
 
   function fechar() {
@@ -77,6 +108,7 @@ export function LinhaSerie({
   const tempo = formatoDaSerie(serie) === 'tempo'
   const valorCarga = valorNaUnidade(serie, unidade)
   const { carga, quantidade } = partesDaSerie(serie, config)
+  const alvo = alvoSeg ?? serie.segundos ?? SEGUNDOS_PADRAO
 
   function mudarCarga(valor: number | null) {
     if (corpo) return aoMudar(comAjuste(serie, serie.corpoKg ?? null, valor))
@@ -171,11 +203,33 @@ export function LinhaSerie({
               </motion.span>
             )}
           </AnimatePresence>
+          {tempo && (
+            <span role="status" className="sr-only">
+              {gravado !== null && serie.feita && `Série gravada: ${falaDoTempo(gravado)}`}
+            </span>
+          )}
+          {tempo && !serie.feita && aoIniciarTempo && (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={mola}
+              onClick={aoIniciarTempo}
+              disabled={rodando}
+              aria-label={`Cronometrar série ${numero}, alvo de ${falaDoTempo(alvo)}`}
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/14 text-accent-text transition-opacity disabled:opacity-40"
+            >
+              <Play className="size-5 translate-x-px fill-current" aria-hidden />
+            </motion.button>
+          )}
           <motion.button
+            ref={marcarRef}
             type="button"
             whileTap={{ scale: 0.9 }}
             transition={mola}
-            onClick={marcar}
+            onClick={() => {
+              if (rodando) encerrarCronometro()
+              void marcar()
+            }}
             aria-pressed={serie.feita}
             aria-label={
               serie.feita ? `Desmarcar série ${numero}` : `Marcar série ${numero} como feita`
@@ -208,8 +262,25 @@ export function LinhaSerie({
           </motion.button>
         </div>
         <AnimatePresence initial={false}>
-          {aberta && (
+          {rodando && (
             <motion.div
+              key="cronometro"
+              initial={reduzido ? { opacity: 0 } : { height: 0, opacity: 0 }}
+              animate={reduzido ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0 } }}
+              transition={reduzido ? { duration: 0.15 } : molaSuave}
+              className="overflow-hidden"
+            >
+              <CronometroSerie
+                alvoSeg={alvo}
+                aoParar={(s) => void parar(s)}
+                aoCancelar={cancelar}
+              />
+            </motion.div>
+          )}
+          {aberta && !rodando && (
+            <motion.div
+              key="ajuste"
               initial={reduzido ? { opacity: 0 } : { height: 0, opacity: 0 }}
               animate={reduzido ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
               exit={reduzido ? { opacity: 0 } : { height: 0, opacity: 0 }}

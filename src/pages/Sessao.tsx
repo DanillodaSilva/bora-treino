@@ -36,6 +36,7 @@ import {
   adicionarExercicioNaSessao,
   adicionarSerie,
   apagarSerie,
+  marcarSerie,
   atualizarSerie,
   atualizarSessao,
   cancelarSessao,
@@ -48,7 +49,7 @@ import {
 } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
 import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
-import { formatoDaSerie } from '@/dominio/formatoSerie'
+import { alvoDeTempo, formatoDaSerie } from '@/dominio/formatoSerie'
 import { fmtFaixa } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
@@ -75,6 +76,7 @@ import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/regi
 import { useInterceptarVoltar } from '@/nativo/voltar'
 import { vibrar } from '@/nativo/vibrar'
 import { sincronizarAgora } from '@/nuvem/motor'
+import { lerCronometro, useCronometroSerie } from '@/store/cronometroSerie'
 import { useDescanso } from '@/store/descanso'
 import { MS_SELO_VOLUME, useRegistroRapido } from '@/store/registroRapido'
 import type { ExercicioPlano, Serie } from '@/tipos'
@@ -170,6 +172,7 @@ export default function Sessao() {
   const [trocando, setTrocando] = useState<number | null>(null)
   const [observando, setObservando] = useState<number | null>(null)
   const [registrando, setRegistrando] = useState<{ ordem: number; corpo?: boolean } | null>(null)
+  const [trocarCronometro, setTrocarCronometro] = useState<string | null>(null)
   const [adicionando, setAdicionando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [saindo, setSaindo] = useState(false)
@@ -247,6 +250,27 @@ export default function Sessao() {
     return b.ordem === atual ? (b.series.find((s) => !s.feita)?.id ?? null) : null
   }
 
+  function iniciarTempo(serie: Serie) {
+    const { serieId } = useCronometroSerie.getState()
+    const outra = series.some((s) => s.id === serieId && !s.feita && s.id !== serie.id)
+    if (outra) return setTrocarCronometro(serie.id)
+    comecarCronometro(serie.id)
+  }
+
+  function comecarCronometro(serieId: string) {
+    encerrarDescanso()
+    useCronometroSerie.getState().iniciar(serieId)
+  }
+
+  async function pararQueEstaRodando() {
+    const { serieId, inicioEm, encerrar } = useCronometroSerie.getState()
+    const { contagem, segundos } = lerCronometro(inicioEm, agora().getTime())
+    encerrar()
+    if (!serieId || contagem > 0 || segundos < 1) return
+    await atualizarSerie(serieId, { segundos })
+    await marcarSerie(serieId, true)
+  }
+
   function aoMarcada(b: Bloco, serie: Serie, feita: boolean) {
     if (!feita) return
     const anteriores = historico?.[b.chave]?.anteriores ?? []
@@ -267,6 +291,7 @@ export default function Sessao() {
 
   async function concluir(cardioMin: number | null) {
     setConcluiuAqui(true)
+    useCronometroSerie.getState().encerrar()
     await concluirSessao(sessao.id, cardioMin)
     void sincronizarAgora()
     encerrarDescanso()
@@ -276,6 +301,7 @@ export default function Sessao() {
 
   async function cancelar() {
     setCancelou(true)
+    useCronometroSerie.getState().encerrar()
     if (registroRapidoDisponivel()) await sincronizar().catch(() => undefined)
     const apagou = await cancelarSessao(sessao.id)
     if (!apagou) {
@@ -478,7 +504,11 @@ export default function Sessao() {
                             }))
                           }
                           aoMudar={(parcial) => void atualizarSerie(s.id, parcial)}
-                          aoMarcada={(feita) => aoMarcada(b, s, feita)}
+                          alvoSeg={b.plano?.tipo === 'tempo' ? alvoDeTempo(b.plano) : undefined}
+                          aoIniciarTempo={() => iniciarTempo(s)}
+                          aoMarcada={(feita, segundos) =>
+                            aoMarcada(b, segundos ? { ...s, segundos } : s, feita)
+                          }
                           aoApagar={() => void apagarSerie(s.id)}
                         />
                       ))}
@@ -632,6 +662,17 @@ export default function Sessao() {
         confirmar="Cancelar treino"
         cancelar="Voltar"
         perigo
+      />
+
+      <Confirmar
+        aberto={trocarCronometro !== null}
+        aoFechar={() => setTrocarCronometro(null)}
+        aoConfirmar={() => {
+          const proxima = trocarCronometro
+          void pararQueEstaRodando().then(() => proxima && comecarCronometro(proxima))
+        }}
+        titulo="Parar a série que está rodando?"
+        confirmar="Parar"
       />
 
       <Confirmar
