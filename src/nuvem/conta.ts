@@ -96,7 +96,14 @@ let googlePronto: Promise<void> | null = null
 async function prepararGoogle() {
   const { SocialLogin } = await import('@capgo/capacitor-social-login')
   googlePronto ??= SocialLogin.initialize({
-    google: { webClientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID, mode: 'online' },
+    google: {
+      webClientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID,
+      mode: 'online',
+      skipAuthOnlyAuthorizationAfterSignIn: true,
+    },
+  }).catch((e) => {
+    googlePronto = null
+    throw e
   })
   await googlePronto
   return SocialLogin
@@ -116,7 +123,7 @@ export async function entrarComGoogle(): Promise<void> {
   const hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bruto)))
   const { result } = await SocialLogin.login({
     provider: 'google',
-    options: { scopes: ['email', 'profile'], nonce: hash },
+    options: { nonce: hash },
   })
   const idToken = 'idToken' in result ? result.idToken : null
   if (!idToken) throw new Error('Login com Google sem token.')

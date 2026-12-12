@@ -13,6 +13,14 @@ describe('mensagens de erro da conta', () => {
     [new TypeError('Failed to fetch'), MENSAGENS_DE_ERRO.semInternet],
     [{ code: 'over_request_rate_limit', status: 429 }, MENSAGENS_DE_ERRO.muitasTentativas],
     [{ code: 'qualquer' }, MENSAGENS_DE_ERRO.outro],
+    [
+      new Error('Google Cloud OAuth is not configured for this installed build'),
+      MENSAGENS_DE_ERRO.googleRecusou,
+    ],
+    [
+      new Error('Google Sign-In failed: No credentials available'),
+      MENSAGENS_DE_ERRO.semContaGoogle,
+    ],
   ])('%o vira a mensagem certa', (erro, esperado) => {
     expect(mensagemDoErro(erro)).toBe(esperado)
   })

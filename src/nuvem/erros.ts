@@ -4,6 +4,8 @@ export const MENSAGENS_DE_ERRO = {
   senhaFraca: 'A senha precisa ter pelo menos 8 caracteres.',
   semInternet: 'Sem internet. Conecte para entrar pela primeira vez.',
   muitasTentativas: 'Muitas tentativas. Espere alguns minutos.',
+  googleRecusou: 'O Google não reconheceu este app. Por enquanto, entre com e-mail.',
+  semContaGoogle: 'Não achei uma conta do Google neste celular. Adicione uma e tente de novo.',
   outro: 'Não deu para entrar agora. Tente de novo.',
 } as const
 
@@ -28,5 +30,14 @@ export function mensagemDoErro(erro: unknown): string | null {
   if (e.name === 'AuthRetryableFetchError' || e.status === 0 || erro instanceof TypeError)
     return MENSAGENS_DE_ERRO.semInternet
   if (e.status === 429) return MENSAGENS_DE_ERRO.muitasTentativas
+  const texto = String(e.message ?? '')
+  if (/not configured for this installed build|account reauth failed/i.test(texto))
+    return MENSAGENS_DE_ERRO.googleRecusou
+  if (/no credentials? available/i.test(texto)) return MENSAGENS_DE_ERRO.semContaGoogle
   return MENSAGENS_DE_ERRO.outro
+}
+
+export function detalheDoErro(erro: unknown): string | undefined {
+  const texto = String((erro as { message?: unknown } | null)?.message ?? '').trim()
+  return texto ? `Detalhe: ${texto.slice(0, 140)}` : undefined
 }

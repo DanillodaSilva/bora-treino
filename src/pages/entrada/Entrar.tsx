@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { abrirLink, LINKS } from '@/lib/links'
 import { entrarComGoogle } from '@/nuvem/conta'
-import { mensagemDoErro } from '@/nuvem/erros'
+import { detalheDoErro, MENSAGENS_DE_ERRO, mensagemDoErro } from '@/nuvem/erros'
 import { BotaoGoogle, CapiDaConta, TelaEntrada } from './componentes'
 
 export default function Entrar() {
@@ -19,7 +19,12 @@ export default function Entrar() {
       await entrarComGoogle()
     } catch (e) {
       const mensagem = mensagemDoErro(e)
-      if (mensagem) toast.error(mensagem)
+      if (!mensagem) return
+      const conhecido = mensagem === MENSAGENS_DE_ERRO.semInternet
+      toast.error(mensagem, {
+        description: conhecido ? undefined : detalheDoErro(e),
+        duration: conhecido ? undefined : 12_000,
+      })
     } finally {
       setCarregando(false)
     }
