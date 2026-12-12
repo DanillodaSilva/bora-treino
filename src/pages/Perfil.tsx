@@ -38,6 +38,7 @@ import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoConta } from '@/components/shared/CartaoConta'
 import { CartaoLembretes } from '@/components/shared/CartaoLembretes'
 import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
+import { CartaoSaude } from '@/components/shared/CartaoSaude'
 import { CartaoTreino } from '@/components/shared/CartaoTreino'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { Folha } from '@/components/shared/Folha'
@@ -194,6 +195,7 @@ export default function Perfil() {
       <CartaoRegistroRapido />
       <CartaoTreino />
       <CartaoLembretes />
+      <CartaoSaude />
       <SecaoTema />
       <SecaoBackup />
       <SecaoSobre />

@@ -16,6 +16,11 @@ async function prepararDesenvolvimento() {
     const { carregarDemonstracao } = await import('@/db/demonstracao')
     await carregarDemonstracao(demo as Parameters<typeof carregarDemonstracao>[0])
   }
+  const saude = url.searchParams.get('saude')
+  if (saude) {
+    const { demonstrarSaude } = await import('@/db/demonstracaoSaude')
+    demonstrarSaude(saude as Parameters<typeof demonstrarSaude>[0])
+  }
   if (relogio !== null || demo) {
     url.searchParams.delete('agora')
     url.searchParams.delete('demo')

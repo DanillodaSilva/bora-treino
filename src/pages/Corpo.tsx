@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Linha } from '@/components/graficos/Linha'
 import { COR } from '@/components/graficos/tema'
+import { useSaudeLigada } from '@/app/useSaude'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
+import { CartaoPassos } from '@/components/shared/CartaoPassos'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { FolhaPesagem } from '@/components/shared/FolhaPesagem'
 import { TopoPilha } from '@/components/shared/TopoPilha'
@@ -23,7 +25,9 @@ import {
 } from '@/dominio/corpo'
 import { dataPorExtenso, hojeISO } from '@/dominio/datas'
 import { fmtPeso, fmtVariacao, numeroPeso } from '@/dominio/formatos'
+import { doHealthConnect } from '@/dominio/saude'
 import { useAgora } from '@/lib/useAgora'
+import { useSaude } from '@/store/saude'
 import type { DataISO, Perfil, Pesagem } from '@/tipos'
 
 export default function Corpo() {
@@ -43,6 +47,8 @@ export default function Corpo() {
 
 export function PainelCorpo({ perfil, hoje }: { perfil: Perfil; hoje: DataISO }) {
   const pesagens = usePesagens()
+  const temPassos = useSaude((s) => s.permissao.passos)
+  const saudeLigada = useSaudeLigada()
   const [editando, setEditando] = useState<Pesagem | null>(null)
   const [registrando, setRegistrando] = useState(false)
   const [apagando, setApagando] = useState<Pesagem | null>(null)
@@ -135,6 +141,8 @@ export function PainelCorpo({ perfil, hoje }: { perfil: Perfil; hoje: DataISO })
         <Plus aria-hidden /> Registrar peso
       </Button>
 
+      {saudeLigada && temPassos && <CartaoPassos hoje={hoje} />}
+
       {pesagens.length > 0 && (
         <section className="cartao flex flex-col p-1.5" aria-labelledby="titulo-pesagens">
           <h2 id="titulo-pesagens" className="px-2.5 pt-2 pb-1 text-heading">
@@ -161,6 +169,11 @@ export function PainelCorpo({ perfil, hoje }: { perfil: Perfil; hoje: DataISO })
                     {dataPorExtenso(p.data)}
                     {p.nota ? ` · ${p.nota}` : ''}
                   </span>
+                  {doHealthConnect(p) && (
+                    <span className="mt-1 inline-block rounded-full bg-card-2 px-2 py-0.5 text-micro text-muted-foreground">
+                      Health Connect
+                    </span>
+                  )}
                 </button>
                 <Button
                   variant="ghost"
