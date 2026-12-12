@@ -16,6 +16,15 @@ if (!existsSync(origem)) {
   process.exit(1)
 }
 
+const pagina = readFileSync(
+  join(raiz, 'android', 'app', 'src', 'main', 'assets', 'public', 'index.html'),
+  'utf8',
+)
+if (!/connect-src [^;"]*https:\/\/[a-z0-9]+\.supabase\.co/.test(pagina)) {
+  console.error('A política de segurança deste build bloqueia a nuvem. O APK não foi copiado.')
+  process.exit(1)
+}
+
 const pasta = join(raiz, 'apk')
 mkdirSync(pasta, { recursive: true })
 const destino = join(pasta, nome)

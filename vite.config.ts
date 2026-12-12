@@ -2,19 +2,10 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { politicaConteudo } from './src/lib/politicaConteudo.ts'
 
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "worker-src 'self' blob:",
-  "connect-src 'self'",
-].join('; ')
-
-function politicaDeConteudo(): Plugin {
+function politicaDeConteudo(urlNuvem?: string): Plugin {
   return {
     name: 'bora-csp',
     apply: 'build',
@@ -22,13 +13,17 @@ function politicaDeConteudo(): Plugin {
       html.replace(
         '<meta charset="UTF-8" />',
         `<meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+    <meta http-equiv="Content-Security-Policy" content="${politicaConteudo(urlNuvem)}" />`,
       ),
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), politicaDeConteudo()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    politicaDeConteudo(loadEnv(mode, process.cwd(), 'VITE_SUPABASE_URL').VITE_SUPABASE_URL),
+  ],
   build: {
     assetsInlineLimit: (arquivo) => (/\.(woff2?|ttf|otf)$/.test(arquivo) ? false : undefined),
   },
@@ -41,4 +36,4 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
   },
-})
+}))
