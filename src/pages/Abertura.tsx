@@ -17,17 +17,16 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { mola, molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
+import { OpcaoRadio } from '@/components/shared/OpcaoRadio'
 import { Stepper } from '@/components/shared/Stepper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { importarBackup } from '@/db/backup'
 import { novoId } from '@/db/banco'
-import { salvarFichaCompleta, salvarPerfil, salvarPesagem } from '@/db/repositorios'
+import { salvarPerfil, salvarPesagem } from '@/db/repositorios'
 import { useConta } from '@/nuvem/conta'
 import { agora, hojeISO } from '@/dominio/datas'
 import { baixarModelo } from '@/importacao/baixarModelo'
-import { FICHA_EXEMPLO } from '@/importacao/exemplo'
-import { montarFicha } from '@/importacao/tipos'
 import { esquemaPerfil, esquemaPeso, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { cn } from '@/lib/utils'
 
@@ -88,7 +87,7 @@ export default function Abertura() {
     setPasso((p) => Math.max(0, p - 1))
   }
 
-  async function finalizar(destino: 'exemplo' | 'importar' | 'manual' | 'depois') {
+  async function finalizar(destino: 'prontas' | 'importar' | 'manual' | 'depois') {
     if (salvando) return
     if (!(await trigger())) {
       toast.error('Confira os dados dos passos anteriores.')
@@ -116,12 +115,12 @@ export default function Abertura() {
       cinturaCm: null,
       nota: null,
     })
-    if (destino === 'exemplo') {
-      const { ficha, treinos, exercicios } = montarFicha(FICHA_EXEMPLO, 'exemplo', hoje)
-      await salvarFichaCompleta(ficha, treinos, exercicios)
-      toast.success('Ficha de exemplo salva')
+    const rota = {
+      prontas: '/fichas-prontas',
+      depois: '/',
+      importar: '/importar',
+      manual: '/ficha/editar',
     }
-    const rota = { exemplo: '/', depois: '/', importar: '/importar', manual: '/ficha/editar' }
     navigate(rota[destino], { replace: true })
   }
 
@@ -303,7 +302,7 @@ export default function Abertura() {
                         className="grid grid-cols-2 gap-2"
                       >
                         {OBJETIVOS.map((o, i) => (
-                          <Opcao
+                          <OpcaoRadio
                             key={o.valor}
                             ativo={field.value === o.valor}
                             onClick={() => field.onChange(o.valor)}
@@ -313,7 +312,7 @@ export default function Abertura() {
                             <span className="block text-label text-muted-foreground">
                               {o.texto}
                             </span>
-                          </Opcao>
+                          </OpcaoRadio>
                         ))}
                       </div>
                     </Campo>
@@ -390,7 +389,13 @@ export default function Abertura() {
             )}
 
             {passo === 5 && (
-              <Passo titulo="Sua ficha" texto="Como você quer montar o seu treino?">
+              <Passo
+                titulo="Quer começar com uma ficha pronta?"
+                texto="São 3 perguntas: onde, quando e para quê você treina."
+              >
+                <Button type="button" size="lg" onClick={() => void finalizar('prontas')}>
+                  <Sparkles aria-hidden /> Escolher
+                </Button>
                 <div className="flex flex-col gap-2">
                   <OpcaoFicha
                     Icone={FileUp}
@@ -409,12 +414,6 @@ export default function Abertura() {
                     }
                   />
                   <OpcaoFicha
-                    Icone={Sparkles}
-                    titulo="Usar ficha de exemplo"
-                    texto="Treinos A, B e C para começar já"
-                    onClick={() => void finalizar('exemplo')}
-                  />
-                  <OpcaoFicha
                     Icone={PencilLine}
                     titulo="Montar na mão"
                     texto="Digite seus treinos e exercícios"
@@ -427,7 +426,7 @@ export default function Abertura() {
                   className="self-center"
                   onClick={() => void finalizar('depois')}
                 >
-                  Fazer depois
+                  Agora não
                 </Button>
               </Passo>
             )}
@@ -542,36 +541,6 @@ function Campo({
     <label className="flex flex-col gap-1.5">{conteudo}</label>
   ) : (
     <div className="flex flex-col gap-1.5">{conteudo}</div>
-  )
-}
-
-function Opcao({
-  ativo,
-  onClick,
-  className,
-  children,
-}: {
-  ativo: boolean
-  onClick: () => void
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <motion.button
-      type="button"
-      role="radio"
-      aria-checked={ativo}
-      whileTap={{ scale: 0.98 }}
-      transition={mola}
-      onClick={onClick}
-      className={cn(
-        'min-h-18 rounded-campo border-2 p-3 text-left transition-colors',
-        ativo ? 'border-primary bg-primary/10' : 'border-transparent bg-card',
-        className,
-      )}
-    >
-      {children}
-    </motion.button>
   )
 }
 

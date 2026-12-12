@@ -1,20 +1,17 @@
 import { FileUp, Link2, PencilLine, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { resumoExercicio } from '@/components/shared/EditorFicha'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { useFichaAtiva, usePerfil } from '@/db/consultas'
-import { salvarFichaCompleta } from '@/db/repositorios'
-import { dataCurta, hojeISO, NOMES_DIAS } from '@/dominio/datas'
+import { dataCurta, NOMES_DIAS } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { agruparConjuntos, nomeDoConjunto } from '@/dominio/ordem'
 import { duracaoEstimadaMin } from '@/dominio/plano'
-import { FICHA_EXEMPLO } from '@/importacao/exemplo'
-import { montarFicha, rascunhoDeFicha, type RascunhoExercicio } from '@/importacao/tipos'
+import { rascunhoDeFicha, type RascunhoExercicio } from '@/importacao/tipos'
 import type { OrigemFicha, Perfil } from '@/tipos'
 
 const ORIGENS: Record<OrigemFicha, string> = {
@@ -42,22 +39,11 @@ export default function Ficha() {
         <TopoPilha titulo="Minha ficha" aoVoltar={voltar} />
         <div className="cartao mt-2">
           <Vazio titulo="Você ainda não tem ficha" texto="Escolha como montar o seu treino.">
-            <Button onClick={() => navigate('/importar')}>
-              <FileUp aria-hidden /> Importar PDF
+            <Button onClick={() => navigate('/fichas-prontas')}>
+              <Sparkles aria-hidden /> Escolher ficha pronta
             </Button>
-            <Button
-              variant="secondary"
-              onClick={async () => {
-                const { ficha, treinos, exercicios } = montarFicha(
-                  FICHA_EXEMPLO,
-                  'exemplo',
-                  hojeISO(),
-                )
-                await salvarFichaCompleta(ficha, treinos, exercicios)
-                toast.success('Ficha salva')
-              }}
-            >
-              <Sparkles aria-hidden /> Usar ficha de exemplo
+            <Button variant="secondary" onClick={() => navigate('/importar')}>
+              <FileUp aria-hidden /> Importar PDF
             </Button>
             <Button variant="secondary" onClick={() => navigate('/ficha/editar')}>
               <PencilLine aria-hidden /> Montar na mão

@@ -56,6 +56,7 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
   const descanso = diasDeDescanso(rascunho)
   const valido = esquemaRascunho.safeParse(rascunho)
   const livre = leitura.origem === 'livre'
+  const pronta = leitura.origem === 'pronta'
 
   function pedirSalvar() {
     if (!valido.success) {
@@ -81,7 +82,7 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
       <TopoPilha
         titulo="Revisar ficha"
         subtitulo={rotuloOrigem(leitura.origem, avisos.length > 0)}
-        aoVoltar={() => navigate('/importar', { replace: true })}
+        aoVoltar={() => (pronta ? navigate(-1) : navigate('/importar', { replace: true }))}
       />
 
       <div className="mt-2">
@@ -155,8 +156,12 @@ export function Revisao({ leitura, temFichaAtiva }: { leitura: Leitura; temFicha
         aberto={trocando}
         aoFechar={() => setTrocando(false)}
         aoConfirmar={() => void salvar()}
-        titulo="Trocar a ficha atual por esta?"
-        descricao="A antiga fica no histórico e seus treinos registrados não mudam."
+        titulo={pronta ? 'Trocar a ficha ativa?' : 'Trocar a ficha atual por esta?'}
+        descricao={
+          pronta
+            ? 'A atual continua guardada no Perfil.'
+            : 'A antiga fica no histórico e seus treinos registrados não mudam.'
+        }
         confirmar="Trocar"
       />
     </main>

@@ -6,11 +6,15 @@ import {
 } from '@/fichas/prontas'
 import { lerSintaxe } from '@/importacao/parserSintaxe'
 import { LETRAS, type FichaFonte } from '@/importacao/tipos'
-import type { DiaSemana, Experiencia, Objetivo } from '@/tipos'
+import type { DiaSemana, Experiencia, ExercicioPlano, Grupo, Objetivo } from '@/tipos'
+
+export const TEXTO_CUIDADO =
+  'Ficha geral, feita para começar. Ela não substitui um profissional de educação física. Se sentir dor, pare e procure orientação.'
 
 export const MIN_DIAS = 2
 export const MAX_DIAS = 6
 const MAX_SUGESTOES = 3
+const MAX_MUSCULOS = 4
 const SERIES_INICIANTE = 3
 const SERIES_AVANCADO = 5
 const REFORCADOS = 2
@@ -55,6 +59,15 @@ export function sugerirFichas(p: Preferencias): Sugestao[] {
     .map((ficha) => ({ ficha, pontos: pontosDa(ficha, p) }))
     .sort((a, b) => b.pontos - a.pontos)
     .slice(0, MAX_SUGESTOES)
+}
+
+export function musculosDoTreino(exercicios: Pick<ExercicioPlano, 'grupo' | 'series'>[]): Grupo[] {
+  const series = new Map<Grupo, number>()
+  for (const e of exercicios) series.set(e.grupo, (series.get(e.grupo) ?? 0) + e.series)
+  return [...series]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_MUSCULOS)
+    .map(([grupo]) => grupo)
 }
 
 export function distribuirDias(treinos: number, dias: DiaSemana[]): DiaSemana[][] {

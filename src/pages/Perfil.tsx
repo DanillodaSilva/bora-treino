@@ -529,6 +529,11 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
             aoClicar={() => navigate('/ficha/editar')}
           />
         )}
+        <Acao
+          icone={Sparkles}
+          rotulo="Ver fichas prontas"
+          aoClicar={() => navigate('/fichas-prontas')}
+        />
         <Acao icone={FileUp} rotulo="Importar nova ficha" aoClicar={() => navigate('/importar')} />
         <Acao
           icone={FileDown}

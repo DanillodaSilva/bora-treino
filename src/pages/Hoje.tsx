@@ -1,4 +1,4 @@
-import { Check, Dumbbell, FileUp, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
+import { Check, Dumbbell, ClipboardList, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAgora } from '@/lib/useAgora'
@@ -34,7 +34,6 @@ import {
   desfazerSessao,
   iniciarSessao,
   registrarCheckin,
-  salvarFichaCompleta,
   type TreinoCurto,
 } from '@/db/repositorios'
 import {
@@ -53,8 +52,6 @@ import { metaDeSeries, seriesPorGrupo } from '@/dominio/musculos'
 import { duracaoEstimadaMin, agendaDaData } from '@/dominio/plano'
 import { jaCabe, OPCOES_PRESSA } from '@/dominio/pressa'
 import { volume } from '@/dominio/progressao'
-import { FICHA_EXEMPLO } from '@/importacao/exemplo'
-import { montarFicha } from '@/importacao/tipos'
 import type { DataISO, ItensEquipados, Serie, Sessao, Treino } from '@/tipos'
 
 function primeiroNome(nome: string): string {
@@ -139,12 +136,6 @@ export default function Hoje() {
     }
   }
 
-  async function usarExemplo() {
-    const { ficha: f, treinos: t, exercicios } = montarFicha(FICHA_EXEMPLO, 'exemplo', hoje)
-    await salvarFichaCompleta(f, t, exercicios)
-    toast.success('Ficha salva')
-  }
-
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
       <header className="mb-4">
@@ -194,12 +185,15 @@ export default function Hoje() {
               {!treinos.length ? (
                 <Vazio
                   titulo="Você ainda não tem ficha"
-                  texto="Importe o PDF do seu treino ou comece com a ficha de exemplo."
-                  icone={<FileUp className="size-8" />}
+                  texto="Escolha uma ficha pronta ou monte a sua."
+                  icone={<ClipboardList className="size-8" />}
                 >
-                  <Button onClick={() => navigate('/importar')}>Importar PDF</Button>
-                  <Button variant="secondary" onClick={usarExemplo}>
-                    Usar exemplo
+                  <Button onClick={() => navigate('/fichas-prontas')}>Escolher ficha pronta</Button>
+                  <Button variant="secondary" onClick={() => navigate('/importar')}>
+                    Importar PDF
+                  </Button>
+                  <Button variant="secondary" onClick={() => navigate('/ficha/editar')}>
+                    Montar na mão
                   </Button>
                 </Vazio>
               ) : emAndamento ? (
