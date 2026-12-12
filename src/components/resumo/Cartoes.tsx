@@ -311,11 +311,11 @@ function Despedida({ resumo, capi, compartilhando, aoCompartilhar, aoFechar }: D
       <Item className="flex flex-col gap-2">
         <Button
           size="lg"
-          className="bg-[#1c0a00] text-white"
+          className="bg-primary-foreground text-white"
           disabled={compartilhando}
           onClick={aoCompartilhar}
         >
-          <Share2 aria-hidden /> Compartilhar
+          <Share2 aria-hidden /> {compartilhando ? 'Gerando imagem…' : 'Compartilhar'}
         </Button>
         <Button variant="ghost" className="text-primary-foreground" onClick={aoFechar}>
           Fechar

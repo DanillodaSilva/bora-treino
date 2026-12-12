@@ -16,8 +16,10 @@ import { molaSuave } from '@/app/movimento'
 import { useResumoMes } from '@/app/useResumoMes'
 import { cartoesDo } from '@/components/resumo/Cartoes'
 import { Button } from '@/components/ui/button'
+import { nomeMes } from '@/dominio/datas'
 import { metaDeSeries } from '@/dominio/musculos'
 import { barraStatusLaranja } from '@/nativo/barraStatus'
+import { leitorDeTelaLigado } from '@/nativo/tela'
 import { compartilharResumo } from '@/resumo/imagem'
 
 const SEGUNDOS = 6
@@ -91,6 +93,7 @@ function Stories({
 
   useEffect(() => {
     palco.current?.focus({ preventScroll: true })
+    void leitorDeTelaLigado().then((ligado) => ligado && setPausado(true))
   }, [])
 
   useEffect(() => {
@@ -172,7 +175,7 @@ function Stories({
         onFocus={(e) => {
           if (e.target !== palco.current && e.target.matches(':focus-visible')) setPausado(true)
         }}
-        className="mx-auto flex h-full max-w-lg touch-none flex-col overflow-hidden bg-primary px-5 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-primary-foreground outline-none select-none"
+        className="mx-auto flex h-full max-w-lg touch-none flex-col overflow-hidden bg-primary px-5 [--ring:var(--primary-foreground)] pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-primary-foreground outline-none select-none"
       >
         <div className="flex gap-1.5" aria-hidden>
           {cartoes.map((c, i) => (
@@ -180,7 +183,8 @@ function Stories({
           ))}
         </div>
         <header className="-mr-3 flex items-center justify-end">
-          <span className="sr-only" aria-live="polite">
+          <h1 className="sr-only opacity-0">Resumo de {nomeMes(resumo.inicio)}</h1>
+          <span className="sr-only opacity-0" aria-live="polite">
             {cartao.titulo}, cartão {indice + 1} de {cartoes.length}
           </span>
           <Button
