@@ -98,6 +98,14 @@ export function nomeMes(data: Date | DataISO): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
+export function nomeDoMes(data: Date | DataISO): string {
+  return format(comoData(data), 'MMMM', { locale: ptBR })
+}
+
+export function diaDoMes(data: DataISO): number {
+  return deISO(data).getDate()
+}
+
 export const NOMES_DIAS: Record<DiaSemana, { curto: string; longo: string }> = {
   1: { curto: 'Seg', longo: 'Segunda' },
   2: { curto: 'Ter', longo: 'Terça' },

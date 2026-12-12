@@ -5,6 +5,15 @@ export function corDeFundo(doc: Document = document): string {
   return getComputedStyle(doc.documentElement).getPropertyValue('--background').trim()
 }
 
+export function barraStatusLaranja(): () => void {
+  if (!Capacitor.isNativePlatform()) return () => undefined
+  const raiz = document.documentElement
+  const cor = getComputedStyle(raiz).getPropertyValue('--p-laranja-500').trim()
+  void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined)
+  void StatusBar.setBackgroundColor({ color: cor }).catch(() => undefined)
+  return () => aplicarBarraStatus(raiz.classList.contains('dark'))
+}
+
 export function aplicarBarraStatus(escuro: boolean): void {
   if (!Capacitor.isNativePlatform()) return
   const cor = corDeFundo()

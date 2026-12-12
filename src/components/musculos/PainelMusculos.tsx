@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { MapaCorpo } from '@/components/graficos/MapaCorpo'
 import { SeriesPorMusculo } from '@/components/graficos/SeriesPorMusculo'
+import { ListaResumos } from '@/components/resumo/ListaResumos'
 import { Segmentado } from '@/components/shared/Segmentado'
 import { Button } from '@/components/ui/button'
 import type { FichaCompleta, Historico } from '@/db/consultas'
@@ -101,6 +102,8 @@ export function PainelMusculos({ perfil, ficha, historico, hoje }: Props) {
         hoje={hoje}
         aoTocar={setAlvo}
       />
+
+      <ListaResumos sessoes={sessoes} hoje={hoje} />
 
       <FolhaMusculo
         alvo={alvo}
