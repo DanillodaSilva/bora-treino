@@ -60,7 +60,7 @@ export function useRegistroRapido(): void {
         db.sessoes.count(),
         db.series.count(),
         db.treinos.toArray(),
-        db.exercicios.count(),
+        db.exercicios.toArray(),
         db.fichas.count(),
         db.perfil.get('perfil'),
       ]),

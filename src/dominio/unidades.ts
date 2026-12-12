@@ -27,11 +27,11 @@ export function noFormato<T extends ComCarga>(series: T[], formato: FormatoSerie
     : series.filter((s) => formatoDaSerie(s) === formato)
 }
 
-export function ultimaNoFormato<T extends ComCarga & { sessaoId: string }>(
+export function ultimaNoFormato<T extends ComCarga & { sessaoId: string; leve?: boolean }>(
   anteriores: T[],
   formato: FormatoSerie,
 ): T[] {
-  const doFormato = noFormato(anteriores, formato)
+  const doFormato = noFormato(anteriores, formato).filter((s) => !s.leve)
   const ultima = doFormato[doFormato.length - 1]
   return ultima ? doFormato.filter((s) => s.sessaoId === ultima.sessaoId) : []
 }

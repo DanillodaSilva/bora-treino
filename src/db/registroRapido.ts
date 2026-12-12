@@ -1,8 +1,9 @@
 import { pctDoCorpo, pesoNaData } from '@/dominio/corpoNaSerie'
 import { agora as relogio, diferencaDias, hojeISO } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
-import { limitarSegundos } from '@/dominio/formatoSerie'
+import { formatoDaSerie, limitarSegundos } from '@/dominio/formatoSerie'
 import { grupoAutomatico } from '@/dominio/grupos'
+import { semanaLeveEm } from '@/dominio/estagnacao'
 import {
   chavesDoRetrato,
   chaveUltimas,
@@ -10,6 +11,7 @@ import {
   NOME_TREINO_RAPIDO,
   type EstadoRetrato,
   type ModoRegistroRapido,
+  type ContextoDaChave,
   type Retrato,
 } from '@/dominio/registroRapido'
 import { cargaDaSerie, configDaChave, type CargaGravada } from '@/dominio/unidades'
@@ -17,13 +19,7 @@ import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import { registroRapido, type EntradaRapida } from '@/nativo/registroRapido'
 import type { ConfigUnidade, ExercicioPlano, Serie, Sessao, Treino } from '@/tipos'
 import { db } from './banco'
-import {
-  fichaAtiva,
-  montarSeriesDoPlano,
-  reservaDaChave,
-  sessaoEmAndamento,
-  ultimasSeriesDaChave,
-} from './repositorios'
+import { fichaAtiva, montarSeriesDoPlano, contextoDaChave, sessaoEmAndamento } from './repositorios'
 
 export interface ConfigRegistroRapido {
   ligado: boolean
@@ -60,17 +56,16 @@ export async function carregarEstadoRetrato(
     trocas: perfil?.trocasDeDia,
     exercicios,
     unidades: perfil?.unidades,
+    semanasLeves: perfil?.semanasLeves,
   }
-  const ultimas = new Map<string, Serie[]>()
-  const reservas = new Map<string, number | null>()
+  const contextos = new Map<string, ContextoDaChave>()
   for (const { chave, formato } of chavesDoRetrato(base)) {
-    ultimas.set(
+    contextos.set(
       chaveUltimas(chave, formato),
-      await ultimasSeriesDaChave(chave, sessao?.id, formato),
+      await contextoDaChave(chave, configDaChave(perfil, chave), formato, sessao?.id),
     )
-    reservas.set(chave, await reservaDaChave(chave, configDaChave(perfil, chave), sessao?.id))
   }
-  return { ...base, ultimas, reservas }
+  return { ...base, contextos }
 }
 
 export async function gerarRetrato(
@@ -189,9 +184,10 @@ export async function aplicarPendentes(
         ...(tempo && !e.cargaKg && { cargaKg: null, placas: null }),
       }
       const feitaEm = instante(e.criadoEm)
-      const candidatas = (await db.series.where('sessaoId').equals(sessaoId).toArray()).filter(
-        (s) => !s.feita && s.chave === chave && s.ordem === e.ordemSerie,
+      const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray()).filter(
+        (s) => s.chave === chave,
       )
+      const candidatas = doExercicio.filter((s) => !s.feita && s.ordem === e.ordemSerie)
       const alvo = candidatas.find((s) => s.ordemExercicio === e.ordemExercicio) ?? candidatas[0]
       if (alvo) {
         await db.series.update(alvo.id, {
@@ -206,6 +202,9 @@ export async function aplicarPendentes(
         continue
       }
       const plano = e.exercicioId ? await db.exercicios.get(e.exercicioId) : undefined
+      const leve = doExercicio.length
+        ? doExercicio.some((s) => s.leve)
+        : formatoDaSerie(valores) === 'carga' && !!semanaLeveEm(perfil?.semanasLeves, chave, e.data)
       const nova: Serie = {
         id: e.id,
         sessaoId,
@@ -218,6 +217,7 @@ export async function aplicarPendentes(
         ...valores,
         feita: true,
         feitaEm,
+        ...(leve && { leve }),
       }
       await db.series.add(nova)
       aplicadas.push(nova.id)

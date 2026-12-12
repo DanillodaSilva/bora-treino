@@ -20,8 +20,11 @@ import {
   valorNaUnidade,
 } from '@/dominio/unidades'
 import { anteciparTroca, unirTrocas } from '@/dominio/trocas'
+import { semanaLeveEm } from '@/dominio/estagnacao'
 import { metasAtivas, serieBateMeta } from '@/dominio/metas'
-import { SEM_FORMATO, valoresDasSeries } from '@/dominio/valoresSerie'
+import { prepararSeries, seriesDoPlano } from '@/dominio/prepararSeries'
+import type { ContextoDaChave } from '@/dominio/registroRapido'
+import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import type {
   ConfigUnidade,
   DataISO,
@@ -289,24 +292,47 @@ export async function ultimasSeriesDaChave(
   antesDeSessaoId?: Id,
   formato?: FormatoSerie,
 ): Promise<Serie[]> {
-  const { feitas, sessoes } = await seriesFeitasPorChave(chave, antesDeSessaoId, formato)
+  return (await ultimaVez(chave, antesDeSessaoId, formato)).series
+}
+
+async function ultimaVez(
+  chave: string,
+  antesDeSessaoId?: Id,
+  formato?: FormatoSerie,
+): Promise<{ series: Serie[]; data: DataISO | null }> {
+  const todas = await seriesFeitasPorChave(chave, antesDeSessaoId, formato)
+  const feitas = todas.feitas.filter((s) => !s.leve)
+  const firmes = new Set(feitas.map((s) => s.sessaoId))
+  const sessoes = todas.sessoes.filter((s) => firmes.has(s.id))
   let candidatas = sessoes
   if (antesDeSessaoId) {
     const ref = await db.sessoes.get(antesDeSessaoId)
     if (ref) candidatas = sessoes.filter((s) => ordemSessao(s, ref) < 0)
   }
-  if (!candidatas.length) return []
+  if (!candidatas.length) return { series: [], data: null }
   const ultima = [...candidatas].sort(ordemSessao)[candidatas.length - 1]
-  return feitas.filter((s) => s.sessaoId === ultima.id).sort((a, b) => a.ordem - b.ordem)
+  const series = feitas.filter((s) => s.sessaoId === ultima.id)
+  return { series: series.sort((a, b) => a.ordem - b.ordem), data: ultima.data }
 }
 
-export async function reservaDaChave(
+export async function contextoDaChave(
+  chave: string,
+  config: ConfigUnidade,
+  formato: FormatoSerie,
+  antesDeSessaoId?: Id,
+): Promise<ContextoDaChave> {
+  const ultima = await ultimaVez(chave, antesDeSessaoId, formato)
+  const reserva = await reservaDaChave(chave, config, antesDeSessaoId)
+  return { ultimas: ultima.series, ultimaData: ultima.data, reserva }
+}
+
+async function reservaDaChave(
   chave: string,
   config: ConfigUnidade,
   antesDeSessaoId?: Id,
 ): Promise<number | null> {
   const todas = await db.series.where('chave').equals(chave).toArray()
-  const feitas = todas.filter((s) => s.feita && s.sessaoId !== antesDeSessaoId)
+  const feitas = todas.filter((s) => s.feita && !s.leve && s.sessaoId !== antesDeSessaoId)
   const ids = [...new Set(feitas.map((s) => s.sessaoId))]
   const ref = antesDeSessaoId ? await db.sessoes.get(antesDeSessaoId) : undefined
   const sessoes = (await db.sessoes.bulkGet(ids))
@@ -333,6 +359,7 @@ export async function montarSeriesDoPlano(
   sessaoId: Id,
   exercicios: ExercicioPlano[],
   data: DataISO,
+  jaCortado = false,
 ): Promise<Serie[]> {
   const perfil = await obterPerfil()
   const pesoKg = await pesoDaData(data)
@@ -341,12 +368,13 @@ export async function montarSeriesDoPlano(
   for (const [ordemExercicio, ex] of ordenados.entries()) {
     const config = configDaChave(perfil, ex.chave)
     const formato = formatoDoRegistro(config.unidade, ex.tipo === 'tempo')
-    const valores = valoresDasSeries(
-      ex,
-      await ultimasSeriesDaChave(ex.chave, undefined, formato),
+    const valores = prepararSeries(ex, {
+      ...(await contextoDaChave(ex.chave, config, formato)),
       config,
-      { pesoKg, reserva: await reservaDaChave(ex.chave, config) },
-    )
+      pesoKg,
+      semanaLeve: !!semanaLeveEm(perfil?.semanasLeves, ex.chave, data),
+      ...(jaCortado && { quantidade: ex.series }),
+    })
     valores.forEach((v, ordem) => {
       linhas.push({
         id: novoId(),
@@ -385,7 +413,8 @@ export async function iniciarSessao(
         return series > 0 ? [{ ...e, series }] : []
       })
     : exercicios
-  const linhas = await montarSeriesDoPlano(id, planejados, data)
+  const linhas = await montarSeriesDoPlano(id, planejados, data, !!curto)
+  const leves = (await obterPerfil())?.semanasLeves
   return db.transaction('rw', db.sessoes, db.series, async () => {
     if (await sessaoEmAndamento()) throw new Error('Já existe um treino em andamento.')
     const sessao: Sessao = {
@@ -402,7 +431,10 @@ export async function iniciarSessao(
       ...(curto && {
         encurtada: {
           minutos: curto.minutos,
-          seriesOriginais: exercicios.reduce((n, e) => n + e.series, 0),
+          seriesOriginais: exercicios.reduce(
+            (n, e) => n + seriesDoPlano(e, !!semanaLeveEm(leves, e.chave, data)),
+            0,
+          ),
         },
       }),
     }
@@ -592,13 +624,16 @@ const PLANO_VAZIO = {
 async function registroDoExercicio(nome: string, sessaoId: Id) {
   const tempo = await chaveEhTempo(nome, sessaoId)
   if (!tempo) await ligarPesoDoCorpo([nome])
-  const config = configDaChave(await obterPerfil(), normalizarNome(nome))
+  const chave = normalizarNome(nome)
+  const perfil = await obterPerfil()
+  const config = configDaChave(perfil, chave)
   const sessao = await db.sessoes.get(sessaoId)
   return {
     config,
     tempo,
     formato: formatoDoRegistro(config.unidade, tempo),
     pesoKg: sessao ? await pesoDaData(sessao.data) : null,
+    semanaLeve: !!sessao && !!semanaLeveEm(perfil?.semanasLeves, chave, sessao.data),
   }
 }
 
@@ -608,12 +643,10 @@ export async function adicionarExercicioNaSessao(
   series = 3,
 ): Promise<Serie[]> {
   const chave = normalizarNome(nome)
-  const { config, tempo, formato, pesoKg } = await registroDoExercicio(nome, sessaoId)
-  const [sugerida] = valoresDasSeries(
+  const { config, tempo, formato, pesoKg, semanaLeve } = await registroDoExercicio(nome, sessaoId)
+  const [sugerida] = prepararSeries(
     { ...PLANO_VAZIO, tipo: tempo ? 'tempo' : 'reps' },
-    await ultimasSeriesDaChave(chave, sessaoId, formato),
-    config,
-    { pesoKg, reserva: await reservaDaChave(chave, config, sessaoId) },
+    { ...(await contextoDaChave(chave, config, formato, sessaoId)), config, pesoKg, semanaLeve },
   )
   return db.transaction('rw', db.series, async () => {
     const existentes = await db.series.where('sessaoId').equals(sessaoId).toArray()
@@ -718,18 +751,26 @@ export async function trocarExercicio(
   const nomeLimpo = nome.trim()
   const chave = normalizarNome(nomeLimpo)
   const grupo = noCatalogo(nomeLimpo)?.grupo ?? grupoAutomatico(nomeLimpo)
-  const { config, tempo, formato, pesoKg } = await registroDoExercicio(nomeLimpo, sessaoId)
-  const ultimas = await ultimasSeriesDaChave(chave, sessaoId, formato)
+  const { config, tempo, formato, pesoKg, semanaLeve } = await registroDoExercicio(
+    nomeLimpo,
+    sessaoId,
+  )
+  const ultima = await ultimaVez(chave, sessaoId, formato)
   return db.transaction('rw', db.series, db.exercicios, async () => {
     const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
       .filter((s) => s.ordemExercicio === ordemExercicio)
       .sort((a, b) => a.ordem - b.ordem)
     const pendentes = doExercicio.filter((s) => !s.feita)
-    const valores = valoresDasSeries(
+    const valores = prepararSeries(
       { ...PLANO_VAZIO, tipo: tempo ? 'tempo' : 'reps' },
-      ultimas,
-      config,
-      { pesoKg, quantidade: pendentes.length },
+      {
+        ultimas: ultima.series,
+        ultimaData: ultima.data,
+        config,
+        pesoKg,
+        semanaLeve,
+        quantidade: pendentes.length,
+      },
     )
     for (const [i, s] of pendentes.entries()) {
       const original = s.trocadoDe ?? s.chave
@@ -740,6 +781,7 @@ export async function trocarExercicio(
         trocadoDe: original === chave ? null : original,
         exercicioId: naFicha ? s.exercicioId : null,
         ...SEM_FORMATO,
+        leve: undefined,
         ...valores[i],
         reps: tempo ? null : (valores[i].reps ?? s.reps),
       })
@@ -750,7 +792,13 @@ export async function trocarExercicio(
       plano = (await db.exercicios.get(exercicioId)) ?? null
       if (plano) {
         const faixa = (plano.tipo === 'tempo') === tempo ? {} : faixaDoTipo(tempo)
-        await db.exercicios.update(plano.id, { nome: nomeLimpo, chave, grupo, ...faixa })
+        await db.exercicios.update(plano.id, {
+          nome: nomeLimpo,
+          chave,
+          grupo,
+          ...faixa,
+          ...(plano.recomecarCom && { recomecarCom: null }),
+        })
       }
     }
     return { series: pendentes, plano }

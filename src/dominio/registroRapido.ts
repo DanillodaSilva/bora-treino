@@ -2,6 +2,7 @@ import type {
   ConfigUnidade,
   DataISO,
   ExercicioPlano,
+  SemanaLeve,
   Serie,
   Sessao,
   Treino,
@@ -22,7 +23,8 @@ import {
   unidadeDaCarga,
   valorNaUnidade,
 } from './unidades'
-import { valoresDasSeries } from './valoresSerie'
+import { semanaLeveEm } from './estagnacao'
+import { prepararSeries } from './prepararSeries'
 
 export type ModoRegistroRapido = 'andamento' | 'diaTodo'
 
@@ -92,6 +94,12 @@ export function retratoAtivo(e: EntradaAtivo): boolean {
   return e.modo === 'diaTodo' && e.treinoHoje && !e.concluidaHoje
 }
 
+export interface ContextoDaChave {
+  ultimas: Serie[]
+  ultimaData: DataISO | null
+  reserva: number | null
+}
+
 export interface EstadoRetrato {
   ligado: boolean
   modo: ModoRegistroRapido
@@ -101,8 +109,8 @@ export interface EstadoRetrato {
   treinos: Treino[]
   trocas?: TrocaDeDia[]
   exercicios: ExercicioPlano[]
-  ultimas: Map<string, Serie[]>
-  reservas?: Map<string, number | null>
+  contextos: Map<string, ContextoDaChave>
+  semanasLeves?: SemanaLeve[]
   unidades?: Record<string, ConfigUnidade>
 }
 
@@ -144,12 +152,14 @@ export function chaveUltimas(chave: string, formato: FormatoSerie): string {
   return `${chave}|${formato}`
 }
 
+const SEM_CONTEXTO: ContextoDaChave = { ultimas: [], ultimaData: null, reserva: null }
+
 function marcas({ unidade, tempo }: Registro): { unidade?: Unidade; tipo?: 'tempo' } {
   return { ...(tempo && { tipo: 'tempo' }), ...(unidade !== 'kg' && { unidade }) }
 }
 
 function ultimaDe(estado: EstadoRetrato, chave: string, r: Registro): string | null {
-  const anteriores = estado.ultimas.get(chaveUltimas(chave, r.formato)) ?? []
+  const anteriores = estado.contextos.get(chaveUltimas(chave, r.formato))?.ultimas ?? []
   return textoUltima(naUnidade(anteriores, r.unidade), fmtNaUnidade(r.unidade))
 }
 
@@ -161,13 +171,19 @@ function valoresDoRetrato(s: ValoresSerie, { unidade, tempo }: Registro) {
   }
 }
 
-function sugeridas(estado: EstadoRetrato, ex: ExercicioPlano, r: Registro, quantidade?: number) {
-  return valoresDasSeries(
-    ex,
-    estado.ultimas.get(chaveUltimas(ex.chave, r.formato)) ?? [],
-    configDaChave({ unidades: estado.unidades }, ex.chave),
-    { quantidade, reserva: estado.reservas?.get(ex.chave) ?? null },
-  ).map((v) => valoresDoRetrato(v, r))
+function sugeridas(
+  estado: EstadoRetrato,
+  ex: ExercicioPlano,
+  r: Registro,
+  hoje: DataISO,
+  quantidade?: number,
+) {
+  return prepararSeries(ex, {
+    ...(estado.contextos.get(chaveUltimas(ex.chave, r.formato)) ?? SEM_CONTEXTO),
+    config: configDaChave({ unidades: estado.unidades }, ex.chave),
+    semanaLeve: !!semanaLeveEm(estado.semanasLeves, ex.chave, hoje),
+    quantidade,
+  }).map((v) => valoresDoRetrato(v, r))
 }
 
 function blocosDaSessao(seriesSessao: Serie[]) {
@@ -227,20 +243,25 @@ function exerciciosDaSessao(estado: EstadoRetrato): SemVez[] {
   })
 }
 
-function exerciciosDoPlano(estado: EstadoRetrato, planos: ExercicioPlano[]): SemVez[] {
+function exerciciosDoPlano(
+  estado: EstadoRetrato,
+  planos: ExercicioPlano[],
+  hoje: DataISO,
+): SemVez[] {
   return porOrdem(planos).map((ex, ordem) => {
     const registro = registroDe(estado, ex.chave, ex.tipo === 'tempo')
+    const series = sugeridas(estado, ex, registro, hoje)
     return {
       exercicioId: ex.id,
       chave: ex.chave,
       nome: ex.nome,
       ordem,
-      seriesPlanejadas: ex.series,
+      seriesPlanejadas: series.length,
       incrementoKg: planoNaUnidade(ex, registro.unidade).incrementoKg,
       ...marcas(registro),
       conjunto: ex.conjunto ?? null,
       ultima: ultimaDe(estado, ex.chave, registro),
-      series: sugeridas(estado, ex, registro).map((v, i) => ({
+      series: series.map((v, i) => ({
         ordem: i,
         feita: false,
         pulada: false,
@@ -267,13 +288,13 @@ export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
   const exercicios = estado.sessao
     ? exerciciosDaSessao(estado)
     : ativo
-      ? exerciciosDoPlano(estado, doTreino)
+      ? exerciciosDoPlano(estado, doTreino, hoje)
       : []
   const outrosTreinos = porOrdem(estado.treinos.filter((t) => t.id !== treino?.id))
   const outros = outrosTreinos.flatMap((t) =>
     porOrdem(estado.exercicios.filter((e) => e.treinoId === t.id)).map((ex) => {
       const registro = registroDe(estado, ex.chave, ex.tipo === 'tempo')
-      const [sugerida] = sugeridas(estado, ex, registro, 1)
+      const [sugerida] = sugeridas(estado, ex, registro, hoje, 1)
       return {
         exercicioId: ex.id,
         chave: ex.chave,
@@ -310,7 +331,7 @@ export interface ChaveDoRetrato {
   formato: FormatoSerie
 }
 
-export function chavesDoRetrato(estado: Omit<EstadoRetrato, 'ultimas'>): ChaveDoRetrato[] {
+export function chavesDoRetrato(estado: Omit<EstadoRetrato, 'contextos'>): ChaveDoRetrato[] {
   const usadas = [
     ...blocosDaSessao(estado.seriesSessao).map((b) => ({
       chave: b.referencia.chave,
