@@ -1,31 +1,38 @@
 import type { Perfil } from '@/tipos'
 
-type Campos = Pick<Perfil, 'missoesDesde' | 'medalhasVistas'>
+const LISTAS = ['medalhasVistas', 'resumosVistos'] as const
+
+type Campos = Pick<Perfil, 'missoesDesde' | (typeof LISTAS)[number]>
 
 type Linha = Partial<Campos> | Record<string, unknown> | undefined
 
-function camposDe(linha: Linha): Partial<Campos> {
-  const l = (linha ?? {}) as Partial<Campos>
-  return {
+function camposDe(linha: Linha): Campos {
+  const l = (linha ?? {}) as Campos
+  const campos: Campos = {
     missoesDesde: typeof l.missoesDesde === 'string' ? l.missoesDesde : undefined,
-    medalhasVistas: Array.isArray(l.medalhasVistas) ? l.medalhasVistas : undefined,
   }
+  for (const nome of LISTAS) campos[nome] = Array.isArray(l[nome]) ? l[nome] : undefined
+  return campos
 }
 
-export function mesclarMotivacao(linhaA: Linha, linhaB: Linha): Campos {
+export function mesclarPerfil(linhaA: Linha, linhaB: Linha): Campos {
   const a = camposDe(linhaA)
   const b = camposDe(linhaB)
   const desde = [a.missoesDesde, b.missoesDesde].filter((d): d is string => !!d).sort()[0]
-  const vistas = [...new Set([...(a.medalhasVistas ?? []), ...(b.medalhasVistas ?? [])])]
   const resultado: Campos = {}
   if (desde) resultado.missoesDesde = desde
-  if (vistas.length) resultado.medalhasVistas = vistas
+  for (const nome of LISTAS) {
+    const unidas = [...new Set([...(a[nome] ?? []), ...(b[nome] ?? [])])]
+    if (unidas.length) resultado[nome] = unidas
+  }
   return resultado
 }
 
 export function acrescentaAlgo(linha: Linha, mesclado: Campos): boolean {
   const base = camposDe(linha)
   if (mesclado.missoesDesde !== base.missoesDesde) return true
-  const vistas = new Set(base.medalhasVistas ?? [])
-  return (mesclado.medalhasVistas ?? []).some((id) => !vistas.has(id))
+  return LISTAS.some((nome) => {
+    const tem = new Set(base[nome] ?? [])
+    return (mesclado[nome] ?? []).some((id) => !tem.has(id))
+  })
 }

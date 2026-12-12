@@ -91,6 +91,15 @@ export async function marcarMedalhasVistas(ids: string[]): Promise<void> {
   })
 }
 
+export async function marcarResumoVisto(mes: string): Promise<void> {
+  await db.transaction('rw', db.perfil, async () => {
+    const perfil = await db.perfil.get('perfil')
+    const vistos = perfil?.resumosVistos ?? []
+    if (perfil && !vistos.includes(mes))
+      await db.perfil.update('perfil', { resumosVistos: [...vistos, mes] })
+  })
+}
+
 export async function usarItemDeMedalha(id: string): Promise<void> {
   const item = itemPorId(id)
   if (!item?.medalha) return

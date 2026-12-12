@@ -8,6 +8,7 @@ import { molaSuave } from '@/app/movimento'
 import { Capi } from '@/components/capi/Capi'
 import { useMissoes } from '@/app/useMissoes'
 import { CartaoMissoes } from '@/components/motivacao/CartaoMissoes'
+import { AvisoResumo } from '@/components/resumo/AvisoResumo'
 import { ChipSemanas, FolhaSemanas } from '@/components/motivacao/Semanas'
 import { semanasSeguidas } from '@/dominio/semanas'
 import { DURACAO_ESTREIA_MS, msDesdeEstreia, useEstreiaHumor } from '@/components/capi/estreia'
@@ -148,6 +149,7 @@ export default function Hoje() {
       </header>
 
       <div className="flex flex-col gap-3">
+        {perfil && <AvisoResumo perfil={perfil} sessoes={sessoes} hoje={hoje} />}
         <CartaoCapi
           key={mascote.humor}
           nome={perfil?.nomeMascote ?? 'Capi'}

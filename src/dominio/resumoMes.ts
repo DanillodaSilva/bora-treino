@@ -16,6 +16,7 @@ import { semanasSeguidas } from './semanas'
 export type MesISO = string
 
 export const TONELADAS_POR_ELEFANTE = 6
+export const DIAS_DE_AVISO = 7
 
 type SessaoResumo = Pick<Sessao, 'id' | 'data' | 'tipo' | 'status' | 'inicio' | 'fim'> & {
   cardioMin?: number | null
@@ -91,6 +92,17 @@ export function mesesComResumo(
   const atual = mesDe(hoje)
   const meses = new Set(sessoes.filter((s) => s.status === 'concluida').map((s) => mesDe(s.data)))
   return [...meses].filter((m) => m < atual).sort((a, b) => b.localeCompare(a))
+}
+
+export function resumoParaAvisar(
+  sessoes: Pick<Sessao, 'data' | 'status'>[],
+  vistos: MesISO[],
+  hoje: DataISO,
+): MesISO | null {
+  if (Number(hoje.slice(8)) > DIAS_DE_AVISO) return null
+  const anterior = mesDe(somarMeses(inicioMes(hoje), -1))
+  const teveTreino = sessoes.some((s) => s.status === 'concluida' && mesDe(s.data) === anterior)
+  return teveTreino && !vistos.includes(anterior) ? anterior : null
 }
 
 function recordesDoMes(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes[] {

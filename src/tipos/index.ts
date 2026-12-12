@@ -37,6 +37,7 @@ export interface Perfil {
   compras?: string[]
   missoesDesde?: DataISO
   medalhasVistas?: string[]
+  resumosVistos?: string[]
   visual?: ItensEquipados
   metaSeries?: MetaSeries | null
 }

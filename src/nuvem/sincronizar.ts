@@ -15,7 +15,7 @@ import {
   ErroDeRede,
   type RepositorioNuvem,
 } from './repositorio'
-import { acrescentaAlgo, mesclarMotivacao } from './mesclarPerfil'
+import { acrescentaAlgo, mesclarPerfil } from './mesclarPerfil'
 import { SEM_INTERNET } from './status'
 
 export const LOTE_ENVIO = 400
@@ -115,7 +115,7 @@ async function juntarPerfilDaNuvem(banco: BancoBora, repo: RepositorioNuvem, uid
   if (!local || !pendente(local)) return
   const nuvem = await repo.perfilDaNuvem(uid)
   if (!nuvem) return
-  const mesclado = mesclarMotivacao(local, nuvem)
+  const mesclado = mesclarPerfil(local, nuvem)
   if (!acrescentaAlgo(local, mesclado)) return
   await banco.transaction('rw', banco.perfil, async (tx) => {
     transacaoSemMarcas(tx)
@@ -172,7 +172,7 @@ export async function aplicarDocumentos(banco: BancoBora, docs: readonly Documen
       const ehPerfil = doc.tabela === 'perfil' && !doc.excluido && !!doc.dados
       if (local?.atualizadoEm && local.atualizadoEm > doc.atualizadoEm) {
         if (ehPerfil) {
-          const mesclado = mesclarMotivacao(local, doc.dados!)
+          const mesclado = mesclarPerfil(local, doc.dados!)
           if (acrescentaAlgo(local, mesclado)) {
             await t.put({ ...local, ...mesclado, atualizadoEm: agora().toISOString() })
           }
@@ -183,7 +183,7 @@ export async function aplicarDocumentos(banco: BancoBora, docs: readonly Documen
       if (doc.excluido) {
         if (local) await t.delete(doc.id)
       } else if (doc.dados) {
-        const mesclado = ehPerfil && local ? mesclarMotivacao(local, doc.dados) : null
+        const mesclado = ehPerfil && local ? mesclarPerfil(local, doc.dados) : null
         const mudou = !!mesclado && acrescentaAlgo(doc.dados, mesclado)
         await t.put({
           ...doc.dados,
