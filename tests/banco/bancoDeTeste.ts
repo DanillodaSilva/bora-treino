@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import amigos from '../../supabase/amigos.sql?raw'
 import esquema from '../../supabase/esquema.sql?raw'
+import fichas from '../../supabase/fichas.sql?raw'
 
 const SUPABASE = `
   create role anon nologin;
@@ -28,6 +29,7 @@ export class BancoDeTeste {
     for (let vez = 0; vez < 2; vez++) {
       await pg.exec(esquema)
       await pg.exec(amigos)
+      await pg.exec(fichas)
     }
     return new BancoDeTeste(pg)
   }
