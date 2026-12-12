@@ -57,6 +57,7 @@ Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de
 | `npm run contraste`    | Confere o contraste dos tokens de cor                   |
 | `npm run fixtures`     | Regera os PDFs de teste em `tests/fixtures`             |
 | `npm run site:config`  | Gera `site/config.js` a partir do `.env.local`          |
+| `npm run site:apk`     | Copia o APK de release da versão atual para o site      |
 | `npm run icones`       | Gera ícone e abertura do Android a partir de `assets/`  |
 | `npm run apk`          | Build, sincroniza o Capacitor e gera o APK de depuração |
 
@@ -138,10 +139,11 @@ No plano grátis, o Supabase pausa o projeto depois de 7 dias sem uso. O app con
 
 ## Site
 
-O site fica em `site/`: HTML e CSS estáticos, com a página inicial, a política de privacidade, os termos, a exclusão de conta e a página de nova senha. É publicado na Vercel como o projeto `bora-treino`.
+O site fica em `site/`: HTML e CSS estáticos, com a página inicial, a política de privacidade, os termos, a exclusão de conta, a nova senha, o convite de amizade (`/amigo`) e o download do APK (`/baixar`). É publicado na Vercel como o projeto `bora-treino`.
 
 ```bash
 npm run site:config
+npm run site:apk
 cd site
 vercel
 ```

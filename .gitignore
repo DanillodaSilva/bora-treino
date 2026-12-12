@@ -40,4 +40,5 @@ android/app/google-services.json
 RELATORIO-*.md
 site/.vercel/
 site/config.js
+site/apk/
 site/.taste-skill/
