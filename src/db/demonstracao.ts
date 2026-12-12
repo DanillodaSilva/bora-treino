@@ -18,6 +18,7 @@ export type CenarioDemo =
   | 'embalada'
   | 'meses'
   | 'formatos'
+  | 'perdeu'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -194,6 +195,16 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
           'supino reto com barra': 42.5,
         },
       ),
+    )
+  }
+  if (cenario === 'perdeu') {
+    ficha.criadaEm = '2026-11-23T08:00:00'
+    a.dias = [1]
+    b.dias = [2]
+    c.dias = [3]
+    blocos.push(
+      sessaoDemo(a, exA, '2026-12-07', '07:05', '07:58', REPS_A),
+      sessaoDemo(b, exB, '2026-12-08', '07:00', '07:50', {}),
     )
   }
   if (cenario === 'nivel') {

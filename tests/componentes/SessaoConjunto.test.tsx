@@ -102,6 +102,18 @@ describe('bi-set na sessão', () => {
     expect(await seriesDaSessao(sessao.id)).toHaveLength(3)
   })
 
+  it('"Como fazer" abre no meio do treino e não mexe no descanso', async () => {
+    const user = userEvent.setup()
+    const sessao = await abrir()
+    act(() => useDescanso.getState().iniciar(sessao.id, 90))
+    const antes = useDescanso.getState().fimEm
+    await user.click(await screen.findByRole('button', { name: `Opções de ${REMADA}` }))
+    await user.click(await screen.findByRole('button', { name: 'Como fazer' }))
+    expect(await screen.findByRole('dialog', { name: REMADA })).toBeInTheDocument()
+    expect(screen.getByText('Balançar o tronco para ajudar.')).toBeInTheDocument()
+    expect(useDescanso.getState().fimEm).toBe(antes)
+  })
+
   it('trocar um exercício mantém o conjunto', async () => {
     const sessao = await abrir()
     await screen.findByRole('button', { name: /^Bi-set/ })
