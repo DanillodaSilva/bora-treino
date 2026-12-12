@@ -81,7 +81,7 @@ export default function Amigos() {
         </div>
       )}
 
-      {perfil && guardado && !cartao && <EntradaAmigos perfil={perfil} />}
+      {perfil && guardado && !cartao && <EntradaAmigos perfil={perfil} convidado={!!convite} />}
 
       {cartao && (
         <div className="flex flex-col gap-3">

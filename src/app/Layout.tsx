@@ -7,7 +7,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { NavLink, useLocation, useNavigationType, useOutlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { NavLink, useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom'
 import { ComemoracaoMedalhas } from '@/components/motivacao/ComemoracaoMedalhas'
 import { useEstadoSync } from '@/db/consultas'
 import { useAgora } from '@/lib/useAgora'
@@ -34,6 +35,13 @@ export function Layout() {
   const instante = useAgora(60_000)
   const atrasado = pendenteHaMaisDeUmDia(sync, instante)
   const pedidos = usePedidosRecebidos()
+  const navigate = useNavigate()
+  const convite = useUi((s) => s.convitePendente)
+  useEffect(() => {
+    if (!convite) return
+    useUi.setState({ convitePendente: null })
+    void navigate(`/amigos?convite=${convite}`, { replace: true })
+  }, [convite, navigate])
   const avisos: Record<string, string | false> = {
     '/perfil': atrasado && 'alterações esperando a nuvem',
     '/amigos': pedidos > 0 && `${pedidos} ${pedidos === 1 ? 'pedido novo' : 'pedidos novos'}`,

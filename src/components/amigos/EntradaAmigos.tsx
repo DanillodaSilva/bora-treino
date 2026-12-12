@@ -45,7 +45,7 @@ function ListaVisivel({ titulo, itens, ve }: { titulo: string; itens: string[]; 
   )
 }
 
-export function EntradaAmigos({ perfil }: { perfil: Perfil }) {
+export function EntradaAmigos({ perfil, convidado }: { perfil: Perfil; convidado: boolean }) {
   const navigate = useNavigate()
   const capi = useVisualCapi()
   const primeiroNome = perfil.nome.trim().split(/\s+/)[0].slice(0, APELIDO_MAX)
@@ -82,9 +82,13 @@ export function EntradaAmigos({ perfil }: { perfil: Perfil }) {
           itens={capi.itens}
           acenando
         />
-        <p className="text-heading">Treine com os amigos</p>
+        <p className="text-heading">
+          {convidado ? 'Você recebeu um convite' : 'Treine com os amigos'}
+        </p>
         <p className="max-w-xs text-body text-muted-foreground">
-          Veja quem treinou na semana e mostre a sua Capi. Só entra quem você convidar.
+          {convidado
+            ? 'Entre em Amigos para ver quem chamou você.'
+            : 'Veja quem treinou na semana e mostre a sua Capi. Vocês só se veem quando os dois aceitam.'}
         </p>
       </section>
 

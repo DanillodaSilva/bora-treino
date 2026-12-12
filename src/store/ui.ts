@@ -29,6 +29,7 @@ interface EstadoUi {
   ) => void
   exibicoesHumor: Partial<Record<Humor, { dia: DataISO; em: number }>>
   marcarExibicaoHumor: (humor: Humor, vista: { dia: DataISO; em: number }) => void
+  convitePendente: string | null
   saudeLigada: boolean
   saudeLidaEm: string | null
   missoesVistas: DataISO | null
@@ -63,6 +64,7 @@ export const useUi = create<EstadoUi>()(
       exibicoesHumor: {},
       marcarExibicaoHumor: (humor, vista) =>
         set((s) => ({ exibicoesHumor: { ...s.exibicoesHumor, [humor]: vista } })),
+      convitePendente: null,
       saudeLigada: false,
       saudeLidaEm: null,
       missoesVistas: null,
@@ -85,6 +87,7 @@ export const useUi = create<EstadoUi>()(
         lembreteHora: s.lembreteHora,
         lembreteDias: s.lembreteDias,
         exibicoesHumor: s.exibicoesHumor,
+        convitePendente: s.convitePendente,
         saudeLigada: s.saudeLigada,
         saudeLidaEm: s.saudeLidaEm,
         missoesVistas: s.missoesVistas,

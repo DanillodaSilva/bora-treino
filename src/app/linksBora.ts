@@ -2,6 +2,7 @@ import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect } from 'react'
 import { extrairCodigo } from '@/dominio/amigos'
+import { useUi } from '@/store/ui'
 
 export type DestinoLink =
   { tipo: 'sessao'; id: string } | { tipo: 'treinoHoje' } | { tipo: 'amigo'; codigo: string }
@@ -45,8 +46,9 @@ const tratadores: Partial<Record<DestinoLink['tipo'], Tratador>> = {
   },
   amigo: async (d) => {
     if (d.tipo !== 'amigo') return
+    useUi.setState({ convitePendente: d.codigo })
     const { router } = await import('./router')
-    await router.navigate(`/amigos?convite=${d.codigo}`)
+    await router.navigate('/')
   },
 }
 
