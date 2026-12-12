@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-radius="round" data-buttons="arrow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ficha de treino · Bora</title>
+<meta name="description" content="Abra a ficha de treino no Bora.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Uma ficha de treino para você">
+<meta property="og:description" content="Abra no Bora, confira e comece a treinar.">
+<meta property="og:image" content="https://bora-app-treino.vercel.app/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fafafa">
+<meta name="site-kind" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="css/paginas.css">
+</head>
+<body>
+<header class="nav nav--simples">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <a class="nav__logo" href="./"><span class="mark" data-mark="stack" aria-hidden="true"></span>Bora</a>
+    <nav class="nav__simples" aria-label="Páginas">
+      <a href="privacidade">Privacidade</a>
+      <a href="termos">Termos</a>
+      <a href="excluir-conta">Excluir conta</a>
+    </nav>
+  </div>
+</header>
+<main id="conteudo" class="leitura">
+  <div class="wrap texto">
+    <section data-etapa="ficha" hidden aria-labelledby="ficha-h">
+      <img class="convite__capi" src="img/capi-3.svg" width="160" height="160" alt="">
+      <h1 id="ficha-h">Você recebeu uma ficha de treino</h1>
+      <p class="t-lead">Abra no Bora, o app de treino com a Capi. Você confere tudo antes de salvar.</p>
+      <div class="caixa">
+        <a class="btn btn--primary btn--largo" data-abrir>Abrir no Bora</a>
+        <div class="codigo">
+          <p><span>Código da ficha</span><strong data-codigo translate="no"></strong></p>
+          <button class="btn btn--secondary" type="button" data-copiar>Copiar código</button>
+        </div>
+        <p class="aviso" role="status" aria-live="polite" data-status></p>
+      </div>
+      <h2>O botão não abriu o app?</h2>
+      <p>Abra o Bora, vá em Perfil, toque em Importar nova ficha, depois em Tenho um código, e digite o código.</p>
+      <h2>Ainda não tem o Bora?</h2>
+      <p>O Bora é grátis, para Android. Depois de instalar, abra este link de novo.</p>
+      <p><a class="btn btn--secondary" href="baixar">Baixar o Bora</a></p>
+      <p>O link vale por 30 dias. A ficha não traz cargas nem o nome de quem mandou.</p>
+    </section>
+    <section data-etapa="sem-codigo" aria-labelledby="sem-codigo-h">
+      <h1 id="sem-codigo-h">Este link está incompleto</h1>
+      <p class="t-lead">Peça de novo para quem mandou.</p>
+    </section>
+  </div>
+</main>
+<footer class="rodape">
+  <div class="wrap rodape__linha">
+    <span>&copy; 2026 Bora</span>
+    <a href="./">Início</a>
+    <a href="privacidade">Privacidade</a>
+    <a href="termos">Termos</a>
+    <a href="mailto:contato@bora.example">Contato</a>
+  </div>
+</footer>
+<script type="module" src="js/ficha.js"></script>
+</body>
+</html>
