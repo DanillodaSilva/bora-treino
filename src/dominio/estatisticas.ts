@@ -1,4 +1,4 @@
-import type { DataISO, Grupo, Sessao, Treino } from '@/tipos'
+import type { DataISO, Sessao, Treino } from '@/tipos'
 import {
   diaSemana,
   diasDaSemana,
@@ -90,30 +90,6 @@ export function maiorSequencia(sessoes: SessaoBase[], meta: number, hoje: DataIS
     }
   }
   return maior
-}
-
-export function seriesPorGrupo(
-  series: { grupo: Grupo; data: DataISO }[],
-  hoje: DataISO,
-): { grupo: Grupo; atual: number; media: number }[] {
-  const atual = inicioSemana(hoje)
-  const anteriores = semanasAnteriores(hoje, 4)
-  const mapa = new Map<Grupo, { atual: number; anteriores: number }>()
-  for (const s of series) {
-    const semana = inicioSemana(s.data)
-    const item = mapa.get(s.grupo) ?? { atual: 0, anteriores: 0 }
-    if (semana === atual) item.atual++
-    else if (anteriores.includes(semana)) item.anteriores++
-    else continue
-    mapa.set(s.grupo, item)
-  }
-  return [...mapa.entries()]
-    .map(([grupo, v]) => ({
-      grupo,
-      atual: v.atual,
-      media: Math.round((v.anteriores / 4) * 10) / 10,
-    }))
-    .sort((a, b) => b.atual - a.atual || b.media - a.media)
 }
 
 export type EstadoDia = 'treinou' | 'descanso' | 'perdido' | 'futuro'

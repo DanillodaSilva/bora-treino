@@ -17,15 +17,9 @@ import {
   type Historico,
 } from '@/db/consultas'
 import { dataCurta, hojeISO } from '@/dominio/datas'
-import {
-  destaquesCargas,
-  frequenciaSemanal,
-  mapaConstancia,
-  seriesPorGrupo,
-} from '@/dominio/estatisticas'
+import { destaquesCargas, frequenciaSemanal, mapaConstancia } from '@/dominio/estatisticas'
 import { semanasSeguidas } from '@/dominio/semanas'
-import { fmtInteiro, fmtVolume, numeroCarga } from '@/dominio/formatos'
-import { NOMES_GRUPO } from '@/dominio/grupos'
+import { fmtInteiro, fmtVolume } from '@/dominio/formatos'
 import { historicoPorChave, variacaoPct } from '@/dominio/progressao'
 import { useAgora } from '@/lib/useAgora'
 import type { DataISO, Perfil } from '@/tipos'
@@ -64,7 +58,7 @@ export default function Progresso() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="musculos" className="mt-2">
-          <PainelMusculos perfil={perfil} historico={historico} hoje={hoje} />
+          <PainelMusculos perfil={perfil} ficha={ficha} historico={historico} hoje={hoje} />
         </TabsContent>
         <TabsContent value="cargas" className="mt-2">
           <Cargas ficha={ficha} historico={historico} hoje={hoje} />
@@ -222,13 +216,6 @@ function Constancia({
   const dados = useMemo(() => {
     const desde = hojeISO(new Date(perfil.criadoEm))
     const treinos = ficha?.treinos ?? []
-    const datas = new Map(
-      historico.sessoes.filter((s) => s.status === 'concluida').map((s) => [s.id, s.data]),
-    )
-    const comGrupo = historico.series.flatMap((s) => {
-      const data = datas.get(s.sessaoId)
-      return s.feita && data ? [{ grupo: s.grupo, data }] : []
-    })
     const seguidas = semanasSeguidas(historico.sessoes, perfil.diasPorSemana, hoje)
     return {
       semanas: frequenciaSemanal(historico.sessoes, hoje, 12).map((w) => ({
@@ -236,11 +223,6 @@ function Constancia({
         dias: w.dias,
       })),
       mapa: mapaConstancia(historico.sessoes, treinos, hoje, 16, desde),
-      grupos: seriesPorGrupo(comGrupo, hoje).map((g) => ({
-        rotulo: NOMES_GRUPO[g.grupo],
-        atual: g.atual,
-        media: g.media,
-      })),
       atual: seguidas.semanas,
       maior: seguidas.maior,
     }
@@ -280,28 +262,6 @@ function Constancia({
         </h2>
         <p className="px-1 text-label text-muted-foreground">Últimas 16 semanas</p>
         <MapaConstancia dias={dados.mapa} />
-      </section>
-
-      <section className="cartao flex flex-col gap-2 p-3" aria-labelledby="titulo-grupos">
-        <h2 id="titulo-grupos" className="px-1 text-heading">
-          Séries por grupo muscular
-        </h2>
-        {dados.grupos.length ? (
-          <Barras
-            titulo="Séries por grupo muscular: semana atual e média das 4 anteriores"
-            horizontal
-            dados={dados.grupos}
-            series={[
-              { chave: 'atual', nome: 'Esta semana', cor: COR.serie1 },
-              { chave: 'media', nome: 'Média de 4 semanas', cor: COR.serie2 },
-            ]}
-            formatar={(v) => numeroCarga(v)}
-          />
-        ) : (
-          <p className="px-1 pb-1 text-label text-muted-foreground">
-            As séries feitas nas últimas 5 semanas aparecem aqui.
-          </p>
-        )}
       </section>
     </div>
   )

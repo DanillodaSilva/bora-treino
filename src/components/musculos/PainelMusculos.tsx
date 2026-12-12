@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { MapaCorpo } from '@/components/graficos/MapaCorpo'
+import { SeriesPorMusculo } from '@/components/graficos/SeriesPorMusculo'
 import { Segmentado } from '@/components/shared/Segmentado'
 import { Button } from '@/components/ui/button'
-import type { Historico } from '@/db/consultas'
+import type { FichaCompleta, Historico } from '@/db/consultas'
 import { diaSemana } from '@/dominio/datas'
 import {
   GRUPOS_MUSCULO,
@@ -28,11 +29,12 @@ const QUANDO: Record<PeriodoMusculos, string> = {
 
 interface Props {
   perfil: Perfil
+  ficha: FichaCompleta | null
   historico: Historico
   hoje: DataISO
 }
 
-export function PainelMusculos({ perfil, historico, hoje }: Props) {
+export function PainelMusculos({ perfil, ficha, historico, hoje }: Props) {
   const [periodo, setPeriodo] = useState<PeriodoMusculos>('semana')
   const [alvo, setAlvo] = useState<AlvoMusculo | null>(null)
   const { sessoes, series } = historico
@@ -41,6 +43,10 @@ export function PainelMusculos({ perfil, historico, hoje }: Props) {
   const total = useMemo(
     () => seriesDoPeriodo(series, sessoes, periodo, hoje),
     [series, sessoes, periodo, hoje],
+  )
+  const gruposDaFicha = useMemo(
+    () => Object.values(ficha?.exercicios ?? {}).flatMap((lista) => lista.map((e) => e.grupo)),
+    [ficha],
   )
   const temTreino = sessoes.some((s) => s.status === 'concluida')
   const vazio = GRUPOS_MUSCULO.every((g) => total[g] === 0)
@@ -86,6 +92,15 @@ export function PainelMusculos({ perfil, historico, hoje }: Props) {
           <p className="text-center text-label text-muted-foreground">Média por semana</p>
         )}
       </section>
+
+      <SeriesPorMusculo
+        perfil={perfil}
+        series={series}
+        sessoes={sessoes}
+        gruposDaFicha={gruposDaFicha}
+        hoje={hoje}
+        aoTocar={setAlvo}
+      />
 
       <FolhaMusculo
         alvo={alvo}

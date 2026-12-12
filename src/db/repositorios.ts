@@ -24,6 +24,7 @@ import type {
   ExercicioPlano,
   Ficha,
   Id,
+  MetaSeries,
   Perfil,
   Pesagem,
   Serie,
@@ -37,6 +38,10 @@ export async function obterPerfil(): Promise<Perfil | undefined> {
 
 export async function salvarPerfil(p: Perfil): Promise<void> {
   await db.perfil.put(p)
+}
+
+export async function definirMetaSeries(metaSeries: MetaSeries | null): Promise<void> {
+  await db.perfil.update('perfil', { metaSeries })
 }
 
 export async function definirUnidade(chave: string, config: ConfigUnidade): Promise<void> {

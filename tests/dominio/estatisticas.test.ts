@@ -12,7 +12,6 @@ import {
   semanaAtual,
   semanasAnteriores,
   sequencia,
-  seriesPorGrupo,
 } from '@/dominio/estatisticas'
 import type { DiaSemana } from '@/tipos'
 
@@ -132,22 +131,6 @@ describe('aderencia', () => {
   it('considera as 4 semanas anteriores', () => {
     const sessoes = [concluida('2026-10-12'), concluida('2026-10-14'), concluida('2026-10-16')]
     expect(aderencia(sessoes, treinos, '2026-11-10')).toBe(25)
-  })
-})
-
-describe('seriesPorGrupo', () => {
-  it('separa semana atual e média das anteriores', () => {
-    const series = [
-      { grupo: 'peito' as const, data: '2026-11-03' },
-      { grupo: 'peito' as const, data: '2026-11-04' },
-      { grupo: 'peito' as const, data: '2026-10-27' },
-      { grupo: 'peito' as const, data: '2026-10-20' },
-      { grupo: 'costas' as const, data: '2026-10-27' },
-      { grupo: 'costas' as const, data: '2026-01-01' },
-    ]
-    const resultado = seriesPorGrupo(series, '2026-11-05')
-    expect(resultado[0]).toEqual({ grupo: 'peito', atual: 2, media: 0.5 })
-    expect(resultado[1]).toEqual({ grupo: 'costas', atual: 0, media: 0.3 })
   })
 })
 

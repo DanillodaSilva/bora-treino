@@ -120,6 +120,15 @@ export function corDoMapa(series: number, meta: MetaSeries): CorMapa {
   return situacao === 'abaixo' ? 'pouco' : situacao
 }
 
+export function linhasDaSemana(
+  total: Record<Grupo, number>,
+  gruposDaFicha: Grupo[],
+): { grupo: GrupoMusculo; series: number }[] {
+  return GRUPOS_MUSCULO.filter((g) => total[g] > 0 || gruposDaFicha.includes(g))
+    .map((grupo) => ({ grupo, series: total[grupo] }))
+    .sort((a, b) => b.series - a.series)
+}
+
 export interface DetalheMusculo {
   ultimaVez: DataISO | null
   exercicios: { chave: string; nome: string; series: number }[]
