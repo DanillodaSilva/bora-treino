@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import { pedirPersistencia } from '@/db/banco'
+import { converterFichasUmaVez } from '@/db/converterFichas'
 import { aplicarBarraStatus } from '@/nativo/barraStatus'
 import { useTecladoNativo } from '@/nativo/teclado'
 import { iniciarConta } from '@/nuvem/conta'
@@ -52,6 +53,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     iniciarConta()
     void pedirPersistencia()
+    void converterFichasUmaVez()
   }, [])
   return (
     <MotionConfig reducedMotion="user">
