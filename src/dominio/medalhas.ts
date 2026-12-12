@@ -222,7 +222,18 @@ export interface EntradaMedalhas {
   sessoes: (Pick<Sessao, 'id' | 'data' | 'tipo' | 'status' | 'inicio' | 'fim'> & {
     cardioMin?: number | null
   })[]
-  series: Pick<Serie, 'sessaoId' | 'chave' | 'cargaKg' | 'reps' | 'feita'>[]
+  series: Pick<
+    Serie,
+    | 'sessaoId'
+    | 'chave'
+    | 'cargaKg'
+    | 'reps'
+    | 'feita'
+    | 'corpoKg'
+    | 'ajusteKg'
+    | 'segundos'
+    | 'quedas'
+  >[]
   pesagens: Pick<Pesagem, 'data'>[]
   diasPorSemana: number
   hoje: DataISO

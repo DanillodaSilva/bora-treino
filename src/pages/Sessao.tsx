@@ -46,7 +46,7 @@ import {
 import { agora } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
-import { e1rm, ehRecorde, sugestaoCarga, textoUltima } from '@/dominio/progressao'
+import { ehRecorde, melhorDeDuas, sugestaoCarga, textoUltima } from '@/dominio/progressao'
 import { configDaChave, fmtNaUnidade, naUnidade, planoNaUnidade } from '@/dominio/unidades'
 import { avisoDescanso } from '@/dominio/descanso'
 import { cn } from '@/lib/utils'
@@ -102,9 +102,7 @@ function recordesPorBloco(blocos: Bloco[], historico: Record<string, HistoricoCh
     let melhor: Serie | null = null
     for (const s of b.series) {
       if (!s.feita || !ehRecorde(s, anteriores)) continue
-      const valor = e1rm(s.cargaKg, s.reps) ?? s.cargaKg ?? 0
-      const atual = melhor ? (e1rm(melhor.cargaKg, melhor.reps) ?? melhor.cargaKg ?? 0) : -1
-      if (valor > atual) melhor = s
+      melhor = melhor ? melhorDeDuas(melhor, s) : s
     }
     if (melhor) ids.add(melhor.id)
   }

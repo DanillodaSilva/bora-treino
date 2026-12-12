@@ -9,7 +9,15 @@ export type CorMapa = 'nada' | 'pouco' | 'na_meta' | 'acima'
 
 export type SerieMusculo = Pick<
   Serie,
-  'sessaoId' | 'chave' | 'nomeExercicio' | 'grupo' | 'cargaKg' | 'placas' | 'reps' | 'feita'
+  | 'sessaoId'
+  | 'chave'
+  | 'nomeExercicio'
+  | 'grupo'
+  | 'cargaKg'
+  | 'placas'
+  | 'reps'
+  | 'feita'
+  | 'segundos'
 >
 export type SessaoMusculo = Pick<Sessao, 'id' | 'data' | 'status'>
 
@@ -40,6 +48,7 @@ export function limitarMeta(meta: MetaSeries): MetaSeries {
 
 export function serieConta(s: SerieMusculo): boolean {
   if (!s.feita) return false
+  if (s.segundos !== null && s.segundos !== undefined) return s.segundos >= 1
   return (s.reps ?? 0) >= 1 || s.cargaKg !== null || (s.placas ?? null) !== null
 }
 

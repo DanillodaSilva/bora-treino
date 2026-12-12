@@ -2,7 +2,7 @@ import type { DataISO, DiaSemana, EstadoMascote, Humor, Serie, Sessao, Treino } 
 import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
 import { diasPlanejados } from './plano'
 import { semanasSeguidas } from './semanas'
-import { e1rm, ehRecordeSobre, somarMaximos, type Maximos, type SerieBase } from './progressao'
+import { ehRecordeSobre, melhorDeDuas, somarMaximos, type Maximos } from './progressao'
 
 export const LIMITES = [0, 30, 80, 160, 280, 450, 700, 1000, 1400, 2000]
 
@@ -23,7 +23,18 @@ export const XP = { treino: 10, registro: 5, recorde: 5, meta: 20 }
 export const JANELA_COMEMORACAO_MIN = 30
 
 type SessaoBase = Pick<Sessao, 'id' | 'data' | 'tipo' | 'status' | 'inicio' | 'fim'>
-type SerieBaseXp = Pick<Serie, 'sessaoId' | 'chave' | 'cargaKg' | 'reps' | 'feita'>
+type SerieBaseXp = Pick<
+  Serie,
+  | 'sessaoId'
+  | 'chave'
+  | 'cargaKg'
+  | 'reps'
+  | 'feita'
+  | 'corpoKg'
+  | 'ajusteKg'
+  | 'segundos'
+  | 'quedas'
+>
 
 export interface EntradaMascote {
   sessoes: SessaoBase[]
@@ -74,7 +85,9 @@ export function registroCompleto(sessao: SessaoBase, series: SerieBaseXp[]): boo
   if (sessao.tipo !== 'completa') return false
   const daSessao = series.filter((s) => s.sessaoId === sessao.id)
   if (!daSessao.length) return false
-  const preenchidas = daSessao.filter((s) => s.feita && (s.cargaKg !== null || s.reps !== null))
+  const preenchidas = daSessao.filter(
+    (s) => s.feita && (s.cargaKg !== null || s.reps !== null || !!s.segundos),
+  )
   return preenchidas.length / daSessao.length >= 0.8
 }
 
@@ -244,16 +257,10 @@ export function recordesDaSessao<T extends SerieBaseXp>(
     if (s.sessaoId !== sessaoId || !s.feita) continue
     if (!ehRecordeSobre(s, maximos.get(s.chave))) continue
     const atual = melhorPorChave.get(s.chave)
-    if (!atual || (e1rmDe(s) ?? s.cargaKg ?? 0) > (e1rmDe(atual) ?? atual.cargaKg ?? 0)) {
-      melhorPorChave.set(s.chave, s)
-    }
+    melhorPorChave.set(s.chave, atual ? melhorDeDuas(atual, s) : s)
   }
   resultado.push(...melhorPorChave.values())
   return resultado
-}
-
-function e1rmDe(s: SerieBase): number | null {
-  return e1rm(s.cargaKg, s.reps)
 }
 
 export function xpDaSessao(entrada: Omit<EntradaMascote, 'agora' | 'treinos'>, sessaoId: string) {

@@ -43,7 +43,16 @@ export type SessaoMissao = Pick<Sessao, 'id' | 'data' | 'status' | 'tipo' | 'ini
 }
 export type SerieMissao = Pick<
   Serie,
-  'sessaoId' | 'chave' | 'grupo' | 'cargaKg' | 'reps' | 'feita'
+  | 'sessaoId'
+  | 'chave'
+  | 'grupo'
+  | 'cargaKg'
+  | 'reps'
+  | 'feita'
+  | 'corpoKg'
+  | 'ajusteKg'
+  | 'segundos'
+  | 'quedas'
 > & { origemId?: string | null }
 
 export interface DadosMissoes {
