@@ -16,6 +16,7 @@ export const SEGUNDOS_PADRAO = 30
 export const SEGUNDOS_MIN = 5
 export const SEGUNDOS_MAX = 600
 export const PASSO_SEGUNDOS = 5
+export const FAIXA_PADRAO = { segMin: 30, segMax: 45 }
 
 type Marcadores = Pick<ValoresSerie, 'ajusteKg' | 'segundos'>
 

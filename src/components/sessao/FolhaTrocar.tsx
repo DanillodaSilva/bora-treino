@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input'
 import { ultimaVezDaChave } from '@/db/repositorios'
 import { equivalentes, NOMES_EQUIPAMENTO, type ExercicioCatalogo } from '@/dominio/equivalentes'
 import { fmtInteiro, numeroCarga } from '@/dominio/formatos'
+import { formatoDaSerie } from '@/dominio/formatoSerie'
+import { textoUltima } from '@/dominio/progressao'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -20,13 +22,12 @@ interface Props {
 
 function UltimaVez({ chave, sessaoId }: { chave: string; sessaoId: string }) {
   const ultima = useLiveQuery(() => ultimaVezDaChave(chave, sessaoId), [chave, sessaoId])
-  if (!ultima || ultima.cargaKg === null) return null
+  if (!ultima) return null
+  const emCarga = formatoDaSerie(ultima) === 'carga'
+  if (emCarga && ultima.cargaKg === null) return null
   const reps = ultima.reps === null ? '' : ` × ${fmtInteiro(ultima.reps)}`
-  return (
-    <span className="tabular text-micro text-muted-foreground">
-      Última vez: {numeroCarga(ultima.cargaKg)} kg{reps}
-    </span>
-  )
+  const texto = emCarga ? `${numeroCarga(ultima.cargaKg ?? 0)} kg${reps}` : textoUltima([ultima])
+  return <span className="tabular text-micro text-muted-foreground">Última vez: {texto}</span>
 }
 
 function Lista({

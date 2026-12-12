@@ -49,13 +49,21 @@ const perfil = z.object({
   nomeMascote: z.string(),
   criadoEm: z.string(),
   unidades: z
-    .record(z.string(), z.object({ unidade: z.enum(['kg', 'placa']), kgPorPlaca: numNulo }))
+    .record(
+      z.string(),
+      z.object({
+        unidade: z.enum(['kg', 'placa', 'corpo']),
+        kgPorPlaca: numNulo,
+        pctCorpo: numNulo.optional(),
+      }),
+    )
     .optional(),
   compras: z.array(z.string()).optional(),
   missoesDesde: data.optional(),
   medalhasVistas: z.array(z.string()).optional(),
   resumosVistos: z.array(z.string()).optional(),
   saudeIgnorados: z.array(z.string()).optional(),
+  corpoIgnorados: z.array(z.string()).optional(),
   metaSeries: z.object({ min: z.number(), max: z.number() }).nullable().optional(),
   visual: z
     .object({
@@ -116,6 +124,10 @@ const exercicio = z.object({
   cargaInicialKg: numNulo,
   incrementoKg: z.number(),
   observacao: textoNulo,
+  tipo: z.enum(['reps', 'tempo']).optional(),
+  segMin: numNulo.optional(),
+  segMax: numNulo.optional(),
+  conjunto: textoNulo.optional(),
 })
 
 const sessao = z.object({
@@ -133,6 +145,13 @@ const sessao = z.object({
     .nullable(),
   notas: textoNulo,
   cardioMin: numNulo.optional(),
+  encurtada: z
+    .object({
+      minutos: z.union([z.literal(20), z.literal(30), z.literal(45)]),
+      seriesOriginais: z.number(),
+    })
+    .nullable()
+    .optional(),
 })
 
 const serie = z.object({
@@ -152,6 +171,20 @@ const serie = z.object({
   feitaEm: textoNulo,
   origemId: textoNulo.optional(),
   trocadoDe: textoNulo.optional(),
+  corpoKg: numNulo.optional(),
+  ajusteKg: numNulo.optional(),
+  segundos: numNulo.optional(),
+  conjunto: textoNulo.optional(),
+  quedas: z
+    .array(
+      z.object({
+        cargaKg: numNulo,
+        placas: numNulo.optional(),
+        ajusteKg: numNulo.optional(),
+        reps: numNulo,
+      }),
+    )
+    .optional(),
 })
 
 const pesagem = z.object({

@@ -27,6 +27,15 @@ export function noFormato<T extends ComCarga>(series: T[], formato: FormatoSerie
     : series.filter((s) => formatoDaSerie(s) === formato)
 }
 
+export function ultimaNoFormato<T extends ComCarga & { sessaoId: string }>(
+  anteriores: T[],
+  formato: FormatoSerie,
+): T[] {
+  const doFormato = noFormato(anteriores, formato)
+  const ultima = doFormato[doFormato.length - 1]
+  return ultima ? doFormato.filter((s) => s.sessaoId === ultima.sessaoId) : []
+}
+
 export function unidadeDaCarga(config: ConfigUnidade, tempo: boolean): ConfigUnidade {
   return tempo && config.unidade === 'corpo' ? KG : config
 }

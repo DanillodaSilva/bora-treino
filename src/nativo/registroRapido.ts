@@ -17,8 +17,9 @@ export interface EntradaRapida {
   ordemExercicio: number
   ordemSerie: number
   cargaKg: number
-  unidade?: 'kg' | 'placa'
+  unidade?: 'kg' | 'placa' | 'corpo'
   reps: number
+  segundos?: number | null
 }
 
 export interface EstadoRegistroRapido {

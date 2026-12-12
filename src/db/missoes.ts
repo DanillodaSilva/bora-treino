@@ -1,14 +1,15 @@
 import { hojeISO } from '@/dominio/datas'
 import { estadoMissoes, sementeMissoes, type RecompensaMissao } from '@/dominio/missoes'
 import { useConta } from '@/nuvem/conta'
+import type { Serie } from '@/tipos'
 import { db } from './banco'
 
-export async function recompensasDoBanco(): Promise<RecompensaMissao[]> {
+export async function recompensasDoBanco(outrasSeries?: Serie[]): Promise<RecompensaMissao[]> {
   const perfil = await db.perfil.get('perfil')
   if (!perfil?.missoesDesde) return []
   const [sessoes, series, pesagens, fichas] = await Promise.all([
     db.sessoes.toArray(),
-    db.series.toArray(),
+    outrasSeries ?? db.series.toArray(),
     db.pesagens.toArray(),
     db.fichas.toArray(),
   ])

@@ -4,18 +4,28 @@ import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
 import { avaliarCompra, itemPorId, saldoDaLoja, type ResultadoCompra } from '@/dominio/loja'
 import { normalizarNome } from '@/dominio/formatos'
+import {
+  cargaEfetiva,
+  pctDoCorpo,
+  pesoNaData,
+  quedasComCorpo,
+  usaPesoDoCorpo,
+} from '@/dominio/corpoNaSerie'
+import { FAIXA_PADRAO, formatoDaSerie, type FormatoSerie } from '@/dominio/formatoSerie'
 import { noCatalogo } from '@/dominio/equivalentes'
 import { grupoAutomatico } from '@/dominio/grupos'
-import { preencher } from '@/dominio/progressao'
+import { melhorSerie } from '@/dominio/progressao'
 import {
   cargaDaSerie,
   cargaDeReserva,
   configDaChave,
   converterSerie,
+  formatoDoRegistro,
   kgDasPlacas,
-  naUnidade,
-  planoNaUnidade,
+  unidadeDaCarga,
+  valorNaUnidade,
 } from '@/dominio/unidades'
+import { SEM_FORMATO, valoresDasSeries } from '@/dominio/valoresSerie'
 import type {
   ConfigUnidade,
   DataISO,
@@ -25,6 +35,7 @@ import type {
   Ficha,
   Id,
   MetaSeries,
+  MinutosPressa,
   Perfil,
   Pesagem,
   Serie,
@@ -44,21 +55,81 @@ export async function definirMetaSeries(metaSeries: MetaSeries | null): Promise<
   await db.perfil.update('perfil', { metaSeries })
 }
 
-export async function definirUnidade(chave: string, config: ConfigUnidade): Promise<void> {
-  await db.transaction('rw', db.perfil, db.series, db.sessoes, async () => {
+export async function definirUnidade(
+  chave: string,
+  config: ConfigUnidade,
+  cargaEraLastro = false,
+): Promise<void> {
+  await db.transaction('rw', db.perfil, db.series, db.sessoes, db.pesagens, async () => {
     const perfil = await db.perfil.get('perfil')
     if (!perfil) return
     await db.perfil.put({ ...perfil, unidades: { ...perfil.unidades, [chave]: config } })
     const emAndamento = await sessaoEmAndamento()
+    const pesoKg = emAndamento ? await pesoDaData(emAndamento.data) : null
     const series = await db.series.where('chave').equals(chave).toArray()
     for (const s of series) {
       if (!s.feita && s.sessaoId === emAndamento?.id) {
-        await db.series.update(s.id, converterSerie(s, config))
-      } else if (s.placas !== null && s.placas !== undefined) {
+        const carga = unidadeDaCarga(config, formatoDaSerie(s) === 'tempo')
+        await db.series.update(s.id, {
+          ...converterSerie(s, carga, pesoKg, cargaEraLastro),
+          ...(s.quedas?.length && carga.unidade !== valorAtual(s) ? { quedas: undefined } : {}),
+        })
+      } else if (config.unidade === 'placa' && s.placas !== null && s.placas !== undefined) {
         await db.series.update(s.id, { cargaKg: kgDasPlacas(s.placas, config.kgPorPlaca) })
       }
     }
   })
+}
+
+export async function pesoDaData(data: DataISO): Promise<number | null> {
+  return pesoNaData(await db.pesagens.toArray(), data)
+}
+
+function valorAtual(s: Serie): ConfigUnidade['unidade'] {
+  if (formatoDaSerie(s) === 'corpo') return 'corpo'
+  return s.placas !== null && s.placas !== undefined ? 'placa' : 'kg'
+}
+
+export async function ligarPesoDoCorpo(nomes: string[]): Promise<void> {
+  const candidatos = [...new Set(nomes.filter(usaPesoDoCorpo))]
+  if (!candidatos.length) return
+  await db.transaction('rw', db.perfil, db.series, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return
+    const novas: Record<string, ConfigUnidade> = {}
+    for (const nome of candidatos) {
+      const chave = normalizarNome(nome)
+      if (perfil.unidades?.[chave]) continue
+      if (await db.series.where('chave').equals(chave).count()) continue
+      novas[chave] = { unidade: 'corpo', kgPorPlaca: null, pctCorpo: pctDoCorpo(nome) }
+    }
+    if (!Object.keys(novas).length) return
+    await db.perfil.put({ ...perfil, unidades: { ...perfil.unidades, ...novas } })
+  })
+}
+
+export async function ignorarPesoDoCorpo(chave: string): Promise<void> {
+  await db.transaction('rw', db.perfil, async () => {
+    const perfil = await db.perfil.get('perfil')
+    const ignorados = perfil?.corpoIgnorados ?? []
+    if (perfil && !ignorados.includes(chave))
+      await db.perfil.update('perfil', { corpoIgnorados: [...ignorados, chave] })
+  })
+}
+
+export async function chaveEhTempo(nome: string, sessaoId?: Id): Promise<boolean> {
+  const chave = normalizarNome(nome)
+  const ficha = await fichaAtiva()
+  const treinos = ficha ? await db.treinos.where('fichaId').equals(ficha.id).primaryKeys() : []
+  const plano = await db.exercicios
+    .where('treinoId')
+    .anyOf(treinos)
+    .filter((e) => e.chave === chave)
+    .first()
+  if (plano) return plano.tipo === 'tempo'
+  const [ultima] = await ultimasSeriesDaChave(chave, sessaoId)
+  if (ultima) return formatoDaSerie(ultima) === 'tempo'
+  return noCatalogo(nome)?.porTempo === true
 }
 
 export async function comprarItem(id: string): Promise<ResultadoCompra> {
@@ -164,6 +235,7 @@ export async function salvarFichaCompleta(
     await db.treinos.bulkPut(treinos)
     await db.exercicios.bulkPut(exercicios)
   })
+  await ligarPesoDoCorpo(exercicios.filter((e) => e.tipo !== 'tempo').map((e) => e.nome))
 }
 
 export async function ativarFicha(id: Id): Promise<void> {
@@ -203,9 +275,11 @@ export async function sessaoEmAndamento(): Promise<Sessao | undefined> {
   return db.sessoes.where('status').equals('em_andamento').first()
 }
 
-async function seriesFeitasPorChave(chave: string, excluirSessaoId?: Id) {
+async function seriesFeitasPorChave(chave: string, excluirSessaoId?: Id, formato?: FormatoSerie) {
   const todas = await db.series.where('chave').equals(chave).toArray()
-  const feitas = todas.filter((s) => s.feita && s.sessaoId !== excluirSessaoId)
+  const feitas = todas.filter(
+    (s) => s.feita && s.sessaoId !== excluirSessaoId && (!formato || formatoDaSerie(s) === formato),
+  )
   const ids = [...new Set(feitas.map((s) => s.sessaoId))]
   const sessoes = (await db.sessoes.bulkGet(ids)).filter(
     (s): s is Sessao => !!s && s.status === 'concluida',
@@ -213,8 +287,12 @@ async function seriesFeitasPorChave(chave: string, excluirSessaoId?: Id) {
   return { feitas, sessoes }
 }
 
-export async function ultimasSeriesDaChave(chave: string, antesDeSessaoId?: Id): Promise<Serie[]> {
-  const { feitas, sessoes } = await seriesFeitasPorChave(chave, antesDeSessaoId)
+export async function ultimasSeriesDaChave(
+  chave: string,
+  antesDeSessaoId?: Id,
+  formato?: FormatoSerie,
+): Promise<Serie[]> {
+  const { feitas, sessoes } = await seriesFeitasPorChave(chave, antesDeSessaoId, formato)
   let candidatas = sessoes
   if (antesDeSessaoId) {
     const ref = await db.sessoes.get(antesDeSessaoId)
@@ -254,22 +332,67 @@ export async function seriesAnterioresDaChave(chave: string, sessaoId: Id): Prom
     .sort((a, b) => ordem.get(a.sessaoId)! - ordem.get(b.sessaoId)! || a.ordem - b.ordem)
 }
 
+export async function montarSeriesDoPlano(
+  sessaoId: Id,
+  exercicios: ExercicioPlano[],
+  data: DataISO,
+): Promise<Serie[]> {
+  const perfil = await obterPerfil()
+  const pesoKg = await pesoDaData(data)
+  const linhas: Serie[] = []
+  const ordenados = [...exercicios].sort((a, b) => a.ordem - b.ordem)
+  for (const [ordemExercicio, ex] of ordenados.entries()) {
+    const config = configDaChave(perfil, ex.chave)
+    const formato = formatoDoRegistro(config.unidade, ex.tipo === 'tempo')
+    const valores = valoresDasSeries(
+      ex,
+      await ultimasSeriesDaChave(ex.chave, undefined, formato),
+      config,
+      { pesoKg, reserva: await reservaDaChave(ex.chave, config) },
+    )
+    valores.forEach((v, ordem) => {
+      linhas.push({
+        id: novoId(),
+        sessaoId,
+        exercicioId: ex.id,
+        nomeExercicio: ex.nome,
+        chave: ex.chave,
+        grupo: ex.grupo,
+        ordemExercicio,
+        ordem,
+        ...v,
+        feita: false,
+        feitaEm: null,
+        ...(ex.conjunto && { conjunto: ex.conjunto }),
+      })
+    })
+  }
+  return linhas
+}
+
+export interface TreinoCurto {
+  minutos: MinutosPressa
+  series: Record<Id, number>
+}
+
 export async function iniciarSessao(
   treino: Treino,
   exercicios: ExercicioPlano[],
   data: DataISO = hojeISO(),
+  curto?: TreinoCurto,
 ): Promise<Sessao> {
-  const ultimas = new Map<string, Serie[]>()
-  const perfil = await obterPerfil()
-  const reservas = new Map<string, number | null>()
-  for (const ex of exercicios) {
-    ultimas.set(ex.id, await ultimasSeriesDaChave(ex.chave))
-    reservas.set(ex.id, await reservaDaChave(ex.chave, configDaChave(perfil, ex.chave)))
-  }
+  const id = novoId()
+  const planejados = curto
+    ? exercicios.flatMap((e) => {
+        const series = curto.series[e.id] ?? e.series
+        return series > 0 ? [{ ...e, series }] : []
+      })
+    : exercicios
+  const linhas = await montarSeriesDoPlano(id, planejados, data)
   return db.transaction('rw', db.sessoes, db.series, async () => {
     if (await sessaoEmAndamento()) throw new Error('Já existe um treino em andamento.')
     const sessao: Sessao = {
-      id: novoId(),
+      id,
       data,
       treinoId: treino.id,
       nomeTreino: treino.nome,
@@ -279,34 +402,13 @@ export async function iniciarSessao(
       fim: null,
       sensacao: null,
       notas: null,
+      ...(curto && {
+        encurtada: {
+          minutos: curto.minutos,
+          seriesOriginais: exercicios.reduce((n, e) => n + e.series, 0),
+        },
+      }),
     }
-    const linhas: Serie[] = []
-    const ordenados = [...exercicios].sort((a, b) => a.ordem - b.ordem)
-    ordenados.forEach((ex, idx) => {
-      const config = configDaChave(perfil, ex.chave)
-      const base = preencher(
-        planoNaUnidade(ex, config.unidade),
-        naUnidade(ultimas.get(ex.id) ?? [], config.unidade),
-        ex.series,
-        reservas.get(ex.id) ?? null,
-      )
-      base.forEach((b, i) => {
-        linhas.push({
-          id: novoId(),
-          sessaoId: sessao.id,
-          exercicioId: ex.id,
-          nomeExercicio: ex.nome,
-          chave: ex.chave,
-          grupo: ex.grupo,
-          ordemExercicio: idx,
-          ordem: i,
-          ...cargaDaSerie(b.cargaKg, config),
-          reps: b.reps,
-          feita: false,
-          feitaEm: null,
-        })
-      })
-    })
     await db.sessoes.add(sessao)
     await db.series.bulkAdd(linhas)
     return sessao
@@ -368,13 +470,36 @@ export async function cancelarSessao(id: Id): Promise<boolean> {
   })
 }
 
-function temCarga(s: Pick<Serie, 'cargaKg' | 'placas'>): boolean {
+function temCarga(s: Serie): boolean {
+  if (formatoDaSerie(s) === 'corpo') return !!valorNaUnidade(s, 'corpo')
   return (s.placas ?? 0) > 0 || (s.cargaKg ?? 0) > 0
 }
 
+function comAjuste(s: Serie, corpoKg: number | null, ajusteKg: number): Partial<Serie> {
+  return {
+    corpoKg,
+    ajusteKg,
+    cargaKg: cargaEfetiva(corpoKg, ajusteKg),
+    ...(s.quedas?.length && { quedas: quedasComCorpo(s.quedas, corpoKg) }),
+  }
+}
+
+async function corpoDeHoje(s: Serie): Promise<number | null> {
+  const sessao = await db.sessoes.get(s.sessaoId)
+  const { pctCorpo } = configDaChave(await obterPerfil(), s.chave)
+  const config: ConfigUnidade = { unidade: 'corpo', kgPorPlaca: null, pctCorpo }
+  return cargaDaSerie(0, config, sessao ? await pesoDaData(sessao.data) : null).corpoKg ?? null
+}
+
 export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
-  await db.transaction('rw', db.series, async () => {
-    await db.series.update(id, { feita, feitaEm: feita ? agora().toISOString() : null })
+  await db.transaction('rw', db.series, db.sessoes, db.perfil, db.pesagens, async () => {
+    const antes = await db.series.get(id)
+    const ajusteKg = antes ? valorNaUnidade(antes, 'corpo') : null
+    const corpo =
+      antes && feita && !antes.feita && ajusteKg !== null
+        ? comAjuste(antes, await corpoDeHoje(antes), ajusteKg)
+        : {}
+    await db.series.update(id, { ...corpo, feita, feitaEm: feita ? agora().toISOString() : null })
     const serie = await db.series.get(id)
     if (!feita || !serie || !temCarga(serie)) return
     const seguintes = (await db.series.where('sessaoId').equals(serie.sessaoId).toArray()).filter(
@@ -383,10 +508,16 @@ export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
         s.chave === serie.chave &&
         s.ordemExercicio === serie.ordemExercicio &&
         s.ordem > serie.ordem &&
+        formatoDaSerie(s) === formatoDaSerie(serie) &&
         !temCarga(s),
     )
     for (const s of seguintes) {
-      await db.series.update(s.id, { cargaKg: serie.cargaKg, placas: serie.placas ?? null })
+      await db.series.update(
+        s.id,
+        ajusteKg === null
+          ? { cargaKg: serie.cargaKg, placas: serie.placas ?? null }
+          : comAjuste(s, serie.corpoKg ?? null, ajusteKg),
+      )
     }
   })
 }
@@ -405,6 +536,10 @@ export async function adicionarSerie(sessaoId: Id, base: Serie): Promise<Serie> 
       cargaKg: ultima.cargaKg,
       placas: ultima.placas ?? null,
       reps: ultima.reps,
+      corpoKg: ultima.corpoKg,
+      ajusteKg: ultima.ajusteKg,
+      segundos: ultima.segundos,
+      quedas: undefined,
       feita: false,
       feitaEm: null,
     }
@@ -417,20 +552,39 @@ export async function apagarSerie(id: Id): Promise<void> {
   await db.series.delete(id)
 }
 
+const PLANO_VAZIO = {
+  series: 1,
+  repsMin: null,
+  repsMax: null,
+  cargaInicialKg: null,
+  incrementoKg: 0,
+}
+
+async function registroDoExercicio(nome: string, sessaoId: Id) {
+  const tempo = await chaveEhTempo(nome, sessaoId)
+  if (!tempo) await ligarPesoDoCorpo([nome])
+  const config = configDaChave(await obterPerfil(), normalizarNome(nome))
+  const sessao = await db.sessoes.get(sessaoId)
+  return {
+    config,
+    tempo,
+    formato: formatoDoRegistro(config.unidade, tempo),
+    pesoKg: sessao ? await pesoDaData(sessao.data) : null,
+  }
+}
+
 export async function adicionarExercicioNaSessao(
   sessaoId: Id,
   nome: string,
   series = 3,
 ): Promise<Serie[]> {
   const chave = normalizarNome(nome)
-  const config = configDaChave(await obterPerfil(), chave)
-  const ultimas = await ultimasSeriesDaChave(chave, sessaoId)
-  const reserva = await reservaDaChave(chave, config, sessaoId)
-  const [sugerida] = preencher(
-    { series: 1, repsMax: null, cargaInicialKg: null, incrementoKg: 0, repsMin: null },
-    naUnidade(ultimas, config.unidade),
-    1,
-    reserva,
+  const { config, tempo, formato, pesoKg } = await registroDoExercicio(nome, sessaoId)
+  const [sugerida] = valoresDasSeries(
+    { ...PLANO_VAZIO, tipo: tempo ? 'tempo' : 'reps' },
+    await ultimasSeriesDaChave(chave, sessaoId, formato),
+    config,
+    { pesoKg, reserva: await reservaDaChave(chave, config, sessaoId) },
   )
   return db.transaction('rw', db.series, async () => {
     const existentes = await db.series.where('sessaoId').equals(sessaoId).toArray()
@@ -445,8 +599,7 @@ export async function adicionarExercicioNaSessao(
       grupo,
       ordemExercicio,
       ordem: i,
-      ...cargaDaSerie(sugerida.cargaKg, config),
-      reps: sugerida.reps,
+      ...sugerida,
       feita: false,
       feitaEm: null,
     }))
@@ -516,6 +669,12 @@ export async function restaurarSeries(series: Serie[]): Promise<void> {
   await db.series.bulkPut(series)
 }
 
+export function faixaDoTipo(tempo: boolean): Partial<ExercicioPlano> {
+  return tempo
+    ? { tipo: 'tempo', ...FAIXA_PADRAO, repsMin: null, repsMax: null, repsTexto: null }
+    : { tipo: 'reps', segMin: null, segMax: null, repsMin: 8, repsMax: 12, repsTexto: null }
+}
+
 export interface TrocaFeita {
   series: Serie[]
   plano: ExercicioPlano | null
@@ -530,16 +689,20 @@ export async function trocarExercicio(
   const nomeLimpo = nome.trim()
   const chave = normalizarNome(nomeLimpo)
   const grupo = noCatalogo(nomeLimpo)?.grupo ?? grupoAutomatico(nomeLimpo)
-  const config = configDaChave(await obterPerfil(), chave)
-  const ultimas = naUnidade(await ultimasSeriesDaChave(chave, sessaoId), config.unidade)
+  const { config, tempo, formato, pesoKg } = await registroDoExercicio(nomeLimpo, sessaoId)
+  const ultimas = await ultimasSeriesDaChave(chave, sessaoId, formato)
   return db.transaction('rw', db.series, db.exercicios, async () => {
     const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray())
       .filter((s) => s.ordemExercicio === ordemExercicio)
       .sort((a, b) => a.ordem - b.ordem)
     const pendentes = doExercicio.filter((s) => !s.feita)
+    const valores = valoresDasSeries(
+      { ...PLANO_VAZIO, tipo: tempo ? 'tempo' : 'reps' },
+      ultimas,
+      config,
+      { pesoKg, quantidade: pendentes.length },
+    )
     for (const [i, s] of pendentes.entries()) {
-      const anterior = ultimas[i] ?? ultimas[ultimas.length - 1]
-      const valor = anterior?.cargaKg && anterior.cargaKg > 0 ? anterior.cargaKg : null
       const original = s.trocadoDe ?? s.chave
       await db.series.update(s.id, {
         nomeExercicio: nomeLimpo,
@@ -547,15 +710,19 @@ export async function trocarExercicio(
         grupo,
         trocadoDe: original === chave ? null : original,
         exercicioId: naFicha ? s.exercicioId : null,
-        ...(valor === null ? { cargaKg: null, placas: null } : cargaDaSerie(valor, config)),
-        reps: anterior?.reps ?? s.reps,
+        ...SEM_FORMATO,
+        ...valores[i],
+        reps: tempo ? null : (valores[i].reps ?? s.reps),
       })
     }
     let plano: ExercicioPlano | null = null
     const exercicioId = doExercicio.find((s) => s.exercicioId)?.exercicioId
     if (naFicha && exercicioId) {
       plano = (await db.exercicios.get(exercicioId)) ?? null
-      if (plano) await db.exercicios.update(plano.id, { nome: nomeLimpo, chave, grupo })
+      if (plano) {
+        const faixa = (plano.tipo === 'tempo') === tempo ? {} : faixaDoTipo(tempo)
+        await db.exercicios.update(plano.id, { nome: nomeLimpo, chave, grupo, ...faixa })
+      }
     }
     return { series: pendentes, plano }
   })
@@ -568,11 +735,8 @@ export async function desfazerTroca(troca: TrocaFeita): Promise<void> {
   })
 }
 
-export async function ultimaVezDaChave(
-  chave: string,
-  sessaoId?: Id,
-): Promise<{ cargaKg: number | null; reps: number | null } | null> {
+export async function ultimaVezDaChave(chave: string, sessaoId?: Id): Promise<Serie | null> {
   const ultimas = await ultimasSeriesDaChave(chave, sessaoId)
-  const melhor = [...ultimas].sort((a, b) => (b.cargaKg ?? 0) - (a.cargaKg ?? 0))[0]
-  return melhor ? { cargaKg: melhor.cargaKg, reps: melhor.reps } : null
+  if (ultimas.some((s) => formatoDaSerie(s) !== 'carga')) return melhorSerie(ultimas)
+  return [...ultimas].sort((a, b) => (b.cargaKg ?? 0) - (a.cargaKg ?? 0))[0] ?? null
 }

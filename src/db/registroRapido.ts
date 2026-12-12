@@ -1,7 +1,8 @@
+import { pctDoCorpo, pesoNaData } from '@/dominio/corpoNaSerie'
 import { agora as relogio, diferencaDias, hojeISO } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
+import { limitarSegundos } from '@/dominio/formatoSerie'
 import { grupoAutomatico } from '@/dominio/grupos'
-import { preencher } from '@/dominio/progressao'
 import {
   chavesDoRetrato,
   montarRetrato,
@@ -10,11 +11,18 @@ import {
   type ModoRegistroRapido,
   type Retrato,
 } from '@/dominio/registroRapido'
-import { cargaDaSerie, configDaChave, naUnidade, planoNaUnidade } from '@/dominio/unidades'
+import { cargaDaSerie, configDaChave, type CargaGravada } from '@/dominio/unidades'
+import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import { registroRapido, type EntradaRapida } from '@/nativo/registroRapido'
-import type { ConfigUnidade, ExercicioPlano, Perfil, Serie, Sessao, Treino } from '@/tipos'
-import { db, novoId } from './banco'
-import { fichaAtiva, reservaDaChave, sessaoEmAndamento, ultimasSeriesDaChave } from './repositorios'
+import type { ConfigUnidade, ExercicioPlano, Serie, Sessao, Treino } from '@/tipos'
+import { db } from './banco'
+import {
+  fichaAtiva,
+  montarSeriesDoPlano,
+  reservaDaChave,
+  sessaoEmAndamento,
+  ultimasSeriesDaChave,
+} from './repositorios'
 
 export interface ConfigRegistroRapido {
   ligado: boolean
@@ -99,43 +107,14 @@ function limitarReps(reps: number): number {
 function cargaDaEntrada(
   e: EntradaRapida,
   config: ConfigUnidade,
-): { cargaKg: number | null; placas: number | null } {
+  pesoKg: number | null,
+): CargaGravada {
+  if (e.unidade === 'corpo') {
+    const pctCorpo = config.pctCorpo ?? pctDoCorpo(e.nomeExercicio)
+    return cargaDaSerie(e.cargaKg, { unidade: 'corpo', kgPorPlaca: null, pctCorpo }, pesoKg)
+  }
   if (e.unidade !== 'placa') return { cargaKg: limitarCarga(e.cargaKg), placas: null }
   return cargaDaSerie(e.cargaKg, { unidade: 'placa', kgPorPlaca: config.kgPorPlaca })
-}
-
-async function seriesPlanejadas(
-  sessaoId: string,
-  treinoId: string,
-  perfil: Perfil | undefined,
-): Promise<Serie[]> {
-  const planos = await db.exercicios.where('treinoId').equals(treinoId).toArray()
-  const linhas: Serie[] = []
-  const ordenados = [...planos].sort((a, b) => a.ordem - b.ordem)
-  for (const [idx, ex] of ordenados.entries()) {
-    const config = configDaChave(perfil, ex.chave)
-    const anteriores = naUnidade(await ultimasSeriesDaChave(ex.chave), config.unidade)
-    const reserva = await reservaDaChave(ex.chave, config)
-    preencher(planoNaUnidade(ex, config.unidade), anteriores, ex.series, reserva).forEach(
-      (b, i) => {
-        linhas.push({
-          id: novoId(),
-          sessaoId,
-          exercicioId: ex.id,
-          nomeExercicio: ex.nome,
-          chave: ex.chave,
-          grupo: ex.grupo,
-          ordemExercicio: idx,
-          ordem: i,
-          ...cargaDaSerie(b.cargaKg, config),
-          reps: b.reps,
-          feita: false,
-          feitaEm: null,
-        })
-      },
-    )
-  }
-  return linhas
 }
 
 export interface ResultadoAplicacao {
@@ -160,8 +139,10 @@ export async function aplicarPendentes(
   for (const e of validas) {
     const treinoId = e.iniciarSessao?.treinoId
     if (!treinoId || planejadas.has(e.sessaoId) || (await db.sessoes.get(e.sessaoId))) continue
-    planejadas.set(e.sessaoId, await seriesPlanejadas(e.sessaoId, treinoId, perfil))
+    const planos = await db.exercicios.where('treinoId').equals(treinoId).toArray()
+    planejadas.set(e.sessaoId, await montarSeriesDoPlano(e.sessaoId, planos, e.data))
   }
+  const pesagens = await db.pesagens.toArray()
   const aplicadas: string[] = []
   await db.transaction('rw', db.sessoes, db.series, db.exercicios, async () => {
     const destino = new Map<string, string>()
@@ -195,15 +176,27 @@ export async function aplicarPendentes(
       }
       const nome = e.nomeExercicio.trim().slice(0, NOME_MAXIMO_FILA)
       const chave = normalizarNome(e.chave) || normalizarNome(nome)
-      const carga = cargaDaEntrada(e, configDaChave(perfil, chave))
-      const reps = limitarReps(e.reps)
+      const tempo = typeof e.segundos === 'number'
+      const valores = {
+        ...cargaDaEntrada(e, configDaChave(perfil, chave), pesoNaData(pesagens, e.data)),
+        reps: tempo ? null : limitarReps(e.reps),
+        ...(tempo && { segundos: limitarSegundos(e.segundos!) }),
+        ...(tempo && !e.cargaKg && { cargaKg: null, placas: null }),
+      }
       const feitaEm = instante(e.criadoEm)
       const candidatas = (await db.series.where('sessaoId').equals(sessaoId).toArray()).filter(
         (s) => !s.feita && s.chave === chave && s.ordem === e.ordemSerie,
       )
       const alvo = candidatas.find((s) => s.ordemExercicio === e.ordemExercicio) ?? candidatas[0]
       if (alvo) {
-        await db.series.update(alvo.id, { ...carga, reps, feita: true, feitaEm, origemId: e.id })
+        await db.series.update(alvo.id, {
+          ...SEM_FORMATO,
+          quedas: alvo.quedas,
+          ...valores,
+          feita: true,
+          feitaEm,
+          origemId: e.id,
+        })
         aplicadas.push(alvo.id)
         continue
       }
@@ -217,8 +210,7 @@ export async function aplicarPendentes(
         grupo: plano?.grupo ?? grupoAutomatico(nome),
         ordemExercicio: e.ordemExercicio,
         ordem: e.ordemSerie,
-        ...carga,
-        reps,
+        ...valores,
         feita: true,
         feitaEm,
       }
