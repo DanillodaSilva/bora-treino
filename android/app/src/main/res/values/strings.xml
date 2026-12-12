@@ -17,6 +17,7 @@
     <string name="servico_canal_descricao">Aviso discreto enquanto o Bora espera a tela acender para abrir o registro da série.</string>
     <string name="servico_titulo">Treino em andamento</string>
     <string name="servico_texto">Acenda a tela para anotar a série.</string>
+    <string name="url_privacidade" translatable="false">https://bora-app-treino.vercel.app/privacidade</string>
     <string name="rr_titulo">Registro rápido</string>
     <string name="rr_abrir_bora">Abrir o Bora</string>
     <string name="rr_treino_letra">Treino %1$s · %2$s</string>

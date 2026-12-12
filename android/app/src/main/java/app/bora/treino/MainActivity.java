@@ -3,6 +3,7 @@ package app.bora.treino;
 import android.os.Bundle;
 import app.bora.treino.descanso.DescansoPlugin;
 import app.bora.treino.registro.RegistroRapidoPlugin;
+import app.bora.treino.saude.SaudePlugin;
 import app.bora.treino.widget.WidgetPlugin;
 import com.getcapacitor.BridgeActivity;
 
@@ -13,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RegistroRapidoPlugin.class);
         registerPlugin(DescansoPlugin.class);
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(SaudePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
