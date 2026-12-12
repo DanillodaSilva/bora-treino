@@ -92,8 +92,8 @@ export function intervaloDo(periodo: PeriodoMusculos, hoje: DataISO) {
   return { inicio: somarDias(hoje, periodo === '7d' ? -6 : 1 - DIAS_MEDIA), fim: hoje }
 }
 
-export function mediaPorSemana(series: number): number {
-  return Math.round((series / (DIAS_MEDIA / 7)) * 10) / 10
+export function mediaPorSemana(series: number, dias: number = DIAS_MEDIA): number {
+  return Math.round((series / (dias / 7)) * 10) / 10
 }
 
 export function seriesDoPeriodo(
