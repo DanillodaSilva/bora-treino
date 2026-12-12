@@ -186,3 +186,33 @@ body {
 .texto p + ul {
   margin-top: var(--s-4);
 }
+.convite__capi {
+  width: 160px;
+  height: 160px;
+}
+.btn--largo {
+  width: 100%;
+  justify-content: center;
+}
+.codigo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.codigo span {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.codigo strong {
+  font: 600 28px/1.2 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.caixa .aviso {
+  margin: 0;
+}
+.caixa .aviso:empty {
+  display: none;
+}
