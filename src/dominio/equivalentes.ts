@@ -173,6 +173,11 @@ export function noCatalogo(nome: string): ExercicioCatalogo | null {
   return POR_CHAVE.get(chave) ?? POR_CHAVE.get(APELIDOS[chave] ?? '') ?? null
 }
 
+export function ehComposto(nome: string): boolean {
+  const padrao = noCatalogo(nome)?.padrao
+  return !!padrao && /^(empurrar_|puxar_|agachar$|dobrar_quadril$)/.test(padrao)
+}
+
 export interface Equivalentes {
   parecidos: ExercicioCatalogo[]
   mesmoMusculo: ExercicioCatalogo[]

@@ -1,5 +1,5 @@
 import type { Grupo, MetaSeries, MinutosPressa } from '@/tipos'
-import { noCatalogo } from './equivalentes'
+import { ehComposto } from './equivalentes'
 import { agruparConjuntos } from './ordem'
 import { duracaoEstimadaSeg, type ExercicioDuracao } from './plano'
 
@@ -26,11 +26,6 @@ export function jaCabe(exercicios: ExercicioDuracao[], minutos: MinutosPressa): 
 interface Peca {
   indices: number[]
   pontos: number
-}
-
-function ehComposto(nome: string): boolean {
-  const padrao = noCatalogo(nome)?.padrao
-  return !!padrao && /^(empurrar_|puxar_|agachar$|dobrar_quadril$)/.test(padrao)
 }
 
 export function pontosNaPressa(
