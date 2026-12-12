@@ -86,7 +86,7 @@ export function RodadasConjunto<B extends BlocoOrdem & { series: { id: string }[
   const rodadas = [...new Set(passos.map((p) => p.rodada))]
   return rodadas.map((r) => (
     <section key={r} aria-label={`Rodada ${r}`} className="border-t border-border pt-2 pb-1">
-      <h3 className="tabular px-2 pb-1 text-label font-semibold">Rodada {r}</h3>
+      <h2 className="tabular px-2 pb-1 text-label font-semibold">Rodada {r}</h2>
       <div className="flex flex-col gap-1">
         {passos
           .filter((p) => p.rodada === r)

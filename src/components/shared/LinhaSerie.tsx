@@ -347,7 +347,7 @@ export function LinhaSerie({
               <button
                 type="button"
                 onClick={aoApagar}
-                className="mb-1 ml-auto flex h-10 items-center gap-1.5 rounded-botao px-2 text-label text-perigo"
+                className="mb-1 ml-auto flex min-h-12 items-center gap-1.5 rounded-botao px-2 text-label text-perigo"
               >
                 <Trash2 className="size-4" aria-hidden />
                 Apagar série

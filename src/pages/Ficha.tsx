@@ -7,7 +7,7 @@ import { resumoExercicio } from '@/components/shared/EditorFicha'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
-import { useFichaAtiva } from '@/db/consultas'
+import { useFichaAtiva, usePerfil } from '@/db/consultas'
 import { salvarFichaCompleta } from '@/db/repositorios'
 import { dataCurta, hojeISO, NOMES_DIAS } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
@@ -15,7 +15,7 @@ import { agruparConjuntos, nomeDoConjunto } from '@/dominio/ordem'
 import { duracaoEstimadaMin } from '@/dominio/plano'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha, rascunhoDeFicha, type RascunhoExercicio } from '@/importacao/tipos'
-import type { OrigemFicha } from '@/tipos'
+import type { OrigemFicha, Perfil } from '@/tipos'
 
 const ORIGENS: Record<OrigemFicha, string> = {
   modelo: 'Importada do modelo',
@@ -29,6 +29,7 @@ export default function Ficha() {
   const navigate = useNavigate()
   const reduzido = useReducedMotion()
   const completa = useFichaAtiva()
+  const perfil = usePerfil()
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/'))
 
   if (completa === undefined) return <main className="min-h-dvh bg-background" aria-busy="true" />
@@ -118,14 +119,14 @@ export default function Ficha() {
                       <ul>
                         {membros.map((e) => (
                           <li key={e.id} className="pt-2">
-                            <LinhaExercicio exercicio={e} />
+                            <LinhaExercicio exercicio={e} perfil={perfil} />
                           </li>
                         ))}
                       </ul>
                     </li>
                   ) : (
                     <li key={membros[0].id} className="py-2.5">
-                      <LinhaExercicio exercicio={membros[0]} />
+                      <LinhaExercicio exercicio={membros[0]} perfil={perfil} />
                     </li>
                   ),
                 )}
@@ -138,12 +139,18 @@ export default function Ficha() {
   )
 }
 
-function LinhaExercicio({ exercicio: e }: { exercicio: RascunhoExercicio }) {
+function LinhaExercicio({
+  exercicio: e,
+  perfil,
+}: {
+  exercicio: RascunhoExercicio
+  perfil?: Perfil | null
+}) {
   return (
     <>
       <p className="line-clamp-2 text-body font-semibold">{e.nome}</p>
       <p className="tabular text-label text-muted-foreground">
-        {NOMES_GRUPO[e.grupo]} · {resumoExercicio(e)}
+        {NOMES_GRUPO[e.grupo]} · {resumoExercicio(e, perfil)}
       </p>
       {e.observacao && <p className="text-label text-muted-foreground italic">{e.observacao}</p>}
     </>

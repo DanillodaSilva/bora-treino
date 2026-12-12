@@ -10,7 +10,7 @@ import { usePerfil, useTemSeries } from '@/db/consultas'
 import { definirUnidade } from '@/db/repositorios'
 import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
 import { NOMES_DIAS } from '@/dominio/datas'
-import { fmtCarga, fmtFaixa, normalizarNome } from '@/dominio/formatos'
+import { fmtAjuste, fmtCarga, fmtFaixa, normalizarNome } from '@/dominio/formatos'
 import { FAIXA_PADRAO, PASSO_SEGUNDOS, SEGUNDOS_MAX, SEGUNDOS_MIN } from '@/dominio/formatoSerie'
 import { GRUPOS, grupoAutomatico, NOMES_GRUPO } from '@/dominio/grupos'
 import {
@@ -35,7 +35,7 @@ import {
 } from '@/importacao/tipos'
 import { configDaChave, unidadeDaCarga } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import type { ConfigUnidade, DiaSemana, Grupo, TipoSerie } from '@/tipos'
+import type { ConfigUnidade, DiaSemana, Grupo, Perfil, TipoSerie } from '@/tipos'
 import { Confirmar } from './Confirmar'
 import { Folha } from './Folha'
 import { CamposUnidade, configFinal } from './CamposUnidade'
@@ -50,10 +50,14 @@ const CONTAR: { valor: TipoSerie; rotulo: string }[] = [
   { valor: 'tempo', rotulo: 'Tempo' },
 ]
 
-export function resumoExercicio(e: RascunhoExercicio): string {
+export function resumoExercicio(e: RascunhoExercicio, perfil?: Perfil | null): string {
+  const config = configDaChave(perfil, normalizarNome(e.nome))
+  const { unidade } = unidadeDaCarga(config, e.tipo === 'tempo')
   const partes = [`${e.series} × ${fmtFaixa(e) ?? '–'}`]
   if (e.descansoSeg !== null) partes.push(`${e.descansoSeg} s`)
-  if (e.cargaInicialKg !== null) partes.push(fmtCarga(e.cargaInicialKg))
+  if (e.cargaInicialKg !== null) {
+    partes.push((unidade === 'corpo' ? fmtAjuste : fmtCarga)(e.cargaInicialKg))
+  }
   return partes.join(' · ')
 }
 
@@ -65,6 +69,7 @@ interface Props {
 }
 
 export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: Props) {
+  const perfil = usePerfil()
   const [editando, setEditando] = useState<{
     treinoId: string
     exercicio: RascunhoExercicio
@@ -187,6 +192,7 @@ export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: P
                 <ItemExercicio
                   key={e.id}
                   exercicio={e}
+                  resumo={resumoExercicio(e, perfil)}
                   posicao={posicao}
                   membros={membros.length}
                   aoSoltar={() => soltar(t)}
@@ -300,6 +306,7 @@ export function EditorFicha({ rascunho, aoMudar, cabecalho, rodapeExercicio }: P
 
 function ItemExercicio({
   exercicio,
+  resumo,
   posicao,
   membros,
   aoAbrir,
@@ -308,6 +315,7 @@ function ItemExercicio({
   rodape,
 }: {
   exercicio: RascunhoExercicio
+  resumo: string
   posicao: number
   membros: number
   aoAbrir: () => void
@@ -354,7 +362,7 @@ function ItemExercicio({
             {exercicio.nome || 'Sem nome'}
           </span>
           <span className="tabular block text-label text-muted-foreground">
-            {NOMES_GRUPO[exercicio.grupo]} · {resumoExercicio(exercicio)}
+            {NOMES_GRUPO[exercicio.grupo]} · {resumo}
           </span>
         </button>
         <Button

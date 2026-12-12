@@ -69,7 +69,7 @@ export function Stepper({
       <label htmlFor={id} className="text-micro text-muted-foreground">
         {rotulo}
       </label>
-      <div className="flex items-center rounded-botao bg-card-2">
+      <div className="flex items-center rounded-botao bg-card-2 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring">
         <motion.button
           type="button"
           whileTap={{ scale: 0.92 }}

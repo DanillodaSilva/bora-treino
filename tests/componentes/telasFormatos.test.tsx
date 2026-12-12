@@ -133,9 +133,19 @@ describe('telas nos formatos novos', () => {
       conjunto: 'c',
     }))
     const { ficha, treinos, exercicios } = fichaDoRascunho(r, null, 'manual')
+    exercicios.push({
+      ...exercicios[0],
+      id: 'barra',
+      ordem: 2,
+      nome: 'Barra fixa',
+      chave: 'barra fixa',
+      conjunto: null,
+      cargaInicialKg: 5,
+    })
     await salvarFichaCompleta(ficha, treinos, exercicios)
     abrir('/ficha')
     expect(await screen.findByText('Bi-set')).toBeInTheDocument()
     expect(screen.getByText(/3 × 30 a 45 s/)).toBeInTheDocument()
+    expect(screen.getByText(/Corpo \+5 kg/)).toBeInTheDocument()
   })
 })
