@@ -74,13 +74,10 @@ export function treinoPerdido(e: EntradaEncaixe): TreinoPerdido | null {
   const perdidos = passados.flatMap((data) =>
     agenda(data).map(({ treino, troca }) => ({ treino, planejado: data, de: troca?.de ?? data })),
   )
-  const vistos = new Set<Id>()
   for (const { treino, planejado, de } of perdidos) {
-    if (vistos.has(treino.id)) continue
     const datas = perdidos.filter((p) => p.treino.id === treino.id).length
     if (feitas.filter((s) => s.treinoId === treino.id).length >= datas) continue
     if (feitas.some((s) => s.data === planejado)) continue
-    vistos.add(treino.id)
     if (trocas.some((t) => t.de === de && t.treinoId === treino.id && t.para === null)) continue
     const candidatos = diasLivres(e, treino.id, planejado)
     const livre = candidatos.find((c) => !c.conflito)
