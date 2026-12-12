@@ -407,6 +407,7 @@ Widget nativo de 4 × 2 células (mínimo 250 × 110 dp), feito em XML. Não lê
 - **Esquerda:** a Capi em PNG de 256 px gerado pelo app, com o estágio e os itens vestidos. Sem dados, o ícone do Bora.
 - **Direita:** linha 1 em 16 sp 700 ("Hoje: Treino A", "Treino em andamento", "Hoje é descanso", "Treino de hoje feito!"); linha 2 em 14 sp secundário (o nome do treino ou "Volta amanhã: Treino B"); linha 3 em 13 sp secundário ("Sequência: 4 semanas").
 - **Botão:** "Começar", "Continuar" ou "Abrir", laranja `#F97316` com texto `#1C0A00`, 48 dp de altura e raio de 14 dp.
+- **Treino que mudou de dia:** a data vem antes do dia da semana. O dia antigo vira "Hoje é descanso" e o novo mostra o treino.
 - **Fora da conta:** só "Entre no Bora para ver seu treino" e o botão "Abrir".
 
 ## Mapa do corpo
@@ -454,3 +455,37 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **Ordem:** quem treinou hoje, depois quem está mais perto da meta, depois o apelido.
 - **Sem internet:** a última lista continua na tela, com uma faixa em `--card-2` e "Atualizado há 2 horas".
 - **Ações delicadas:** remover, bloquear e denunciar ficam no fim do perfil do amigo, sempre com confirmação e sem avisar a pessoa.
+
+## Fichas prontas
+
+- **Assistente:** 3 telas ("Onde você treina?", "Em quais dias?" e "Qual é o seu momento?"), com barra de progresso e opções de 48 px ou mais. Voltar mantém as respostas.
+- **Resultado:** até 3 fichas, a primeira com anel `--primary` e o selo "Combina com você". Cada cartão traz o nome, o número de treinos, o tempo médio e os músculos de cada treino.
+- **Prévia:** a ficha inteira, com os dias já marcados, e "Usar esta ficha" e "Editar antes" fixos embaixo. Se já há ficha ativa, pergunta "Trocar a ficha ativa?" e lembra que a atual continua guardada no Perfil.
+- **Sem cargas:** nenhuma ficha pronta traz peso. A primeira sessão usa as últimas cargas de quem já treinou aquele exercício.
+
+## Mandar ficha
+
+- **Folha:** primeiro o que vai e o que nunca vai, depois o nome que vai aparecer, e só então "Criar link". O link não nasce sozinho.
+- **Depois de criar:** QR, código em `tabular` com "Copiar", "Compartilhar", "Vale por 30 dias" e "Apagar link".
+- **QR:** SVG do próprio app, preto sobre branco nos dois temas, com margem de 4 módulos. Não usa cor da marca, porque a câmera precisa do contraste.
+- **Receber:** "Tenho um código" em Importar e na Ficha vazia. Aceita traço, espaço e minúsculas. O que chega abre na revisão, com o título "Ficha recebida", e nada é salvo antes do toque em "Salvar ficha".
+- **Código fora de validade:** "Esse código não vale mais. Peça um novo para quem mandou." O texto é o mesmo para código vencido, apagado ou inventado.
+
+## Semana que se ajusta
+
+- **Cartão no Hoje:** "Faltou o Treino C · Pernas na quarta", o dia sugerido, "Encaixar" e "Outras opções". Um por vez, do mais antigo para o mais novo. Sem dia bom, não aparece.
+- **Outras opções:** os dias livres da semana. O que repete músculo no dia vizinho avisa, mas não bloqueia. "Deixar pra lá" some com a sugestão daquele dia.
+- **Calendário e faixa da semana:** o dia que recebeu o treino leva uma setinha, e a folha do dia diz de onde ele veio. "Voltar para quarta" desfaz.
+- **Regra:** a troca vale só naquela semana. A ficha nunca muda.
+
+## Capi ensina
+
+- **Desenho:** `CapiTreino`, SVG em `viewBox` 0 0 240 240, com o chão em y = 214. A Capi é sempre a do estágio 4, sem roupas da loja.
+- **Vistas:** de lado, com braço, antebraço, coxa, canela e pé separados; de frente, com a cabeça e o corpo de `partes.tsx` e braços com cotovelo.
+- **Dados:** cada exercício é um registro em `guias.ts` (pose do começo, pose do fim, equipamento, apoio e textos). Exercício novo não pede componente novo.
+- **Cores:** a Capi usa `--capi-*`; metal em zinco-400 e zinco-600; estrutura em `--muted-foreground`; estofado em laranja. Sem gradiente.
+- **Movimento:** 1,2 s de ida, 0,3 s de pausa e 1,6 s de volta, em `cubic-bezier(0.45, 0, 0.55, 1)`. Três repetições e para, com "Ver de novo". Enquanto toca, o mesmo lugar traz "Pausar". Só `transform` muda.
+- **Prancha:** uma pose só, com respiração leve por 6 s.
+- **Movimento reduzido:** as duas poses paradas, lado a lado, com "Começo" e "Fim". Fora da tela, pausa.
+- **Folha "Como fazer":** nome, "Trabalha: Peito · também tríceps e ombros", a Capi, 3 dicas numeradas, o erro comum em `--card-2` e "Guia rápido. Peça para um professor conferir a sua execução."
+- **Onde abre:** menu ••• do exercício na Sessão, ícone na linha da Ficha e botão no topo da página do exercício. Só aparece quando há guia. Na Sessão, o descanso e o cronômetro continuam.
