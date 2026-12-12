@@ -17,6 +17,10 @@ import { useLeituraSaude } from './useSaude'
 import { useWidget } from './useWidget'
 import { useRegistroRapido } from './useRegistroRapido'
 
+const TOPO_AVISO = {
+  top: 'calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) + 12px)',
+}
+
 function useTemaAplicado() {
   const tema = useUi((s) => s.tema)
   useEffect(() => {
@@ -52,7 +56,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       {children}
-      <Toaster position="top-center" />
+      <Toaster position="top-center" offset={TOPO_AVISO} mobileOffset={TOPO_AVISO} />
     </MotionConfig>
   )
 }
