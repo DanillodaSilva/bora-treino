@@ -23,6 +23,8 @@ const ORIGENS: Record<OrigemFicha, string> = {
   livre: 'Importada de PDF livre',
   manual: 'Montada na mão',
   exemplo: 'Ficha de exemplo',
+  pronta: 'Ficha pronta',
+  amigo: 'Recebida de um amigo',
 }
 
 export default function Ficha() {

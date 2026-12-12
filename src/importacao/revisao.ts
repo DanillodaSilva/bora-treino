@@ -7,6 +7,8 @@ const DIAS: DiaSemana[] = [1, 2, 3, 4, 5, 6, 7]
 export function rotuloOrigem(origem: OrigemFicha, temAvisos: boolean): string {
   if (origem === 'modelo') return temAvisos ? 'Lido do modelo' : 'Lido do modelo — tudo certo'
   if (origem === 'sintaxe') return 'Lido pela sintaxe'
+  if (origem === 'pronta') return 'Ficha pronta'
+  if (origem === 'amigo') return 'Recebida de um amigo'
   return 'Leitura aproximada — confira tudo'
 }
 

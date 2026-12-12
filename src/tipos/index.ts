@@ -19,7 +19,7 @@ export type Grupo =
 
 export type Objetivo = 'hipertrofia' | 'forca' | 'emagrecimento' | 'condicionamento' | 'saude'
 export type Experiencia = 'iniciante' | 'intermediario' | 'avancado'
-export type OrigemFicha = 'modelo' | 'sintaxe' | 'livre' | 'manual' | 'exemplo'
+export type OrigemFicha = 'modelo' | 'sintaxe' | 'livre' | 'manual' | 'exemplo' | 'pronta' | 'amigo'
 
 export interface Perfil {
   atualizadoEm?: string

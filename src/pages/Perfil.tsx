@@ -69,6 +69,8 @@ const ORIGENS: Record<OrigemFicha, string> = {
   livre: 'PDF livre',
   manual: 'Montada na mão',
   exemplo: 'Ficha de exemplo',
+  pronta: 'Ficha pronta',
+  amigo: 'Recebida de um amigo',
 }
 
 const TEMAS: { valor: Tema; rotulo: string; icone: LucideIcon }[] = [

@@ -83,7 +83,7 @@ const ficha = z.object({
   nome: z.string(),
   inicio: data,
   ativa: z.boolean(),
-  origem: z.enum(['modelo', 'sintaxe', 'livre', 'manual', 'exemplo']),
+  origem: z.enum(['modelo', 'sintaxe', 'livre', 'manual', 'exemplo', 'pronta', 'amigo']),
   observacoes: textoNulo,
   criadaEm: z.string(),
 })
