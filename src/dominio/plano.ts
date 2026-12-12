@@ -1,6 +1,8 @@
-import type { DiaSemana, TipoSerie, Treino } from '@/tipos'
+import type { DataISO, DiaSemana, TipoSerie, Treino, TrocaDeDia } from '@/tipos'
+import { diaSemana } from './datas'
 import { SEGUNDOS_PADRAO } from './formatoSerie'
 import { agruparConjuntos, DESCANSO_PADRAO } from './ordem'
+import { unirTrocas } from './trocas'
 
 export function treinosDoDia<T extends Pick<Treino, 'dias' | 'ordem'>>(
   treinos: T[],
@@ -18,6 +20,40 @@ export function treinoDoDia<T extends Pick<Treino, 'dias' | 'ordem'>>(
 
 export function diasPlanejados(treinos: Pick<Treino, 'dias'>[]): Set<DiaSemana> {
   return new Set(treinos.flatMap((t) => t.dias))
+}
+
+export type TreinoDaAgenda = Pick<Treino, 'dias'> & Partial<Pick<Treino, 'id' | 'ordem'>>
+
+export interface TreinoNoDia<T> {
+  treino: T
+  troca: TrocaDeDia | null
+}
+
+export function criarAgenda<T extends TreinoDaAgenda>(treinos: T[], trocas?: TrocaDeDia[]) {
+  const vigentes = unirTrocas(trocas).filter((t) => t.para !== null && t.para !== t.de)
+  const daFicha = (treino: T, data: DataISO) => treino.dias.includes(diaSemana(data))
+  const ordenados = [...treinos].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+  return (data: DataISO): TreinoNoDia<T>[] =>
+    ordenados.flatMap((treino) => {
+      const suas = vigentes.filter((t) => t.treinoId === treino.id)
+      if (daFicha(treino, data) && !suas.some((t) => t.de === data))
+        return [{ treino, troca: null }]
+      const troca = suas.find((t) => t.para === data && daFicha(treino, t.de))
+      return troca ? [{ treino, troca }] : []
+    })
+}
+
+export function agendaDaData<T extends TreinoDaAgenda>(
+  treinos: T[],
+  trocas: TrocaDeDia[] | undefined,
+  data: DataISO,
+): T[] {
+  return criarAgenda(treinos, trocas)(data).map((x) => x.treino)
+}
+
+export function temTreinoNaData(treinos: TreinoDaAgenda[], trocas?: TrocaDeDia[]) {
+  const agenda = criarAgenda(treinos, trocas)
+  return (data: DataISO): boolean => agenda(data).length > 0
 }
 
 export interface ExercicioDuracao {

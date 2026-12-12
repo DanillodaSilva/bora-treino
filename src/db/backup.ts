@@ -64,6 +64,9 @@ const perfil = z.object({
   resumosVistos: z.array(z.string()).optional(),
   saudeIgnorados: z.array(z.string()).optional(),
   corpoIgnorados: z.array(z.string()).optional(),
+  trocasDeDia: z
+    .array(z.object({ de: data, para: data.nullable(), treinoId: id, em: z.string() }))
+    .optional(),
   metaSeries: z.object({ min: z.number(), max: z.number() }).nullable().optional(),
   visual: z
     .object({

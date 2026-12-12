@@ -19,6 +19,7 @@ import {
   unidadeDaCarga,
   valorNaUnidade,
 } from '@/dominio/unidades'
+import { anteciparTroca, unirTrocas } from '@/dominio/trocas'
 import { SEM_FORMATO, valoresDasSeries } from '@/dominio/valoresSerie'
 import type {
   ConfigUnidade,
@@ -35,6 +36,7 @@ import type {
   Serie,
   Sessao,
   Treino,
+  TrocaDeDia,
 } from '@/tipos'
 
 export async function obterPerfil(): Promise<Perfil | undefined> {
@@ -409,6 +411,22 @@ export async function iniciarSessao(
   })
 }
 
+export async function gravarTroca(troca: Omit<TrocaDeDia, 'em'>): Promise<void> {
+  await db.transaction('rw', db.perfil, async () => {
+    const perfil = await db.perfil.get('perfil')
+    if (!perfil) return
+    const nova = { ...troca, em: agora().toISOString() }
+    await db.perfil.update('perfil', { trocasDeDia: unirTrocas(perfil.trocasDeDia, [nova]) })
+  })
+}
+
+async function trazerTrocaParaODia(treinoId: Id | null, data: DataISO): Promise<void> {
+  if (!treinoId) return
+  const trocas = (await db.perfil.get('perfil'))?.trocasDeDia
+  const nova = anteciparTroca(trocas, treinoId, data, agora().toISOString())
+  if (nova) await db.perfil.update('perfil', { trocasDeDia: unirTrocas(trocas, [nova]) })
+}
+
 export async function registrarCheckin(data: DataISO, treino: Treino | null): Promise<Sessao> {
   const instante = agora().toISOString()
   const sessao: Sessao = {
@@ -423,12 +441,15 @@ export async function registrarCheckin(data: DataISO, treino: Treino | null): Pr
     sensacao: null,
     notas: null,
   }
-  await db.sessoes.add(sessao)
+  await db.transaction('rw', db.sessoes, db.perfil, async () => {
+    await db.sessoes.add(sessao)
+    await trazerTrocaParaODia(sessao.treinoId, data)
+  })
   return sessao
 }
 
 export async function concluirSessao(id: Id, cardioMin: number | null = null): Promise<void> {
-  await db.transaction('rw', db.sessoes, db.series, async () => {
+  await db.transaction('rw', db.sessoes, db.series, db.perfil, async () => {
     const feitas = await db.series
       .where('sessaoId')
       .equals(id)
@@ -440,6 +461,8 @@ export async function concluirSessao(id: Id, cardioMin: number | null = null): P
       cardioMin,
       ...(feitas === 0 ? { tipo: 'checkin' as const } : {}),
     })
+    const sessao = await db.sessoes.get(id)
+    if (sessao) await trazerTrocaParaODia(sessao.treinoId, sessao.data)
   })
 }
 

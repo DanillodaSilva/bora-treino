@@ -21,6 +21,13 @@ export type Objetivo = 'hipertrofia' | 'forca' | 'emagrecimento' | 'condicioname
 export type Experiencia = 'iniciante' | 'intermediario' | 'avancado'
 export type OrigemFicha = 'modelo' | 'sintaxe' | 'livre' | 'manual' | 'exemplo' | 'pronta' | 'amigo'
 
+export interface TrocaDeDia {
+  de: DataISO
+  para: DataISO | null
+  treinoId: Id
+  em: string
+}
+
 export interface Perfil {
   atualizadoEm?: string
   id: 'perfil'
@@ -42,6 +49,7 @@ export interface Perfil {
   corpoIgnorados?: string[]
   visual?: ItensEquipados
   metaSeries?: MetaSeries | null
+  trocasDeDia?: TrocaDeDia[]
 }
 
 export interface MetaSeries {
