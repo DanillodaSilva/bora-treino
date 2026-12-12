@@ -340,6 +340,42 @@ As cores de nível só pintam o desenho; nome, data e placar usam as cores de te
 - **Tela `/medalhas`:** grade de 3 colunas por grupo, com a data ou o placar. O toque abre a folha com a condição, a barra e o item que ela libera.
 - **Modal "Medalha nova!":** a medalha gira uma volta no eixo Y em 700 ms, com brilho na cor do nível. Com 3 ou mais de uma vez, um modal só: "Você já tinha N medalhas!".
 
+## Peso do corpo
+
+Exercício feito com o próprio peso. A carga é o corpo vezes a parte do movimento, mais o lastro ou menos a ajuda.
+
+- **Como se escreve:** "Corpo", "Corpo +10 kg" ou "Corpo −20 kg", sempre com o sinal tipográfico. O leitor de tela fala "peso do corpo menos 20 quilos".
+- **Campo:** "Lastro ou ajuda (kg)", de −150 a +150. O teclado do celular aceita o sinal de menos.
+- **Sem pesagem:** a série aparece como "Corpo × 8", fica fora do volume e a folha pede o peso.
+- **Folha "Como registrar":** um controle segmentado para repetições ou tempo e outro para "Quilos", "Placas" ou "Peso do corpo". A diferença nas séries antigas aparece antes de salvar, e nada antigo muda com a caixa desmarcada.
+- **Gráfico:** repetições da melhor série, com o lastro ao lado da data. Sem 1RM.
+
+## Séries por tempo
+
+- **Como se escreve:** "45 s" até 59 segundos e "1:15" a partir de 1 minuto. Faixas: "30 a 45 s".
+- **Cronômetro:** anel de 160 px com traço de 10 px, trilho em `--border`, progresso em `--primary`. O número fica em `text-display tabular`, com "Alvo: 45 s" embaixo.
+- **Preparo:** 3, 2, 1 em `--accent-text`, com uma vibração em cada número. "Parar" só libera depois.
+- **No alvo:** o anel e a legenda vão para `--sucesso`, entra o ícone de check e o celular vibra. O tempo continua subindo até 10 minutos.
+- **Leitor de tela:** fala o alvo e o resultado, nunca cada segundo.
+- **Movimento reduzido:** o anel muda sem transição e os números do preparo não crescem.
+- **Gráfico:** segundos da melhor série. Sem volume e sem 1RM.
+
+## Bi-set e drop-set
+
+- **Bi-set e tri-set:** um cartão só, com o ícone de elo e o nome dos exercícios. Dentro, "Rodada 1", "Rodada 2", cada uma com as séries na ordem de execução.
+- **Na ficha e no editor:** barra de 4 px em `--primary` à esquerda, com o rótulo "Bi-set" ou "Tri-set" em `--accent-text`. O rótulo garante que a cor não seja o único sinal.
+- **Separar:** tirar um exercício do meio mostra "Bi-set separado".
+- **Descanso:** só no fim da rodada, com o maior descanso do conjunto.
+- **Drop-set:** as quedas moram dentro da série. Fechada, a linha mostra "60 kg × 10 → 47,5 × 8". Aberta, cada queda tem carga, repetições e um × de 48 px. No máximo 3.
+- **Exercício longo:** cargas e repetições que não cabem em 360 px quebram para a linha de baixo, nunca somem.
+
+## Tô com pressa
+
+- **Onde:** botão secundário embaixo de "Começar treino", só quando o treino passa de 20 minutos.
+- **Folha "Quanto tempo você tem?":** três opções de 56 px, 20, 30 e 45 min. A que já cabe fica com a borda tracejada, desligada e com "já cabe".
+- **Lista:** o que muda aparece em `--accent-text` com seta ("4 → 2 séries"); o que sai diz "fica de fora" em `--muted-foreground`.
+- **Rodapé:** "Cerca de 29 min. A sua ficha não muda.", atualizado para o leitor de tela quando a opção muda.
+
 ## Trocar exercício
 
 Na Sessão, o menu "…" de cada exercício tem "Trocar exercício", que abre uma folha:
