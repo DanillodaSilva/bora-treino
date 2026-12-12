@@ -96,10 +96,11 @@ export default function Perfil() {
         series: historico?.series ?? [],
         diasPorSemana: perfil?.diasPorSemana ?? 3,
         treinos: ficha?.treinos ?? [],
+        trocas: perfil?.trocasDeDia,
         agora: instante,
         missoes: missoes?.recompensas,
       }),
-    [historico, perfil?.diasPorSemana, ficha, instante, missoes],
+    [historico, perfil?.diasPorSemana, ficha, instante, missoes, perfil?.trocasDeDia],
   )
   const estreia = useEstreiaHumor(historico ? mascote.humor : 'feliz')
   const conquistadas = useMedalhas()?.filter((m) => m.conquistada).length

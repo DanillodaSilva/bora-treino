@@ -21,6 +21,7 @@ export async function recompensasDoBanco(outrasSeries?: Serie[]): Promise<Recomp
     series,
     pesagens,
     treinos,
+    trocas: perfil.trocasDeDia,
     diasPorSemana: perfil.diasPorSemana,
   }).recompensas
 }

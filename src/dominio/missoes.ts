@@ -1,7 +1,7 @@
-import type { DataISO, Grupo, Pesagem, Serie, Sessao, Treino } from '@/tipos'
-import { diaSemana, diferencaDias, inicioSemana, somarDias } from './datas'
+import type { DataISO, Grupo, Pesagem, Serie, Sessao, TrocaDeDia } from '@/tipos'
+import { diferencaDias, inicioSemana, somarDias } from './datas'
 import { ordemSessao, sessoesComRecorde } from './mascote'
-import { diasPlanejados } from './plano'
+import { temTreinoNaData, type TreinoDaAgenda } from './plano'
 import { volumeDaSerie } from './progressao'
 
 export type IdMissao =
@@ -59,7 +59,8 @@ export interface DadosMissoes {
   sessoes: SessaoMissao[]
   series: SerieMissao[]
   pesagens: Pick<Pesagem, 'data'>[]
-  treinos: Pick<Treino, 'dias'>[]
+  treinos: TreinoDaAgenda[]
+  trocas?: TrocaDeDia[]
   diasPorSemana: number
 }
 
@@ -258,8 +259,8 @@ function progressoDe(id: IdMissao, inicio: DataISO, dados: DadosMissoes): Progre
       break
     case 'dia-certo': {
       alvo = 2
-      const planejados = diasPlanejados(dados.treinos)
-      eventos = porSessao((s) => planejados.has(diaSemana(s.data)))
+      const temTreino = temTreinoNaData(dados.treinos, dados.trocas)
+      eventos = porSessao((s) => temTreino(s.data))
       break
     }
     case 'cedo':

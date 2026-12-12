@@ -52,6 +52,7 @@ export async function reagendarLembretes(): Promise<void> {
     hora: ui.lembreteHora,
     dias,
     treinos,
+    trocas: perfil?.trocasDeDia,
     sessoes,
     nome: perfil?.nome ?? '',
     nomeCapi: perfil?.nomeMascote ?? '',

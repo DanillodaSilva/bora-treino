@@ -1,6 +1,6 @@
-import type { DataISO, DiaSemana, EstadoMascote, Humor, Serie, Sessao, Treino } from '@/tipos'
-import { diaSemana, diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
-import { diasPlanejados } from './plano'
+import type { DataISO, EstadoMascote, Humor, Serie, Sessao, TrocaDeDia } from '@/tipos'
+import { diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
+import { diasPlanejados, temTreinoNaData, type TreinoDaAgenda } from './plano'
 import { semanasSeguidas } from './semanas'
 import { ehRecordeSobre, melhorDeDuas, somarMaximos, type Maximos } from './progressao'
 
@@ -40,7 +40,8 @@ export interface EntradaMascote {
   sessoes: SessaoBase[]
   series: SerieBaseXp[]
   diasPorSemana: number
-  treinos: Pick<Treino, 'dias'>[]
+  treinos: TreinoDaAgenda[]
+  trocas?: TrocaDeDia[]
   agora: Date
   semanasSeguidas?: number
   missoes?: { data: DataISO; xp: number }[]
@@ -169,14 +170,18 @@ export function estagioDoXp(xp: number): number {
 
 export const SEMANAS_EMBALADA = 3
 
-function emSaudade(datas: Set<DataISO>, planejados: Set<DiaSemana>, hoje: DataISO): boolean {
+function emSaudade(
+  datas: Set<DataISO>,
+  temTreino: (data: DataISO) => boolean,
+  hoje: DataISO,
+): boolean {
   const ultimo = [...datas]
     .filter((d) => d < hoje)
     .sort()
     .at(-1)
   if (!ultimo || diferencaDias(hoje, ultimo) < 4) return false
   for (let d = somarDias(ultimo, 1); d < hoje; d = somarDias(d, 1)) {
-    if (planejados.has(diaSemana(d))) return true
+    if (temTreino(d)) return true
   }
   return false
 }
@@ -197,10 +202,10 @@ export function humorDa(entrada: EntradaMascote): Humor {
   const hora = agora.getHours()
   if (hora >= 22 || hora < 6) return 'dormindo'
   const datas = new Set(concluidas.map((s) => s.data))
-  const planejados = diasPlanejados(entrada.treinos)
-  if (datas.has(hoje)) return emSaudade(datas, planejados, hoje) ? 'voltou' : 'orgulhosa'
-  if (emSaudade(datas, planejados, hoje)) return 'saudade'
-  if (planejados.size && !planejados.has(diaSemana(hoje))) return 'descanso'
+  const temTreino = temTreinoNaData(entrada.treinos, entrada.trocas)
+  if (datas.has(hoje)) return emSaudade(datas, temTreino, hoje) ? 'voltou' : 'orgulhosa'
+  if (emSaudade(datas, temTreino, hoje)) return 'saudade'
+  if (diasPlanejados(entrada.treinos).size && !temTreino(hoje)) return 'descanso'
   const semanas =
     entrada.semanasSeguidas ?? semanasSeguidas(entrada.sessoes, entrada.diasPorSemana, hoje).semanas
   return semanas >= SEMANAS_EMBALADA ? 'embalada' : 'feliz'

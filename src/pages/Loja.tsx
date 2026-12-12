@@ -45,10 +45,11 @@ export default function Loja() {
         series: historico?.series ?? [],
         diasPorSemana: perfil?.diasPorSemana ?? 3,
         treinos: ficha?.treinos ?? [],
+        trocas: perfil?.trocasDeDia,
         agora: instante,
         missoes: missoes?.recompensas,
       }),
-    [historico, perfil?.diasPorSemana, ficha, instante, missoes],
+    [historico, perfil?.diasPorSemana, ficha, instante, missoes, perfil?.trocasDeDia],
   )
 
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/perfil'))

@@ -42,6 +42,7 @@ export async function publicarWidget(): Promise<void> {
     series,
     diasPorSemana,
     treinos,
+    trocas: perfil?.trocasDeDia,
     agora: instante,
     missoes,
   })
@@ -73,7 +74,7 @@ export function useWidget(): void {
       Promise.all([
         db.sessoes.toCollection().primaryKeys(),
         db.sessoes.where('status').equals('em_andamento').count(),
-        db.treinos.count(),
+        db.treinos.toArray(),
         db.fichas.toArray(),
         db.perfil.get('perfil'),
         db.sync.get('estado'),

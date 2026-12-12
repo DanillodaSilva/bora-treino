@@ -1,6 +1,6 @@
 import { diaSemana, paraISO } from '@/dominio/datas'
-import { treinoDoDia } from '@/dominio/plano'
-import type { DataISO, DiaSemana, Sessao, Treino } from '@/tipos'
+import { criarAgenda, treinosDoDia } from '@/dominio/plano'
+import type { DataISO, DiaSemana, Sessao, Treino, TrocaDeDia } from '@/tipos'
 
 export const ID_PRIMEIRO_LEMBRETE = 1000
 export const ID_ULTIMO_LEMBRETE = 1099
@@ -17,7 +17,8 @@ export interface Lembrete {
 export interface EntradaLembretes {
   hora: string
   dias: DiaSemana[]
-  treinos: Pick<Treino, 'letra' | 'nome' | 'dias' | 'ordem'>[]
+  treinos: (Pick<Treino, 'letra' | 'nome' | 'dias' | 'ordem'> & Partial<Pick<Treino, 'id'>>)[]
+  trocas?: TrocaDeDia[]
   sessoes: Pick<Sessao, 'data' | 'status'>[]
   nome: string
   nomeCapi: string
@@ -64,13 +65,17 @@ export function agendaDeLembretes(e: EntradaLembretes): Lembrete[] {
   const ocupadoHoje = e.sessoes.some(
     (s) => s.data === hojeISO && (s.status === 'concluida' || s.status === 'em_andamento'),
   )
+  const agenda = criarAgenda(e.treinos, e.trocas)
   const lista: Lembrete[] = []
   for (let i = 0; i < JANELA_DIAS; i++) {
     const em = new Date(e.agora.getFullYear(), e.agora.getMonth(), e.agora.getDate() + i, h, m)
     const dia = diaSemana(em)
-    if (!marcados.has(dia)) continue
+    const doDia = agenda(paraISO(em))
+    const veio = doDia.some((x) => x.troca)
+    const saiu = !doDia.length && treinosDoDia(e.treinos, dia).length > 0
+    if (!veio && (saiu || !marcados.has(dia))) continue
     if (i === 0 && (ocupadoHoje || em.getTime() <= e.agora.getTime())) continue
-    const { titulo, corpo } = textoDoLembrete(treinoDoDia(e.treinos, dia), e.nome, e.nomeCapi)
+    const { titulo, corpo } = textoDoLembrete(doDia[0]?.treino ?? null, e.nome, e.nomeCapi)
     lista.push({ id: ID_PRIMEIRO_LEMBRETE + lista.length, em, titulo, corpo })
   }
   return lista

@@ -1,7 +1,7 @@
 import { db } from '@/db/banco'
 import { fichaAtiva, iniciarSessao, sessaoEmAndamento, treinosDaFicha } from '@/db/repositorios'
-import { diaSemana, hojeISO } from '@/dominio/datas'
-import { treinoDoDia } from '@/dominio/plano'
+import { hojeISO } from '@/dominio/datas'
+import { agendaDaData } from '@/dominio/plano'
 import { useConta } from '@/nuvem/conta'
 
 export async function abrirTreinoDeHoje(): Promise<string> {
@@ -18,7 +18,8 @@ export async function abrirTreinoDeHoje(): Promise<string> {
   if (feita) return '/'
   const ficha = await fichaAtiva()
   if (!ficha) return '/'
-  const treino = treinoDoDia(await treinosDaFicha(ficha.id), diaSemana(hoje))
+  const trocas = (await db.perfil.get('perfil'))?.trocasDeDia
+  const [treino] = agendaDaData(await treinosDaFicha(ficha.id), trocas, hoje)
   if (!treino) return '/'
   const exercicios = await db.exercicios.where('treinoId').equals(treino.id).toArray()
   const sessao = await iniciarSessao(

@@ -1,10 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react'
 import { fadeReduzido, molaSuave } from '@/app/movimento'
-import { dataPorExtenso, diaSemana, gradeDoMes, inicioMes, NOMES_DIAS } from '@/dominio/datas'
+import { dataPorExtenso, gradeDoMes, inicioMes, NOMES_DIAS } from '@/dominio/datas'
 import { estadoDoDia, type EstadoDia } from '@/dominio/estatisticas'
-import { treinoDoDia } from '@/dominio/plano'
+import { criarAgenda } from '@/dominio/plano'
 import { cn } from '@/lib/utils'
-import type { DataISO, DiaSemana, Treino } from '@/tipos'
+import type { DataISO, DiaSemana, Treino, TrocaDeDia } from '@/tipos'
 
 interface Props {
   mes: DataISO
@@ -12,7 +12,8 @@ interface Props {
   hoje: DataISO
   desde?: DataISO
   treinados: Set<DataISO>
-  treinos: Pick<Treino, 'letra' | 'dias' | 'ordem'>[]
+  treinos: Pick<Treino, 'id' | 'letra' | 'dias' | 'ordem'>[]
+  trocas?: TrocaDeDia[]
   aoSelecionar: (data: DataISO) => void
   aoMudarMes: (delta: number) => void
 }
@@ -35,11 +36,12 @@ export function CalendarioMes({
   desde,
   treinados,
   treinos,
+  trocas,
   aoSelecionar,
   aoMudarMes,
 }: Props) {
   const reduzido = useReducedMotion()
-  const planejados = new Set(treinos.flatMap((t) => t.dias))
+  const agenda = criarAgenda(treinos, trocas)
   const atual = inicioMes(mes)
 
   function aoSoltar(_: unknown, info: PanInfo) {
@@ -81,9 +83,10 @@ export function CalendarioMes({
             {gradeDoMes(atual).map((data) => {
               const doMes = inicioMes(data) === atual
               if (!doMes) return <li key={data} aria-hidden />
-              const estado = estadoDoDia(data, hoje, treinados, planejados, desde)
+              const doDia = agenda(data)
+              const estado = estadoDoDia(data, hoje, treinados, () => doDia.length > 0, desde)
               const ehHoje = data === hoje
-              const letra = treinoDoDia(treinos, diaSemana(data))?.letra
+              const letra = doDia[0]?.treino.letra
               return (
                 <li key={data} className="grid place-items-center">
                   <motion.button

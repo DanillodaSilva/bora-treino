@@ -1,4 +1,4 @@
-import type { DataISO, Sessao, Treino } from '@/tipos'
+import type { DataISO, Sessao, TrocaDeDia } from '@/tipos'
 import {
   diaSemana,
   diasDaSemana,
@@ -8,7 +8,7 @@ import {
   inicioSemana,
   somarDias,
 } from './datas'
-import { diasPlanejados } from './plano'
+import { temTreinoNaData, type TreinoDaAgenda } from './plano'
 import { volumeDaSerie } from './progressao'
 
 export type SessaoBase = Pick<Sessao, 'data' | 'status'>
@@ -33,16 +33,17 @@ export function aderenciaDe(treinados: number, planejados: number): number | nul
 
 export function aderencia(
   sessoes: SessaoBase[],
-  treinos: Pick<Treino, 'dias'>[],
+  treinos: TreinoDaAgenda[],
   hoje: DataISO,
+  trocas?: TrocaDeDia[],
 ): number | null {
-  const planejadosSemana = diasPlanejados(treinos)
+  const temTreino = temTreinoNaData(treinos, trocas)
   const treinados = diasTreinados(sessoes)
   let planejados = 0
   let feitos = 0
   for (const inicio of semanasAnteriores(hoje, 4)) {
     for (const dia of diasDaSemana(inicio)) {
-      if (planejadosSemana.has(diaSemana(dia))) planejados++
+      if (temTreino(dia)) planejados++
       if (treinados.has(dia)) feitos++
     }
   }
@@ -99,40 +100,44 @@ export function estadoDoDia(
   dia: DataISO,
   hoje: DataISO,
   treinados: Set<DataISO>,
-  planejados: Set<number>,
+  planejados: Set<number> | ((dia: DataISO) => boolean),
   desde?: DataISO,
 ): EstadoDia {
+  const temTreino =
+    typeof planejados === 'function' ? planejados(dia) : planejados.has(diaSemana(dia))
   if (treinados.has(dia)) return 'treinou'
-  if (!planejados.has(diaSemana(dia))) return 'descanso'
+  if (!temTreino) return 'descanso'
   if (desde && diferencaDias(dia, desde) < 0) return 'descanso'
   return diferencaDias(dia, hoje) >= 0 ? 'futuro' : 'perdido'
 }
 
 export function mapaConstancia(
   sessoes: SessaoBase[],
-  treinos: Pick<Treino, 'dias'>[],
+  treinos: TreinoDaAgenda[],
   hoje: DataISO,
   semanas = 16,
   desde?: DataISO,
+  trocas?: TrocaDeDia[],
 ): { data: DataISO; estado: EstadoDia }[] {
   const treinados = diasTreinados(sessoes)
-  const planejados = diasPlanejados(treinos)
+  const temTreino = temTreinoNaData(treinos, trocas)
   const inicio = somarDias(inicioSemana(hoje), -7 * (semanas - 1))
   return Array.from({ length: semanas * 7 }, (_, i) => {
     const data = somarDias(inicio, i)
-    return { data, estado: estadoDoDia(data, hoje, treinados, planejados, desde) }
+    return { data, estado: estadoDoDia(data, hoje, treinados, temTreino, desde) }
   })
 }
 
 export function resumoDoMes(
   sessoes: SessaoBase[],
-  treinos: Pick<Treino, 'dias'>[],
+  treinos: TreinoDaAgenda[],
   mes: DataISO,
   hoje: DataISO,
   desde?: DataISO,
+  trocas?: TrocaDeDia[],
 ): { treinos: number; aderencia: number | null } {
   const treinados = diasTreinados(sessoes)
-  const planejadosSemana = diasPlanejados(treinos)
+  const temTreino = temTreinoNaData(treinos, trocas)
   const inicio = inicioMes(mes)
   const fim = fimMes(mes)
   let feitos = 0
@@ -141,7 +146,7 @@ export function resumoDoMes(
   for (let d = inicio; diferencaDias(d, fim) <= 0; d = somarDias(d, 1)) {
     if (treinados.has(d)) feitos++
     if (diferencaDias(d, hoje) > 0 || (desde && diferencaDias(d, desde) < 0)) continue
-    if (planejadosSemana.has(diaSemana(d))) planejados++
+    if (temTreino(d)) planejados++
     if (treinados.has(d)) treinadosAteHoje++
   }
   return { treinos: feitos, aderencia: aderenciaDe(treinadosAteHoje, planejados) }

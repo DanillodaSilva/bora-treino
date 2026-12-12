@@ -23,6 +23,7 @@ export function useMissoes(): EstadoMissoes | undefined {
       series: historico.series,
       pesagens,
       treinos: ficha?.treinos ?? [],
+      trocas: perfil.trocasDeDia,
       diasPorSemana: perfil.diasPorSemana,
     })
   }, [perfil, historico, pesagens, ficha, uid, hoje])

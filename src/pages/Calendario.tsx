@@ -37,10 +37,11 @@ export default function Calendario() {
   const sessoes = useMemo(() => historico?.sessoes ?? [], [historico])
   const series = useMemo(() => historico?.series ?? [], [historico])
   const treinados = useMemo(() => diasTreinados(sessoes), [sessoes])
+  const trocas = perfil?.trocasDeDia
   const desde = perfil ? hojeISO(new Date(perfil.criadoEm)) : undefined
   const doMes = useMemo(
-    () => resumoDoMes(sessoes, treinos, mes, hoje, desde),
-    [sessoes, treinos, mes, hoje, desde],
+    () => resumoDoMes(sessoes, treinos, mes, hoje, desde, trocas),
+    [sessoes, treinos, mes, hoje, desde, trocas],
   )
   const semanas = useMemo(
     () => semanasSeguidas(sessoes, perfil?.diasPorSemana ?? 3, hoje).semanas,
@@ -86,6 +87,7 @@ export default function Calendario() {
           desde={desde}
           treinados={treinados}
           treinos={treinos}
+          trocas={trocas}
           aoSelecionar={setDiaAberto}
           aoMudarMes={mudarMes}
         />
@@ -140,6 +142,7 @@ export default function Calendario() {
         sessoes={sessoes}
         series={series}
         treinos={treinos}
+        trocas={trocas}
         aoFechar={() => setDiaAberto(null)}
       />
     </main>

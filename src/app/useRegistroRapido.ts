@@ -59,10 +59,10 @@ export function useRegistroRapido(): void {
       Promise.all([
         db.sessoes.count(),
         db.series.count(),
-        db.treinos.count(),
+        db.treinos.toArray(),
         db.exercicios.count(),
         db.fichas.count(),
-        db.perfil.count(),
+        db.perfil.get('perfil'),
       ]),
     ).subscribe({ next: publicarDepois, error: () => undefined })
 

@@ -57,6 +57,7 @@ export async function carregarEstadoRetrato(
     seriesSessao,
     sessoesHoje,
     treinos,
+    trocas: perfil?.trocasDeDia,
     exercicios,
     unidades: perfil?.unidades,
   }

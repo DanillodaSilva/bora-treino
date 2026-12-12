@@ -3,15 +3,17 @@ import { motion } from 'motion/react'
 import { mola } from '@/app/movimento'
 import { diaSemana, diasDaSemana, NOMES_DIAS } from '@/dominio/datas'
 import { estadoDoDia, type EstadoDia } from '@/dominio/estatisticas'
+import { criarAgenda } from '@/dominio/plano'
 import { cn } from '@/lib/utils'
-import type { DataISO, Treino } from '@/tipos'
+import type { DataISO, Treino, TrocaDeDia } from '@/tipos'
 
 interface Props {
   inicio: DataISO
   hoje: DataISO
   desde?: DataISO
   treinados: Set<DataISO>
-  treinos: Pick<Treino, 'letra' | 'dias' | 'ordem'>[]
+  treinos: Pick<Treino, 'id' | 'letra' | 'dias' | 'ordem'>[]
+  trocas?: TrocaDeDia[]
   aoSelecionar?: (data: DataISO) => void
 }
 
@@ -22,16 +24,23 @@ const ROTULO: Record<EstadoDia, string> = {
   descanso: 'descanso',
 }
 
-export function FaixaSemana({ inicio, hoje, desde, treinados, treinos, aoSelecionar }: Props) {
-  const planejados = new Set(treinos.flatMap((t) => t.dias))
+export function FaixaSemana({
+  inicio,
+  hoje,
+  desde,
+  treinados,
+  treinos,
+  trocas,
+  aoSelecionar,
+}: Props) {
+  const agenda = criarAgenda(treinos, trocas)
   return (
     <ol className="grid grid-cols-7 gap-1" aria-label="Semana de treino">
       {diasDaSemana(inicio).map((data) => {
         const dia = diaSemana(data)
-        const letra = [...treinos]
-          .sort((a, b) => a.ordem - b.ordem)
-          .find((t) => t.dias.includes(dia))?.letra
-        const estado = estadoDoDia(data, hoje, treinados, planejados, desde)
+        const doDia = agenda(data)
+        const letra = doDia[0]?.treino.letra
+        const estado = estadoDoDia(data, hoje, treinados, () => doDia.length > 0, desde)
         const ehHoje = data === hoje
         return (
           <li key={data}>

@@ -85,6 +85,7 @@ export default function ResumoSessao() {
       series: historico.series,
       diasPorSemana: perfil?.diasPorSemana ?? 3,
       treinos: ficha?.treinos ?? [],
+      trocas: perfil?.trocasDeDia,
       agora: agora(),
     })
     const moedas = moedasDaSessao(historico.sessoes, perfil?.diasPorSemana ?? 3, id)

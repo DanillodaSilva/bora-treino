@@ -243,7 +243,7 @@ function Constancia({
         rotulo: dataCurta(w.inicio),
         dias: w.dias,
       })),
-      mapa: mapaConstancia(historico.sessoes, treinos, hoje, 16, desde),
+      mapa: mapaConstancia(historico.sessoes, treinos, hoje, 16, desde, perfil.trocasDeDia),
       atual: seguidas.semanas,
       maior: seguidas.maior,
     }

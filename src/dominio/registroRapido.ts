@@ -5,12 +5,13 @@ import type {
   Serie,
   Sessao,
   Treino,
+  TrocaDeDia,
   Unidade,
 } from '@/tipos'
-import { diaSemana, hojeISO } from './datas'
+import { hojeISO } from './datas'
 import { formatoDaSerie, type FormatoSerie, type ValoresSerie } from './formatoSerie'
 import { ordemDeExecucao } from './ordem'
-import { treinoDoDia } from './plano'
+import { agendaDaData } from './plano'
 import { textoUltima } from './progressao'
 import {
   configDaChave,
@@ -98,6 +99,7 @@ export interface EstadoRetrato {
   seriesSessao: Serie[]
   sessoesHoje: Sessao[]
   treinos: Treino[]
+  trocas?: TrocaDeDia[]
   exercicios: ExercicioPlano[]
   ultimas: Map<string, Serie[]>
   reservas?: Map<string, number | null>
@@ -250,7 +252,7 @@ function exerciciosDoPlano(estado: EstadoRetrato, planos: ExercicioPlano[]): Sem
 
 export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
   const hoje = hojeISO(agora)
-  const doDia = treinoDoDia(estado.treinos, diaSemana(hoje))
+  const doDia = agendaDaData(estado.treinos, estado.trocas, hoje)[0] ?? null
   const treino = estado.sessao
     ? (estado.treinos.find((t) => t.id === estado.sessao!.treinoId) ?? null)
     : doDia

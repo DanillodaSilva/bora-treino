@@ -39,7 +39,6 @@ import {
 } from '@/db/repositorios'
 import {
   dataPorExtenso,
-  diaSemana,
   diferencaDias,
   hojeISO,
   inicioSemana,
@@ -51,7 +50,7 @@ import { fmtVolume } from '@/dominio/formatos'
 import { visualValido } from '@/dominio/loja'
 import { calcularMascote, estadoDoXp, recordesDaSessao } from '@/dominio/mascote'
 import { metaDeSeries, seriesPorGrupo } from '@/dominio/musculos'
-import { duracaoEstimadaMin, treinosDoDia } from '@/dominio/plano'
+import { duracaoEstimadaMin, agendaDaData } from '@/dominio/plano'
 import { jaCabe, OPCOES_PRESSA } from '@/dominio/pressa'
 import { volume } from '@/dominio/progressao'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
@@ -93,6 +92,7 @@ export default function Hoje() {
   const treinos = useMemo(() => ficha?.treinos ?? [], [ficha])
   const sessoes = useMemo(() => historico?.sessoes ?? [], [historico])
   const series = useMemo(() => historico?.series ?? [], [historico])
+  const trocas = perfil?.trocasDeDia
   const treinados = useMemo(() => diasTreinados(sessoes), [sessoes])
 
   const missoes = useMissoes()
@@ -103,10 +103,11 @@ export default function Hoje() {
         series,
         diasPorSemana: perfil?.diasPorSemana ?? 3,
         treinos,
+        trocas,
         agora: instante,
         missoes: missoes?.recompensas,
       }),
-    [sessoes, series, perfil?.diasPorSemana, treinos, instante, missoes],
+    [sessoes, series, perfil?.diasPorSemana, treinos, instante, missoes, trocas],
   )
   const faixaXp = estadoDoXp(mascote.xp)
   const seguidas = useMemo(
@@ -119,7 +120,7 @@ export default function Hoje() {
     return <main className="min-h-dvh bg-background" aria-busy="true" />
   }
 
-  const doDia = treinosDoDia(treinos, diaSemana(hoje))
+  const doDia = agendaDaData(treinos, trocas, hoje)
   const treinoHoje = treinos.find((t) => t.id === treinoEscolhido) ?? doDia[0] ?? null
   const emAndamento = sessoes.find((s) => s.status === 'em_andamento') ?? null
   const feitaHoje =
@@ -263,6 +264,7 @@ export default function Hoje() {
               desde={perfil ? hojeISO(new Date(perfil.criadoEm)) : undefined}
               treinados={treinados}
               treinos={treinos}
+              trocas={trocas}
               aoSelecionar={setDiaAberto}
             />
           </section>
@@ -326,6 +328,7 @@ export default function Hoje() {
         sessoes={sessoes}
         series={series}
         treinos={treinos}
+        trocas={trocas}
         aoFechar={() => setDiaAberto(null)}
       />
 

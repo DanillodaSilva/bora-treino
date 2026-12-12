@@ -4,12 +4,12 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { registrarCheckin } from '@/db/repositorios'
-import { dataPorExtenso, diaSemana, diferencaDias } from '@/dominio/datas'
+import { dataPorExtenso, diferencaDias } from '@/dominio/datas'
 import { fmtVolume } from '@/dominio/formatos'
-import { treinoDoDia } from '@/dominio/plano'
+import { agendaDaData } from '@/dominio/plano'
 import { volume } from '@/dominio/progressao'
 import { vibrar } from '@/nativo/vibrar'
-import type { DataISO, Serie, Sessao, Treino } from '@/tipos'
+import type { DataISO, Serie, Sessao, Treino, TrocaDeDia } from '@/tipos'
 import { Folha } from './Folha'
 
 export const DIAS_RETROATIVOS = 7
@@ -20,6 +20,7 @@ interface Props {
   sessoes: Sessao[]
   series: Serie[]
   treinos: Treino[]
+  trocas?: TrocaDeDia[]
   aoFechar: () => void
 }
 
@@ -39,13 +40,13 @@ function resumo(s: Sessao, series: Serie[]): string {
   return partes.join(' · ')
 }
 
-export function FolhaDia({ data, hoje, sessoes, series, treinos, aoFechar }: Props) {
+export function FolhaDia({ data, hoje, sessoes, series, treinos, trocas, aoFechar }: Props) {
   const navigate = useNavigate()
   const [marcando, setMarcando] = useState(false)
   const doDia = data ? sessoes.filter((s) => s.data === data) : []
   const concluidas = doDia.filter((s) => s.status === 'concluida')
   const andamento = doDia.find((s) => s.status === 'em_andamento')
-  const planejado = data ? treinoDoDia(treinos, diaSemana(data)) : null
+  const planejado = data ? (agendaDaData(treinos, trocas, data)[0] ?? null) : null
   const atras = data ? diferencaDias(hoje, data) : 0
   const podeMarcar = data !== null && atras >= 0 && atras <= DIAS_RETROATIVOS && !concluidas.length
 
