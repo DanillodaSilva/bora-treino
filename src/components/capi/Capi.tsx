@@ -6,6 +6,7 @@ import { NOMES_ESTAGIO } from '@/dominio/mascote'
 import type { ItensEquipados } from '@/dominio/loja'
 import type { Humor } from '@/tipos'
 import { configDoEstagio } from './estagios'
+import { useVisivel } from './useVisivel'
 import {
   ItemAlcas,
   ItemCabeca,
@@ -76,19 +77,6 @@ export interface CapiProps {
   itens?: ItensEquipados
   className?: string
   estreia?: boolean
-}
-
-function useVisivel<T extends Element>() {
-  const ref = useRef<T>(null)
-  const [visivel, setVisivel] = useState(true)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const obs = new IntersectionObserver(([e]) => setVisivel(e.isIntersecting))
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [])
-  return { ref, visivel }
 }
 
 function usePiscar(ativo: boolean) {
