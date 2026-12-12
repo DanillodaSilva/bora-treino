@@ -4,7 +4,7 @@ create table if not exists public.cartoes (
   codigo text not null unique check (codigo ~ '^[A-Z2-9]{8}$'),
   mostra_hoje boolean not null default true,
   capi text not null default 'Capi' check (char_length(capi) between 1 and 20),
-  estagio smallint not null default 1 check (estagio between 1 and 10),
+  estagio smallint not null default 0 check (estagio between 0 and 20),
   visual jsonb not null default '{}'
     check (jsonb_typeof(visual) = 'object' and pg_column_size(visual) <= 1024),
   meta smallint not null default 3 check (meta between 1 and 7),

@@ -211,6 +211,15 @@ describe('o que o amigo vê', () => {
     expect((await lista(ANA))[0]).toMatchObject({ treinou_hoje: null, dias: 1 })
   })
 
+  it('aceita a Capi no primeiro estágio', async () => {
+    await amigas()
+    await banco.como(
+      BIA,
+      "select amigos_publicar('Capi', 0, '{}', 3, 0, current_date, array[]::date[])",
+    )
+    expect((await lista(ANA))[0]).toMatchObject({ dias: 0, semanas: 0, treinou_hoje: false })
+  })
+
   it('semanas seguidas vencidas viram zero', async () => {
     await amigas()
     await publicar(BIA, 'current_date - 1')
