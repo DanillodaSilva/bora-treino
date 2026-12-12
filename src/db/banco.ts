@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { Amigo, MeuCartao } from '@/dominio/amigos'
 import type {
   ExercicioPlano,
   Ficha,
@@ -30,6 +31,14 @@ export interface EstadoSync {
   pendenteDesde?: string | null
 }
 
+export interface GuardaAmigos {
+  chave: 'amigos'
+  cartao: MeuCartao | null
+  lista: Amigo[]
+  em: string
+  publicado: string | null
+}
+
 export class BancoBora extends Dexie {
   perfil!: EntityTable<Perfil, 'id'>
   fichas!: EntityTable<Ficha, 'id'>
@@ -42,6 +51,7 @@ export class BancoBora extends Dexie {
   exclusoes!: EntityTable<Exclusao, 'id'>
   sync!: EntityTable<EstadoSync, 'chave'>
   passos!: EntityTable<PassosDia, 'data'>
+  amigos!: EntityTable<GuardaAmigos, 'chave'>
 
   constructor(nome = 'bora-db') {
     super(nome)
@@ -79,6 +89,7 @@ export class BancoBora extends Dexie {
             })
       })
     this.version(5).stores({ pesagens: 'id, data, atualizadoEm, origemId', passos: 'data' })
+    this.version(6).stores({ amigos: 'chave' })
     this.use(invalidarPacotes)
     this.use(marcarAlteracoes)
   }

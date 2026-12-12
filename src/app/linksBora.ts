@@ -1,8 +1,10 @@
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect } from 'react'
+import { extrairCodigo } from '@/dominio/amigos'
 
-export type DestinoLink = { tipo: 'sessao'; id: string } | { tipo: 'treinoHoje' }
+export type DestinoLink =
+  { tipo: 'sessao'; id: string } | { tipo: 'treinoHoje' } | { tipo: 'amigo'; codigo: string }
 
 const ID = /^[\w-]{1,64}$/
 
@@ -19,6 +21,10 @@ export function destinoDoLink(url: string): DestinoLink | null {
     return { tipo: 'sessao', id: partes[1] }
   if (partes.length === 2 && partes[0] === 'treino' && partes[1] === 'hoje')
     return { tipo: 'treinoHoje' }
+  if (partes.length === 2 && partes[0] === 'amigo') {
+    const codigo = extrairCodigo(partes[1])
+    if (codigo) return { tipo: 'amigo', codigo }
+  }
   return null
 }
 
@@ -36,6 +42,11 @@ const tratadores: Partial<Record<DestinoLink['tipo'], Tratador>> = {
       import('./treinoDeHoje'),
     ])
     await router.navigate(await abrirTreinoDeHoje())
+  },
+  amigo: async (d) => {
+    if (d.tipo !== 'amigo') return
+    const { router } = await import('./router')
+    await router.navigate(`/amigos?convite=${d.codigo}`)
   },
 }
 

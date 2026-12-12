@@ -7,6 +7,8 @@ export const LINKS = {
   redefinirSenha: `${SITE}/redefinir-senha`,
 } as const
 
+export const linkDoConvite = (codigo: string) => `${SITE}/amigo#${codigo}`
+
 export async function abrirLink(url: string): Promise<void> {
   const { Browser } = await import('@capacitor/browser')
   await Browser.open({ url })
