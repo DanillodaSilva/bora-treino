@@ -13,10 +13,10 @@ import {
 const concluida = (id: string, data: string) => ({ id, data, status: 'concluida' as const })
 
 describe('loja', () => {
-  it('tem 16 itens à venda de 50 a 400 moedas, 6 de medalha e ids únicos', () => {
+  it('tem 16 itens à venda de 50 a 400 moedas, 6 de medalha, 8 de temporada e ids únicos', () => {
     expect(ITENS_COMPRAVEIS).toHaveLength(16)
     expect(ITENS_DE_MEDALHA).toHaveLength(6)
-    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(22)
+    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(30)
     const precos = ITENS_COMPRAVEIS.map((i) => i.preco)
     expect(Math.min(...precos)).toBe(50)
     expect(Math.max(...precos)).toBe(400)

@@ -1,5 +1,8 @@
-import type { Encaixe, ItensEquipados } from '@/tipos'
+import type { DataISO, Encaixe, ItensEquipados } from '@/tipos'
+import { hojeISO } from './datas'
+import { diasTreinados, type SessaoBase } from './estatisticas'
 import { moedasGanhas, saldoMoedas, type MoedasMissao, type SessaoMoedas } from './moedas'
+import { diasNaTemporada, temporadaEm, type IdTemporada } from './temporadas'
 
 export type { Encaixe, ItensEquipados }
 
@@ -9,6 +12,8 @@ export interface ItemLoja {
   encaixe: Encaixe
   preco: number
   medalha?: string
+  temporada?: IdTemporada
+  diasTreino?: number
 }
 
 export const ITENS_LOJA: ItemLoja[] = [
@@ -52,9 +57,63 @@ export const ITENS_LOJA: ItemLoja[] = [
   { id: 'halter-ouro', nome: 'Halter de ouro', encaixe: 'mao', preco: 0, medalha: 'dez-toneladas' },
   { id: 'capa-heroi', nome: 'Capa de herói', encaixe: 'costas', preco: 0, medalha: 'missoes-4' },
   { id: 'oculos-neon', nome: 'Óculos neon', encaixe: 'rosto', preco: 0, medalha: 'tita' },
+  {
+    id: 'mascara-carnaval',
+    nome: 'Máscara de Carnaval',
+    encaixe: 'rosto',
+    preco: 0,
+    temporada: 'carnaval',
+    diasTreino: 4,
+  },
+  {
+    id: 'serpentina',
+    nome: 'Colar de serpentina',
+    encaixe: 'pescoco',
+    preco: 150,
+    temporada: 'carnaval',
+  },
+  {
+    id: 'chapeu-palha',
+    nome: 'Chapéu de palha',
+    encaixe: 'cabeca',
+    preco: 0,
+    temporada: 'sao-joao',
+    diasTreino: 8,
+  },
+  {
+    id: 'camisa-xadrez',
+    nome: 'Camisa xadrez',
+    encaixe: 'corpo',
+    preco: 180,
+    temporada: 'sao-joao',
+  },
+  {
+    id: 'chapeu-bruxa',
+    nome: 'Chapéu de bruxa',
+    encaixe: 'cabeca',
+    preco: 0,
+    temporada: 'halloween',
+    diasTreino: 4,
+  },
+  {
+    id: 'capa-vampiro',
+    nome: 'Capa de vampiro',
+    encaixe: 'costas',
+    preco: 200,
+    temporada: 'halloween',
+  },
+  {
+    id: 'gorro-noel',
+    nome: 'Gorro de Natal',
+    encaixe: 'cabeca',
+    preco: 0,
+    temporada: 'natal',
+    diasTreino: 8,
+  },
+  { id: 'cachecol', nome: 'Cachecol', encaixe: 'pescoco', preco: 150, temporada: 'natal' },
 ]
 
-export const ITENS_COMPRAVEIS = ITENS_LOJA.filter((i) => !i.medalha)
+export const ITENS_COMPRAVEIS = ITENS_LOJA.filter((i) => !i.medalha && !i.temporada)
 export const ITENS_DE_MEDALHA = ITENS_LOJA.filter((i) => i.medalha)
 
 export const NOMES_ENCAIXE: Record<Encaixe, string> = {
@@ -68,6 +127,15 @@ export const NOMES_ENCAIXE: Record<Encaixe, string> = {
 
 export function itemDaMedalha(medalha: string): ItemLoja | undefined {
   return ITENS_LOJA.find((i) => i.medalha === medalha)
+}
+
+export function itensDaTemporada(temporada: IdTemporada): ItemLoja[] {
+  return ITENS_LOJA.filter((i) => i.temporada === temporada)
+}
+
+export function podePegar(item: ItemLoja, sessoes: SessaoBase[], hoje: DataISO): boolean {
+  if (!item.temporada || !item.diasTreino) return false
+  return diasNaTemporada(item.temporada, diasTreinados(sessoes), hoje) >= item.diasTreino
 }
 
 export function itemPorId(id: string | undefined): ItemLoja | undefined {
@@ -102,16 +170,19 @@ export function visualValido(
   return final
 }
 
-export type ResultadoCompra = 'comprado' | 'ja-tem' | 'sem-saldo' | 'inexistente'
+export type ResultadoCompra =
+  'comprado' | 'ja-tem' | 'sem-saldo' | 'inexistente' | 'fora-da-temporada'
 
 export function avaliarCompra(
   id: string,
   saldo: number,
   compras: readonly string[] = [],
+  hoje: DataISO = hojeISO(),
 ): ResultadoCompra {
   const item = itemPorId(id)
-  if (!item || item.medalha) return 'inexistente'
+  if (!item || item.medalha || item.diasTreino) return 'inexistente'
   if (compras.includes(id)) return 'ja-tem'
+  if (item.temporada && temporadaEm(hoje)?.id !== item.temporada) return 'fora-da-temporada'
   if (item.preco > saldo) return 'sem-saldo'
   return 'comprado'
 }

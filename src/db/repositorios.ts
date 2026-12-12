@@ -2,7 +2,14 @@ import { db, novoId } from '@/db/banco'
 import { recompensasDoBanco } from '@/db/missoes'
 import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
-import { avaliarCompra, itemPorId, saldoDaLoja, type ResultadoCompra } from '@/dominio/loja'
+import {
+  avaliarCompra,
+  itemPorId,
+  podePegar,
+  saldoDaLoja,
+  type ItemLoja,
+  type ResultadoCompra,
+} from '@/dominio/loja'
 import { normalizarNome } from '@/dominio/formatos'
 import { comAjuste, pctDoCorpo, pesoNaData, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
 import { FAIXA_PADRAO, formatoDaSerie, type FormatoSerie } from '@/dominio/formatoSerie'
@@ -173,7 +180,15 @@ export async function marcarResumoVisto(mes: string): Promise<void> {
 
 export async function usarItemDeMedalha(id: string): Promise<void> {
   const item = itemPorId(id)
-  if (!item?.medalha) return
+  if (item?.medalha) await ganharItem(item)
+}
+
+export async function pegarItem(id: string): Promise<void> {
+  const item = itemPorId(id)
+  if (item && podePegar(item, await db.sessoes.toArray(), hojeISO())) await ganharItem(item)
+}
+
+async function ganharItem({ id, encaixe }: ItemLoja): Promise<void> {
   await db.transaction('rw', db.perfil, async () => {
     const perfil = await db.perfil.get('perfil')
     if (!perfil) return
@@ -181,7 +196,7 @@ export async function usarItemDeMedalha(id: string): Promise<void> {
     await db.perfil.put({
       ...perfil,
       compras: compras.includes(id) ? compras : [...compras, id],
-      visual: { ...perfil.visual, [item.encaixe]: id },
+      visual: { ...perfil.visual, [encaixe]: id },
     })
   })
 }
