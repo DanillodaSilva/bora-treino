@@ -4,6 +4,7 @@ import {
   elefantesDe,
   mesesComResumo,
   resumoMes,
+  resumoParaAvisar,
   textoElefantes,
   type EntradaResumo,
 } from '@/dominio/resumoMes'
@@ -205,5 +206,21 @@ describe('mesesComResumo', () => {
       sessao('e', '2026-10-01', { status: 'em_andamento' }),
     ]
     expect(mesesComResumo(sessoes, '2026-12-09')).toEqual(['2026-11', '2026-09'])
+  })
+})
+
+describe('resumoParaAvisar', () => {
+  const sessoes = [sessao('a', '2026-11-20')]
+
+  it.each([
+    ['2026-12-01', '2026-11'],
+    ['2026-12-07', '2026-11'],
+    ['2026-12-08', null],
+    ['2026-11-30', null],
+    ['2027-01-02', null],
+  ])('em %s: %s', (hoje, mes) => expect(resumoParaAvisar(sessoes, [], hoje)).toBe(mes))
+
+  it('não volta depois de visto', () => {
+    expect(resumoParaAvisar(sessoes, ['2026-11'], '2026-12-01')).toBeNull()
   })
 })

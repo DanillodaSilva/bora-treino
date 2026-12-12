@@ -344,4 +344,43 @@ describe('backup e datas', () => {
     expect(pa?.nome).toBe('Dani S')
     expect(pa?.medalhasVistas).toEqual(['treino-1', 'treino-10'])
   })
+
+  it('resumos vistos e pesagens ignoradas dos dois celulares se juntam', async () => {
+    const a = await celular()
+    const b = await celular()
+    const repo = new MemoriaRepositorio()
+    await a.perfil.put(perfilBase({ resumosVistos: ['2026-10'], saudeIgnorados: ['hc-1'] }))
+    await sincronizar(a, repo, UID)
+    hora('2026-12-10T09:05:00.000Z')
+    await b.perfil.put(perfilBase({ resumosVistos: ['2026-11'], saudeIgnorados: ['hc-2'] }))
+    await sincronizar(b, repo, UID)
+    hora('2026-12-10T09:10:00.000Z')
+    await sincronizar(a, repo, UID)
+    for (const banco of [a, b]) {
+      const p = await banco.perfil.get('perfil')
+      expect(new Set(p?.resumosVistos)).toEqual(new Set(['2026-10', '2026-11']))
+      expect(new Set(p?.saudeIgnorados)).toEqual(new Set(['hc-1', 'hc-2']))
+    }
+  })
+
+  it('pesagem do Health Connect sobe e volta igual; os passos ficam no celular', async () => {
+    const a = await celular()
+    const b = await celular()
+    const repo = new MemoriaRepositorio()
+    const pesagem = {
+      id: 'saude-2026-12-08',
+      data: '2026-12-08',
+      pesoKg: 82.9,
+      cinturaCm: null,
+      nota: null,
+      origem: 'health_connect' as const,
+      origemId: 'hc-1',
+    }
+    await a.pesagens.put(pesagem)
+    await a.passos.put({ data: '2026-12-08', total: 6240, lidoEm: '' })
+    await sincronizar(a, repo, UID)
+    await sincronizar(b, repo, UID)
+    expect(await b.pesagens.get(pesagem.id)).toMatchObject(pesagem)
+    expect(await b.passos.count()).toBe(0)
+  })
 })
