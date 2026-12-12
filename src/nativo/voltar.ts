@@ -7,7 +7,7 @@ type Interceptador = () => boolean
 
 const interceptadores: Interceptador[] = []
 
-export const RAIZES = ['/', '/calendario', '/progresso', '/perfil', '/abertura']
+export const RAIZES = ['/', '/calendario', '/progresso', '/amigos', '/perfil', '/abertura']
 
 export function useInterceptarVoltar(acao: Interceptador): void {
   const ref = useRef(acao)

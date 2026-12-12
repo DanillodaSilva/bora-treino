@@ -21,6 +21,16 @@ async function prepararDesenvolvimento() {
     const { demonstrarSaude } = await import('@/db/demonstracaoSaude')
     demonstrarSaude(saude as Parameters<typeof demonstrarSaude>[0])
   }
+  const amigos = url.searchParams.get('amigos')
+  if (amigos) sessionStorage.setItem('bora-amigos', amigos)
+  const cenario = sessionStorage.getItem('bora-amigos')
+  if (cenario) {
+    const [{ AmigosFalsos }, { simularAmigos }] = await Promise.all([
+      import('@/nuvem/amigosFalsos'),
+      import('@/nuvem/amigos'),
+    ])
+    simularAmigos(new AmigosFalsos(cenario as ConstructorParameters<typeof AmigosFalsos>[0]))
+  }
   if (relogio !== null || demo) {
     url.searchParams.delete('agora')
     url.searchParams.delete('demo')

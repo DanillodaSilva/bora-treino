@@ -7,6 +7,7 @@ import { useTecladoNativo } from '@/nativo/teclado'
 import { iniciarConta } from '@/nuvem/conta'
 import { useMotorNuvem } from '@/nuvem/motor'
 import { useUi } from '@/store/ui'
+import { usePublicarCartao } from './useAmigos'
 import { useLinksBora } from './linksBora'
 import { useDescansoNativo } from './useDescansoNativo'
 import { useAvisosMotivacao } from './useAvisosMotivacao'
@@ -43,6 +44,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useMissoesDesde()
   useAvisosMotivacao()
   useLeituraSaude()
+  usePublicarCartao()
   useEffect(() => {
     iniciarConta()
     void pedirPersistencia()

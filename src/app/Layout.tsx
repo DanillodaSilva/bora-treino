@@ -1,4 +1,11 @@
-import { CalendarDays, ChartLine, House, UserRound, type LucideIcon } from 'lucide-react'
+import {
+  CalendarDays,
+  ChartLine,
+  House,
+  UserRound,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { NavLink, useLocation, useNavigationType, useOutlet } from 'react-router-dom'
 import { ComemoracaoMedalhas } from '@/components/motivacao/ComemoracaoMedalhas'
@@ -7,12 +14,14 @@ import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
 import { pendenteHaMaisDeUmDia } from '@/nuvem/status'
 import { useUi } from '@/store/ui'
+import { usePedidosRecebidos } from './useAmigos'
 import { DUR_BASE, EASE_SAIDA, mola } from './movimento'
 
 const ABAS: { rota: string; rotulo: string; Icone: LucideIcon }[] = [
   { rota: '/', rotulo: 'Hoje', Icone: House },
   { rota: '/calendario', rotulo: 'Calendário', Icone: CalendarDays },
   { rota: '/progresso', rotulo: 'Progresso', Icone: ChartLine },
+  { rota: '/amigos', rotulo: 'Amigos', Icone: UsersRound },
   { rota: '/perfil', rotulo: 'Perfil', Icone: UserRound },
 ]
 
@@ -24,6 +33,11 @@ export function Layout() {
   const sync = useEstadoSync()
   const instante = useAgora(60_000)
   const atrasado = pendenteHaMaisDeUmDia(sync, instante)
+  const pedidos = usePedidosRecebidos()
+  const avisos: Record<string, string | false> = {
+    '/perfil': atrasado && 'alterações esperando a nuvem',
+    '/amigos': pedidos > 0 && `${pedidos} ${pedidos === 1 ? 'pedido novo' : 'pedidos novos'}`,
+  }
   return (
     <>
       <motion.div
@@ -40,7 +54,7 @@ export function Layout() {
         hidden={tecladoAberto}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
       >
-        <ul className="mx-auto grid h-16 max-w-lg grid-cols-4">
+        <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">
           {ABAS.map(({ rota, rotulo, Icone }) => (
             <li key={rota}>
               <NavLink
@@ -67,9 +81,12 @@ export function Layout() {
                         strokeWidth={isActive ? 2.4 : 2}
                         aria-hidden
                       />
-                      {rota === '/perfil' && atrasado && (
+                      {avisos[rota] && (
                         <span
-                          className="absolute top-1 right-3.5 size-2 rounded-full bg-aviso ring-2 ring-card"
+                          className={cn(
+                            'absolute top-1 right-3.5 size-2 rounded-full ring-2 ring-card',
+                            rota === '/amigos' ? 'bg-primary' : 'bg-aviso',
+                          )}
                           aria-hidden
                         />
                       )}
@@ -81,9 +98,7 @@ export function Layout() {
                       )}
                     >
                       {rotulo}
-                      {rota === '/perfil' && atrasado && (
-                        <span className="sr-only"> (alterações esperando a nuvem)</span>
-                      )}
+                      {avisos[rota] && <span className="sr-only"> ({avisos[rota]})</span>}
                     </span>
                   </>
                 )}
