@@ -29,22 +29,30 @@ export interface FichaCompleta {
   exercicios: Record<string, ExercicioPlano[]>
 }
 
+async function completar(ficha: Ficha): Promise<FichaCompleta> {
+  const treinos = (await db.treinos.where('fichaId').equals(ficha.id).toArray()).sort(
+    (a, b) => a.ordem - b.ordem,
+  )
+  const lista = await db.exercicios
+    .where('treinoId')
+    .anyOf(treinos.map((t) => t.id))
+    .toArray()
+  const exercicios: Record<string, ExercicioPlano[]> = {}
+  for (const t of treinos) exercicios[t.id] = []
+  for (const e of lista) exercicios[e.treinoId]?.push(e)
+  for (const id in exercicios) exercicios[id].sort((a, b) => a.ordem - b.ordem)
+  return { ficha, treinos, exercicios }
+}
+
+export async function carregarFicha(id: string): Promise<FichaCompleta | null> {
+  const ficha = await db.fichas.get(id)
+  return ficha ? completar(ficha) : null
+}
+
 export function useFichaAtiva(): FichaCompleta | null | undefined {
   return useLiveQuery(async () => {
     const ficha = await fichaAtiva()
-    if (!ficha) return null
-    const treinos = (await db.treinos.where('fichaId').equals(ficha.id).toArray()).sort(
-      (a, b) => a.ordem - b.ordem,
-    )
-    const lista = await db.exercicios
-      .where('treinoId')
-      .anyOf(treinos.map((t) => t.id))
-      .toArray()
-    const exercicios: Record<string, ExercicioPlano[]> = {}
-    for (const t of treinos) exercicios[t.id] = []
-    for (const e of lista) exercicios[e.treinoId]?.push(e)
-    for (const id in exercicios) exercicios[id].sort((a, b) => a.ordem - b.ordem)
-    return { ficha, treinos, exercicios }
+    return ficha ? completar(ficha) : null
   }, [])
 }
 

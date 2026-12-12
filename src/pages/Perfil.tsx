@@ -14,6 +14,7 @@ import {
   Moon,
   PencilLine,
   RotateCcw,
+  Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -35,6 +36,7 @@ import { MEDALHAS } from '@/dominio/medalhas'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { BarraXp } from '@/components/shared/BarraXp'
+import { FolhaMandarFicha } from '@/components/fichas/FolhaMandarFicha'
 import { CartaoConta } from '@/components/shared/CartaoConta'
 import { CartaoLembretes } from '@/components/shared/CartaoLembretes'
 import { CartaoRegistroRapido } from '@/components/shared/CartaoRegistroRapido'
@@ -504,6 +506,8 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
   const fichas = useFichas()
   const [gerando, setGerando] = useState<TipoModelo | null>(null)
   const [apagando, setApagando] = useState<Ficha | null>(null)
+  const [mandando, setMandando] = useState<Ficha | null>(null)
+  const ativa = fichas?.find((f) => f.ativa)
   const antigas = (fichas ?? []).filter((f) => !f.ativa)
 
   async function baixar(tipo: TipoModelo) {
@@ -529,6 +533,7 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
             aoClicar={() => navigate('/ficha/editar')}
           />
         )}
+        {ativa && <Acao icone={Send} rotulo="Mandar ficha" aoClicar={() => setMandando(ativa)} />}
         <Acao
           icone={Sparkles}
           rotulo="Ver fichas prontas"
@@ -556,37 +561,49 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
           </h2>
           <ul>
             {antigas.map((f) => (
-              <li key={f.id} className="flex items-center gap-1 border-t border-border py-1 pl-2.5">
-                <span className="min-w-0 flex-1 py-1">
-                  <span className="block truncate text-body font-semibold">{f.nome}</span>
-                  <span className="block text-label text-muted-foreground">
-                    {ORIGENS[f.origem]} · desde {dataCurta(f.inicio)}
-                  </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-accent-text"
-                  aria-label={`Reativar ${f.nome}`}
-                  onClick={() =>
-                    void ativarFicha(f.id).then(() => toast.success(`${f.nome} reativada`))
-                  }
-                >
-                  <RotateCcw aria-hidden /> Reativar
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Apagar ${f.nome}`}
-                  onClick={() => setApagando(f)}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
+              <li key={f.id} className="border-t border-border py-2 pl-2.5">
+                <p className="truncate text-body font-semibold">{f.nome}</p>
+                <p className="text-label text-muted-foreground">
+                  {ORIGENS[f.origem]} · desde {dataCurta(f.inicio)}
+                </p>
+                <div className="-ml-3 flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="px-3 text-accent-text"
+                    aria-label={`Reativar ${f.nome}`}
+                    onClick={() =>
+                      void ativarFicha(f.id).then(() => toast.success(`${f.nome} reativada`))
+                    }
+                  >
+                    <RotateCcw aria-hidden /> Reativar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="px-3 text-accent-text"
+                    aria-label={`Mandar ficha ${f.nome}`}
+                    onClick={() => setMandando(f)}
+                  >
+                    <Send aria-hidden /> Mandar ficha
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="ml-auto"
+                    aria-label={`Apagar ${f.nome}`}
+                    onClick={() => setApagando(f)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <FolhaMandarFicha ficha={mandando} aoFechar={() => setMandando(null)} />
 
       <Confirmar
         aberto={apagando !== null}

@@ -10,10 +10,13 @@ export async function copiarTexto(texto: string): Promise<boolean> {
   }
 }
 
-export async function compartilharTexto(texto: string): Promise<'compartilhado' | 'copiado'> {
+export async function compartilharTexto(
+  texto: string,
+  titulo = 'Mandar convite',
+): Promise<'compartilhado' | 'copiado'> {
   if (Capacitor.isNativePlatform()) {
     try {
-      await Share.share({ text: texto, dialogTitle: 'Mandar convite' })
+      await Share.share({ text: texto, dialogTitle: titulo })
     } catch (e) {
       if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) throw e
     }

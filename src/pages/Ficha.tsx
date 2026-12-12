@@ -1,7 +1,9 @@
-import { FileUp, Link2, PencilLine, Sparkles } from 'lucide-react'
+import { FileUp, Link2, PencilLine, Send, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { molaSuave } from '@/app/movimento'
+import { FolhaMandarFicha } from '@/components/fichas/FolhaMandarFicha'
 import { resumoExercicio } from '@/components/shared/EditorFicha'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
@@ -25,6 +27,7 @@ const ORIGENS: Record<OrigemFicha, string> = {
 }
 
 export default function Ficha() {
+  const [mandando, setMandando] = useState(false)
   const navigate = useNavigate()
   const reduzido = useReducedMotion()
   const completa = useFichaAtiva()
@@ -123,6 +126,13 @@ export default function Ficha() {
           )
         })}
       </ol>
+      <Button variant="secondary" className="mt-3 w-full" onClick={() => setMandando(true)}>
+        <Send aria-hidden /> Mandar ficha
+      </Button>
+      <FolhaMandarFicha
+        ficha={mandando ? completa.ficha : null}
+        aoFechar={() => setMandando(false)}
+      />
     </main>
   )
 }

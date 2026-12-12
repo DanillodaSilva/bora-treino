@@ -4,6 +4,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@/styles/index.css'
 import App from '@/app/App'
 import { definirRelogio } from '@/dominio/datas'
+import { contaFalsaAtiva } from '@/nuvem/conta'
 
 async function prepararDesenvolvimento() {
   if (!import.meta.env.DEV) return
@@ -20,6 +21,13 @@ async function prepararDesenvolvimento() {
   if (saude) {
     const { demonstrarSaude } = await import('@/db/demonstracaoSaude')
     demonstrarSaude(saude as Parameters<typeof demonstrarSaude>[0])
+  }
+  if (contaFalsaAtiva()) {
+    const [{ FichasFalsas }, { simularFichas }] = await Promise.all([
+      import('@/nuvem/fichasFalsas'),
+      import('@/nuvem/fichas'),
+    ])
+    simularFichas(new FichasFalsas())
   }
   const amigos = url.searchParams.get('amigos')
   if (amigos) sessionStorage.setItem('bora-amigos', amigos)

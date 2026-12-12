@@ -9,6 +9,8 @@ export const LINKS = {
 
 export const linkDoConvite = (codigo: string) => `${SITE}/amigo#${codigo}`
 
+export const linkDaFicha = (codigo: string) => `${SITE}/ficha#${codigo}`
+
 export async function abrirLink(url: string): Promise<void> {
   const { Browser } = await import('@capacitor/browser')
   await Browser.open({ url })
