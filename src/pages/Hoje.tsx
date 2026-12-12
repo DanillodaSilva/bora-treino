@@ -13,6 +13,7 @@ import { ChipSemanas, FolhaSemanas } from '@/components/motivacao/Semanas'
 import { semanasSeguidas } from '@/dominio/semanas'
 import { DURACAO_ESTREIA_MS, msDesdeEstreia, useEstreiaHumor } from '@/components/capi/estreia'
 import { FALA_CARINHO, FALA_VOLTOU, falaAleatoria } from '@/components/capi/falas'
+import { FolhaPressa } from '@/components/hoje/FolhaPressa'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { Confirmar } from '@/components/shared/Confirmar'
@@ -34,6 +35,7 @@ import {
   iniciarSessao,
   registrarCheckin,
   salvarFichaCompleta,
+  type TreinoCurto,
 } from '@/db/repositorios'
 import {
   dataPorExtenso,
@@ -42,12 +44,15 @@ import {
   hojeISO,
   inicioSemana,
   NOMES_DIAS,
+  somarDias,
 } from '@/dominio/datas'
 import { diasTreinados } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
 import { visualValido } from '@/dominio/loja'
 import { calcularMascote, estadoDoXp, recordesDaSessao } from '@/dominio/mascote'
+import { metaDeSeries, seriesPorGrupo } from '@/dominio/musculos'
 import { duracaoEstimadaMin, treinosDoDia } from '@/dominio/plano'
+import { jaCabe, OPCOES_PRESSA } from '@/dominio/pressa'
 import { volume } from '@/dominio/progressao'
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
@@ -83,6 +88,7 @@ export default function Hoje() {
   const [escolhendo, setEscolhendo] = useState(false)
   const [diaAberto, setDiaAberto] = useState<DataISO | null>(null)
   const [pesando, setPesando] = useState(false)
+  const [comPressa, setComPressa] = useState(false)
 
   const treinos = useMemo(() => ficha?.treinos ?? [], [ficha])
   const sessoes = useMemo(() => historico?.sessoes ?? [], [historico])
@@ -122,10 +128,10 @@ export default function Hoje() {
       .sort((a, b) => (b.fim ?? '').localeCompare(a.fim ?? ''))[0] ?? null
   const pesagemAtrasada = !ultimaPesagem || diferencaDias(hoje, ultimaPesagem.data) > 7
 
-  async function comecar(treino: Treino) {
+  async function comecar(treino: Treino, curto?: TreinoCurto) {
     if (!ficha) return
     try {
-      const sessao = await iniciarSessao(treino, ficha.exercicios[treino.id] ?? [], hoje)
+      const sessao = await iniciarSessao(treino, ficha.exercicios[treino.id] ?? [], hoje, curto)
       navigate(`/sessao/${sessao.id}`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Não deu para começar o treino.')
@@ -215,6 +221,7 @@ export default function Hoje() {
                   ficha={ficha!}
                   temOutros={treinos.length > 1}
                   onComecar={() => comecar(treinoHoje)}
+                  onPressa={() => setComPressa(true)}
                   onCheckin={async () => {
                     await registrarCheckin(hoje, treinoHoje)
                     toast.success('Treino de hoje marcado')
@@ -322,6 +329,22 @@ export default function Hoje() {
         aoFechar={() => setDiaAberto(null)}
       />
 
+      <FolhaPressa
+        aberta={comPressa}
+        exercicios={ficha?.exercicios[treinoHoje?.id ?? ''] ?? []}
+        seriesDaSemana={seriesPorGrupo(
+          series,
+          sessoes,
+          inicioSemana(hoje),
+          somarDias(inicioSemana(hoje), 6),
+        )}
+        meta={metaDeSeries(perfil ?? { experiencia: 'iniciante' })}
+        aoFechar={() => setComPressa(false)}
+        aoComecar={async (curto) => {
+          if (treinoHoje) await comecar(treinoHoje, curto)
+        }}
+      />
+
       <FolhaPesagem aberta={pesando} hoje={hoje} aoFechar={() => setPesando(false)} />
       <FolhaSemanas
         aberta={vendoSemanas}
@@ -410,6 +433,7 @@ function EstadoTreino(props: {
   ficha: FichaCompleta
   temOutros: boolean
   onComecar: () => void
+  onPressa: () => void
   onCheckin: () => Promise<void>
   onTrocar: () => void
 }) {
@@ -430,6 +454,11 @@ function EstadoTreino(props: {
       <Button size="lg" onClick={props.onComecar}>
         <Dumbbell aria-hidden /> Começar treino
       </Button>
+      {!jaCabe(exercicios, OPCOES_PRESSA[0]) && (
+        <Button variant="ghost" className="text-accent-text" onClick={props.onPressa}>
+          Tô com pressa
+        </Button>
+      )}
       <Button variant="secondary" onClick={() => setConfirmando(true)}>
         <Check aria-hidden /> Treinei hoje
       </Button>

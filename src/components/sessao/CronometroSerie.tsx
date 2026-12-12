@@ -15,6 +15,7 @@ import { lerCronometro, useCronometroSerie } from '@/store/cronometroSerie'
 const RAIO = 70
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO
 const INTERVALO_MS = 100
+const MS_ABRIR = 320
 
 interface Props {
   alvoSeg: number
@@ -26,6 +27,7 @@ export function CronometroSerie({ alvoSeg, aoParar, aoCancelar }: Props) {
   const reduzido = useReducedMotion()
   const inicioEm = useCronometroSerie((s) => s.inicioEm)
   const [instante, setInstante] = useState(() => agora().getTime())
+  const caixa = useRef<HTMLDivElement>(null)
   const cancelar = useRef<HTMLButtonElement>(null)
   const pararRef = useRef(aoParar)
   const { contagem, ms, segundos } = lerCronometro(inicioEm, instante)
@@ -51,6 +53,15 @@ export function CronometroSerie({ alvoSeg, aoParar, aoCancelar }: Props) {
   }, [])
 
   useEffect(() => {
+    const behavior = reduzido ? 'auto' : 'smooth'
+    const id = setTimeout(
+      () => caixa.current?.scrollIntoView({ block: 'center', behavior }),
+      MS_ABRIR,
+    )
+    return () => clearTimeout(id)
+  }, [reduzido])
+
+  useEffect(() => {
     if (contagem > 0) vibrar.serie()
   }, [contagem])
 
@@ -66,7 +77,7 @@ export function CronometroSerie({ alvoSeg, aoParar, aoCancelar }: Props) {
   const progresso = Math.min(1, ms / (alvoSeg * 1000))
 
   return (
-    <div className="flex flex-col items-center gap-3 px-1 pt-2 pb-3">
+    <div ref={caixa} className="flex flex-col items-center gap-3 px-1 pt-2 pb-3">
       <span role="status" className="sr-only">
         {noAlvo
           ? `Alvo atingido: ${falaDoTempo(alvoSeg)}`

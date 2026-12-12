@@ -63,6 +63,7 @@ const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 describe('cronômetro da série', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    Element.prototype.scrollIntoView = vi.fn()
     useCronometroSerie.getState().encerrar()
     await db.series.clear()
     await db.series.add(prancha)

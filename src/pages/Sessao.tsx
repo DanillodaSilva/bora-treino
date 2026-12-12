@@ -9,6 +9,7 @@ import {
   Repeat2,
   Scale,
   SkipForward,
+  Timer,
   TrendingUp,
   X,
 } from 'lucide-react'
@@ -113,10 +114,11 @@ function cronometro(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${String(m).padStart(2, '0')}:${s}`
 }
 
-function alvo(bloco: Bloco): string {
+function alvo(bloco: Bloco, curto: boolean): string {
   const p = bloco.plano
   const faixa = p && fmtFaixa(p)
-  const series = faixa ? `${p.series} × ${faixa}` : `${bloco.series.length} séries`
+  const n = curto ? bloco.series.length : p?.series
+  const series = faixa ? `${n} × ${faixa}` : `${bloco.series.length} séries`
   return `${series} · ${p?.descansoSeg ?? DESCANSO_PADRAO} s`
 }
 
@@ -496,6 +498,13 @@ export default function Sessao() {
         </Button>
       </header>
 
+      {sessao.encurtada && (
+        <p className="tabular mx-1 mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary/14 px-3 py-1 text-micro text-accent-text">
+          <Timer className="size-3.5" aria-hidden />
+          Treino curto · {sessao.encurtada.minutos} min
+        </p>
+      )}
+
       <DicaVolume />
 
       <ol className="mt-2 flex flex-col gap-3">
@@ -521,7 +530,7 @@ export default function Sessao() {
                   membros={g.membros.map((m) => ({
                     ordem: m.ordem,
                     nome: m.nome,
-                    detalhe: <DetalheBloco bloco={m} />,
+                    detalhe: <DetalheBloco bloco={m} curto={!!sessao.encurtada} />,
                     extra: antesDasSeries(m),
                   }))}
                   rodadas={Math.max(...g.membros.map((m) => m.series.length))}
@@ -541,7 +550,7 @@ export default function Sessao() {
                   >
                     <span className="line-clamp-2 text-heading">{b.nome}</span>
                     <span className="tabular flex flex-wrap items-center gap-x-2 text-label text-muted-foreground">
-                      <DetalheBloco bloco={b} />
+                      <DetalheBloco bloco={b} curto={!!sessao.encurtada} />
                     </span>
                   </button>
                   <span
@@ -763,13 +772,13 @@ export default function Sessao() {
   )
 }
 
-function DetalheBloco({ bloco }: { bloco: Bloco }) {
+function DetalheBloco({ bloco, curto }: { bloco: Bloco; curto: boolean }) {
   return (
     <>
       {bloco.trocado && (
         <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-medium">trocado</span>
       )}
-      {NOMES_GRUPO[bloco.grupo]} · {alvo(bloco)}
+      {NOMES_GRUPO[bloco.grupo]} · {alvo(bloco, curto)}
     </>
   )
 }

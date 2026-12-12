@@ -19,6 +19,10 @@ export interface TreinoEncurtado {
   cabe: boolean
 }
 
+export function jaCabe(exercicios: ExercicioDuracao[], minutos: MinutosPressa): boolean {
+  return duracaoEstimadaSeg(exercicios) <= minutos * 60
+}
+
 interface Peca {
   indices: number[]
   pontos: number
