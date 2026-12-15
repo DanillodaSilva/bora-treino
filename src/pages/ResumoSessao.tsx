@@ -4,6 +4,7 @@ import {
   Frown,
   Laugh,
   Meh,
+  Share2,
   Smile,
   Sparkles,
   Target,
@@ -17,6 +18,7 @@ import { mola, molaSuave } from '@/app/movimento'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { falaAleatoria } from '@/components/capi/falas'
+import { FolhaCompartilhar } from '@/components/resumo/FolhaCompartilhar'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { ComemoracaoNivel } from '@/components/shared/ComemoracaoNivel'
@@ -36,7 +38,8 @@ import { e1rm, volume } from '@/dominio/progressao'
 import { partesDaSerie } from '@/dominio/textoSerie'
 import { configDaChave } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import type { Serie, Sessao } from '@/tipos'
+import { tituloDoTreino } from '@/resumo/imagemTreino'
+import type { Perfil, Serie, Sessao } from '@/tipos'
 
 const SENSACOES: { valor: NonNullable<Sessao['sensacao']>; rotulo: string; Icone: LucideIcon }[] = [
   { valor: 1, rotulo: 'Péssimo', Icone: Angry },
@@ -54,6 +57,11 @@ function minutos(sessao: Sessao): number {
   )
 }
 
+function textoDoRecorde(r: Serie, perfil: Perfil | null | undefined): string {
+  const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, r.chave))
+  return quantidade === null ? carga : `${carga} × ${quantidade}`
+}
+
 const fmtMin = (n: number) => `${Math.round(n)} min`
 const fmtKg = (n: number) => fmtVolume(n)
 const fmtXp = (n: number) => `+${Math.round(n)} XP`
@@ -69,6 +77,7 @@ export default function ResumoSessao() {
   const ficha = useFichaAtiva()
   const recemConcluida = (location.state as { concluida?: boolean } | null)?.concluida === true
   const [comemorou, setComemorou] = useState(false)
+  const [compartilhando, setCompartilhando] = useState(false)
   const [notas, setNotas] = useState<string | null>(null)
 
   const calculo = useMemo(() => {
@@ -93,6 +102,29 @@ export default function ResumoSessao() {
     const moedas = moedasDaSessao(historico.sessoes, perfil?.diasPorSemana ?? 3, id)
     return { xp, recordes, humor, moedas, fala: falaAleatoria(humor) }
   }, [dados, historico, perfil, ficha, id])
+  const daImagem = useMemo(() => {
+    if (!dados || !calculo) return null
+    const { sessao, series } = dados
+    const letra = ficha?.treinos.find((t) => t.id === sessao.treinoId)?.letra
+    return {
+      treino: {
+        data: sessao.data,
+        titulo: tituloDoTreino(sessao.nomeTreino, letra),
+        minutos: minutos(sessao),
+        series: series.filter((s) => s.feita).length,
+        volumeKg: volume(series).volumeKg,
+        recordes: calculo.recordes.map((r) => ({
+          nome: r.nomeExercicio,
+          texto: textoDoRecorde(r, perfil),
+        })),
+      },
+      capi: {
+        estagio: calculo.xp.depois.estagio,
+        nome: perfil?.nomeMascote ?? 'Capi',
+        itens: visualValido(perfil?.visual, perfil?.compras),
+      },
+    }
+  }, [dados, calculo, ficha, perfil])
   const estreia = useEstreiaHumor(calculo?.humor ?? 'feliz')
 
   if (dados === undefined || historico === undefined || perfil === undefined) {
@@ -128,11 +160,6 @@ export default function ResumoSessao() {
   function salvarNotas() {
     if (notas === null) return
     void atualizarSessao(sessao.id, { notas: notas.trim() || null })
-  }
-
-  function textoDoRecorde(r: Serie): string {
-    const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, r.chave))
-    return quantidade === null ? carga : `${carga} × ${quantidade}`
   }
 
   const entrada = (i: number) => ({
@@ -222,7 +249,7 @@ export default function ResumoSessao() {
                   <li key={r.id} className="rounded-campo bg-card-2 px-3 py-2.5">
                     <p className="truncate text-body font-semibold">{r.nomeExercicio}</p>
                     <p className="tabular text-label text-muted-foreground">
-                      {textoDoRecorde(r)}
+                      {textoDoRecorde(r, perfil)}
                       {est !== null && ` · 1RM est. ${fmtInteiro(est)} kg`}
                     </p>
                   </li>
@@ -335,7 +362,14 @@ export default function ResumoSessao() {
 
         <Button
           size="lg"
+          variant="secondary"
           className="mt-1"
+          onClick={() => setCompartilhando(true)}
+        >
+          <Share2 aria-hidden /> Compartilhar
+        </Button>
+        <Button
+          size="lg"
           onClick={() => {
             salvarNotas()
             if (!recemConcluida && history.length > 1) navigate(-1)
@@ -345,6 +379,14 @@ export default function ResumoSessao() {
           Pronto
         </Button>
       </div>
+
+      {daImagem && (
+        <FolhaCompartilhar
+          {...daImagem}
+          aberta={compartilhando}
+          aoFechar={() => setCompartilhando(false)}
+        />
+      )}
 
       <ComemoracaoNivel
         aberta={recemConcluida && subiu && !comemorou}

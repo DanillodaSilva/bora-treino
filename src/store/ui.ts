@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ModoRegistroRapido } from '@/dominio/registroRapido'
 import { HORA_PADRAO } from '@/dominio/lembretes'
+import type { PartesDaImagem } from '@/resumo/imagemTreino'
 import type { DataISO, DiaSemana, Humor } from '@/tipos'
 
 export type Tema = 'sistema' | 'claro' | 'escuro'
@@ -29,6 +30,8 @@ interface EstadoUi {
   ) => void
   exibicoesHumor: Partial<Record<Humor, { dia: DataISO; em: number }>>
   marcarExibicaoHumor: (humor: Humor, vista: { dia: DataISO; em: number }) => void
+  partesDoTreino: PartesDaImagem
+  mudarPartesDoTreino: (mudanca: Partial<PartesDaImagem>) => void
   convitePendente: string | null
   fichaPendente: string | null
   saudeLigada: boolean
@@ -65,6 +68,9 @@ export const useUi = create<EstadoUi>()(
       exibicoesHumor: {},
       marcarExibicaoHumor: (humor, vista) =>
         set((s) => ({ exibicoesHumor: { ...s.exibicoesHumor, [humor]: vista } })),
+      partesDoTreino: { duracao: true, series: true, volume: true, recordes: true },
+      mudarPartesDoTreino: (mudanca) =>
+        set((s) => ({ partesDoTreino: { ...s.partesDoTreino, ...mudanca } })),
       convitePendente: null,
       fichaPendente: null,
       saudeLigada: false,
@@ -89,6 +95,7 @@ export const useUi = create<EstadoUi>()(
         lembreteHora: s.lembreteHora,
         lembreteDias: s.lembreteDias,
         exibicoesHumor: s.exibicoesHumor,
+        partesDoTreino: s.partesDoTreino,
         convitePendente: s.convitePendente,
         fichaPendente: s.fichaPendente,
         saudeLigada: s.saudeLigada,

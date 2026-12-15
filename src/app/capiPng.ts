@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import type { CapiProps } from '@/components/capi/Capi'
 
 export const LADO_CAPI_PNG = 256
@@ -25,16 +26,12 @@ export function extrairSvg(html: string): string | null {
   return svg
 }
 
-export async function capiEmSvg(
-  props: Omit<CapiProps, 'tamanho'>,
-  lado: number = LADO_CAPI_PNG,
-): Promise<string> {
-  const [{ createElement }, { renderToStaticMarkup }, { Capi }] = await Promise.all([
-    import('react'),
+async function emSvg(criar: () => Promise<ReactElement>, lado: number): Promise<string> {
+  const [elemento, { renderToStaticMarkup }] = await Promise.all([
+    criar(),
     import('react-dom/server'),
-    import('@/components/capi/Capi'),
   ])
-  const bruto = extrairSvg(renderToStaticMarkup(createElement(Capi, { ...props, tamanho: lado })))
+  const bruto = extrairSvg(renderToStaticMarkup(elemento))
   if (!bruto) return ''
   const estilo = getComputedStyle(document.documentElement)
   return resolverVariaveis(bruto, (nome) => estilo.getPropertyValue(nome))
@@ -43,11 +40,38 @@ export async function capiEmSvg(
     .replace('<svg', `<svg width="${lado}" height="${lado}"`)
 }
 
+export function capiEmSvg(
+  props: Omit<CapiProps, 'tamanho'>,
+  lado: number = LADO_CAPI_PNG,
+): Promise<string> {
+  return emSvg(async () => {
+    const [{ createElement }, { Capi }] = await Promise.all([
+      import('react'),
+      import('@/components/capi/Capi'),
+    ])
+    return createElement(Capi, { ...props, tamanho: lado })
+  }, lado)
+}
+
 export async function capiEmPng(
   props: Omit<CapiProps, 'tamanho'>,
   lado: number = LADO_CAPI_PNG,
 ): Promise<string> {
-  const svg = await capiEmSvg(props, lado)
+  return svgEmPng(await capiEmSvg(props, lado), lado)
+}
+
+export async function cenarioEmPng(id: string, lado: number): Promise<string> {
+  const svg = await emSvg(async () => {
+    const [{ createElement }, { DesenhoCenario }] = await Promise.all([
+      import('react'),
+      import('@/components/capi/cenarios'),
+    ])
+    return createElement(DesenhoCenario, { id, tema: 'claro' })
+  }, lado)
+  return svgEmPng(svg, lado)
+}
+
+async function svgEmPng(svg: string, lado: number): Promise<string> {
   if (!svg) return ''
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   try {

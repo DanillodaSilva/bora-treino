@@ -53,6 +53,7 @@ export async function compartilharImagem(
   nome: string,
   bytes: Uint8Array,
   texto: string,
+  titulo = 'Compartilhar resumo',
 ): Promise<'compartilhado' | 'baixado'> {
   if (!Capacitor.isNativePlatform()) {
     baixarNoNavegador(nome, bytes, 'image/png')
@@ -64,7 +65,7 @@ export async function compartilharImagem(
     directory: Directory.Cache,
   })
   try {
-    await Share.share({ text: texto, files: [uri], dialogTitle: 'Compartilhar resumo' })
+    await Share.share({ text: texto, files: [uri], dialogTitle: titulo })
   } catch (e) {
     if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) throw e
   }
