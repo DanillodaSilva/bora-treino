@@ -3,21 +3,26 @@ import { nomeDoMes } from '@/dominio/datas'
 import { fmtInteiro, numeroPeso } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import type { ResumoMes } from '@/dominio/resumoMes'
-import { SITE } from '@/lib/links'
 import { compartilharImagem } from '@/nativo/arquivos'
 import type { ItensEquipados } from '@/tipos'
+import {
+  ALTURA_BLOCO,
+  carregarFonte,
+  carregarImagem,
+  CLARO,
+  desenharBloco,
+  escrever,
+  escreverRodape,
+  LARGURA,
+  MARGEM,
+  novaImagem,
+  paraPng,
+  TEXTO,
+  VAO,
+} from './base'
 
-export const LARGURA = 1080
-export const ALTURA = 1920
-const MARGEM = 72
-const VAO = 24
 const LADO_CAPI = 520
 const NOME_MAX = 18
-
-const FUNDO = '#F97316'
-const CLARO = '#FFE6D5'
-const TEXTO = '#1C0A00'
-const FONTE = "'Plus Jakarta Sans Variable', sans-serif"
 
 type CapiDoResumo = { nome: string; itens: ItensEquipados }
 
@@ -57,30 +62,6 @@ export function textoCompartilhar(r: ResumoMes): string {
     : `Meu mês no Bora: ${treinos.valor} ${treinos.rotulo}.`
 }
 
-function carregarImagem(base64: string): Promise<HTMLImageElement> {
-  const imagem = new Image()
-  imagem.src = `data:image/png;base64,${base64}`
-  return imagem.decode().then(() => imagem)
-}
-
-function escrever(
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  x: number,
-  y: number,
-  tamanho: number,
-  peso: number,
-  larguraMax = LARGURA - 2 * MARGEM,
-) {
-  let atual = tamanho
-  do {
-    ctx.font = `${peso} ${atual}px ${FONTE}`
-    if (ctx.measureText(texto).width <= larguraMax) break
-    atual -= 2
-  } while (atual > 24)
-  ctx.fillText(texto, x, y)
-}
-
 export async function desenharResumo(r: ResumoMes, capi: CapiDoResumo): Promise<Blob> {
   const [png] = await Promise.all([
     capiEmPng(
@@ -92,23 +73,11 @@ export async function desenharResumo(r: ResumoMes, capi: CapiDoResumo): Promise<
       },
       LADO_CAPI,
     ),
-    document.fonts.load(`800 120px ${FONTE}`),
+    carregarFonte(),
   ])
-  await document.fonts.ready
 
-  const canvas = document.createElement('canvas')
-  canvas.width = LARGURA
-  canvas.height = ALTURA
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('canvas indisponível')
+  const { canvas, ctx } = novaImagem()
   const meio = LARGURA / 2
-
-  ctx.fillStyle = FUNDO
-  ctx.fillRect(0, 0, LARGURA, ALTURA)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-
-  ctx.fillStyle = TEXTO
   escrever(ctx, `Meu ${nomeDoMes(r.inicio)} no Bora`, meio, 190, 84, 800)
 
   ctx.fillStyle = CLARO
@@ -127,26 +96,16 @@ export async function desenharResumo(r: ResumoMes, capi: CapiDoResumo): Promise<
   escrever(ctx, cortarNome(capi.nome), meio, 960, 48, 700)
 
   const largura = (LARGURA - 2 * MARGEM - VAO) / 2
-  const altura = 280
-  numerosDaImagem(r).forEach(({ valor, rotulo }, i) => {
+  numerosDaImagem(r).forEach((numero, i) => {
     const x = MARGEM + (i % 2) * (largura + VAO)
-    const y = 1020 + Math.floor(i / 2) * (altura + VAO)
-    ctx.fillStyle = CLARO
-    ctx.beginPath()
-    ctx.roundRect(x, y, largura, altura, 48)
-    ctx.fill()
-    ctx.fillStyle = TEXTO
-    escrever(ctx, valor, x + largura / 2, y + 160, 136, 800, largura - 64)
-    escrever(ctx, rotulo, x + largura / 2, y + 226, 42, 600, largura - 48)
+    const y = 1020 + Math.floor(i / 2) * (ALTURA_BLOCO + VAO)
+    desenharBloco(ctx, numero, x, y, largura)
   })
 
   if (r.musculoTop)
     escrever(ctx, `Músculo do mês: ${NOMES_GRUPO[r.musculoTop.grupo]}`, meio, 1710, 52, 700)
-  escrever(ctx, new URL(SITE).host, meio, 1820, 40, 600)
-
-  return new Promise((ok, erro) =>
-    canvas.toBlob((b) => (b ? ok(b) : erro(new Error('PNG vazio'))), 'image/png'),
-  )
+  escreverRodape(ctx)
+  return paraPng(canvas)
 }
 
 export async function compartilharResumo(r: ResumoMes, capi: CapiDoResumo) {
