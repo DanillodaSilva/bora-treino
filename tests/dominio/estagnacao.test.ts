@@ -40,7 +40,7 @@ const base = { pontos: pontos([...ANTES, ...JANELA]), hoje: HOJE }
 
 describe('exercício parado', () => {
   it('avisa quando 4 semanas não passam da melhor marca anterior', () => {
-    expect(exercicioParado(base)).toEqual({ melhor: 90, sessoes: 4 })
+    expect(exercicioParado(base)).toMatchObject({ melhor: 90, recente: 90, sessoes: 4 })
   })
 
   it('não avisa se a carga subiu, se treinou pouco ou se falta histórico', () => {

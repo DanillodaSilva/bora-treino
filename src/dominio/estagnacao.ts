@@ -1,8 +1,8 @@
-import type { ConfigUnidade, DataISO, ExercicioPlano, SemanaLeve } from '@/tipos'
+import type { ConfigUnidade, DataISO, ExercicioPlano, Perfil, SemanaLeve } from '@/tipos'
 import { diferencaDias, somarDias } from './datas'
 import { ehComposto } from './equivalentes'
-import { melhor1rm, pontosFirmes } from './metas'
-import type { PontoExercicio } from './progressao'
+import { melhor1rm, pontosFirmes, type HistoricoDaMeta } from './metas'
+import { historicoPorChave, type PontoExercicio } from './progressao'
 
 export const DIAS_DE_SILENCIO = 28
 export const DIAS_SEMANA_LEVE = 7
@@ -12,6 +12,8 @@ const INCREMENTO = 2.5
 
 export interface Estagnado {
   melhor: number
+  recente: number
+  cargaKg: number
   sessoes: number
 }
 
@@ -33,7 +35,45 @@ export function exercicioParado(c: Contexto): Estagnado | null {
   const antes = firmes.filter((p) => p.data < corte)
   if (janela.length < SESSOES_NA_JANELA || antes.length < SESSOES_ANTES) return null
   if (melhor1rm(janela) > melhor1rm(antes)) return null
-  return { melhor: melhor1rm(antes), sessoes: janela.length }
+  return {
+    melhor: melhor1rm(antes),
+    recente: melhor1rm(janela),
+    cargaKg: janela.at(-1)!.cargaKg ?? 0,
+    sessoes: janela.length,
+  }
+}
+
+export interface ExercicioParado {
+  plano: ExercicioPlano
+  parado: Estagnado
+}
+
+export function exerciciosParados(
+  planos: ExercicioPlano[],
+  { sessoes, series }: HistoricoDaMeta,
+  perfil: Pick<Perfil, 'estagnacaoIgnorada' | 'semanasLeves'> | null | undefined,
+  hoje: DataISO,
+): ExercicioParado[] {
+  const historico = historicoPorChave(sessoes, series)
+  const porChave = new Map<string, ExercicioPlano[]>()
+  for (const p of planos) porChave.set(p.chave, [...(porChave.get(p.chave) ?? []), p])
+  return [...porChave]
+    .flatMap(([chave, iguais]) => {
+      const pontos = historico.get(chave) ?? []
+      if (iguais[0].tipo === 'tempo' || pontos.at(-1)?.formato) return []
+      const parado = exercicioParado({
+        pontos,
+        hoje,
+        ignoradaEm: perfil?.estagnacaoIgnorada?.[chave],
+        semanaLeve: !!semanaLeveEm(perfil?.semanasLeves, chave, hoje),
+        mudouEm: iguais
+          .map((p) => p.recomecarCom?.desde ?? '')
+          .sort()
+          .at(-1),
+      })
+      return parado ? [{ plano: iguais[0], parado }] : []
+    })
+    .sort((a, b) => b.parado.sessoes - a.parado.sessoes)
 }
 
 export function semanaLeveEm(

@@ -322,7 +322,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       ...(cenario === 'meta'
         ? dezSemanas(a, exA, '2026-10-01', 'supino reto com barra', SUPINO_SUBINDO, REPS_A)
         : dezSemanas(c, exC, '2026-09-30', 'agachamento livre', AGACHAMENTO_PARADO, {
-            'agachamento livre': [8, 8, 8, 7],
+            'agachamento livre': [9, 8, 8, 7],
           })),
     )
   }

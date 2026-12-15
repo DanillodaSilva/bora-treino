@@ -5,6 +5,7 @@ import { Barras } from '@/components/graficos/Barras'
 import { MapaConstancia } from '@/components/graficos/MapaConstancia'
 import { Mini } from '@/components/graficos/Mini'
 import { COR } from '@/components/graficos/tema'
+import { MinhasMetas } from '@/components/metas/MinhasMetas'
 import { PainelMusculos } from '@/components/musculos/PainelMusculos'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { Vazio } from '@/components/shared/Vazio'
@@ -18,16 +19,19 @@ import {
 } from '@/db/consultas'
 import { dataCurta, hojeISO } from '@/dominio/datas'
 import { destaquesCargas, frequenciaSemanal, mapaConstancia } from '@/dominio/estatisticas'
+import { exerciciosParados } from '@/dominio/estagnacao'
+import { situacaoDaMeta, tipoDaMeta } from '@/dominio/metas'
 import { semanasSeguidas } from '@/dominio/semanas'
-import { fmtInteiro, fmtVolume } from '@/dominio/formatos'
+import { fmtCarga, fmtInteiro, fmtVolume } from '@/dominio/formatos'
 import {
   historicoPorChave,
   textoDaMelhor,
   variacaoPct,
   type PontoExercicio,
 } from '@/dominio/progressao'
+import { configDaChave } from '@/dominio/unidades'
 import { useAgora } from '@/lib/useAgora'
-import type { DataISO, Perfil } from '@/tipos'
+import type { DataISO, MetaCarga, Perfil } from '@/tipos'
 import { PainelCorpo } from './Corpo'
 
 const ABAS = ['musculos', 'cargas', 'corpo', 'constancia'] as const
@@ -66,7 +70,7 @@ export default function Progresso() {
           <PainelMusculos perfil={perfil} ficha={ficha} historico={historico} hoje={hoje} />
         </TabsContent>
         <TabsContent value="cargas" className="mt-2">
-          <Cargas ficha={ficha} historico={historico} hoje={hoje} />
+          <Cargas perfil={perfil} ficha={ficha} historico={historico} hoje={hoje} />
         </TabsContent>
         <TabsContent value="corpo" className="mt-2">
           <PainelCorpo perfil={perfil} hoje={hoje} />
@@ -103,16 +107,34 @@ function textoDoPonto(p: PontoExercicio, e1rm: number | undefined): string | und
   return e1rm === undefined ? undefined : `1RM est. ${fmtInteiro(e1rm)} kg`
 }
 
+const MAX_PARADOS = 3
+
 function Cargas({
+  perfil,
   ficha,
   historico,
   hoje,
 }: {
+  perfil: Perfil
   ficha: FichaCompleta | null
   historico: Historico
   hoje: DataISO
 }) {
   const navigate = useNavigate()
+  const planos = useMemo(() => Object.values(ficha?.exercicios ?? {}).flat(), [ficha])
+  const parados = useMemo(
+    () => exerciciosParados(planos, historico, perfil, hoje).slice(0, MAX_PARADOS),
+    [planos, historico, perfil, hoje],
+  )
+
+  function situacaoDe(meta: MetaCarga) {
+    const plano = planos.find((e) => e.chave === meta.chave)
+    const pontos = historicoPorChave(historico.sessoes, historico.series).get(meta.chave)
+    const tempo = plano ? plano.tipo === 'tempo' : pontos?.at(-1)?.formato === 'tempo'
+    const tipo = tipoDaMeta(configDaChave(perfil, meta.chave), tempo)
+    return situacaoDaMeta(historico, meta, { tipo, hoje, naFicha: !!plano })
+  }
+
   const { destaques, itens } = useMemo(() => {
     const porChave = historicoPorChave(historico.sessoes, historico.series)
     const datas = new Map(
@@ -175,6 +197,40 @@ function Cargas({
           valor={fmtVolume(destaques.volume4s)}
         />
       </section>
+
+      <MinhasMetas metas={perfil.metasCarga} situacaoDe={situacaoDe} />
+
+      {parados.length > 0 && (
+        <section className="cartao flex flex-col p-1.5" aria-labelledby="titulo-parados">
+          <h2 id="titulo-parados" className="px-2.5 pt-2 pb-1 text-heading">
+            Parados há 4 semanas
+          </h2>
+          <ul className="flex flex-col">
+            {parados.map(({ plano, parado }) => (
+              <li key={plano.chave} className="border-t border-border first:border-t-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(`/progresso/exercicio/${encodeURIComponent(plano.chave)}`)
+                  }
+                  className="flex min-h-16 w-full items-center gap-3 rounded-campo px-2.5 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-body font-semibold">{plano.nome}</span>
+                    <span className="tabular block text-label text-muted-foreground">
+                      {fmtCarga(parado.melhor)} de 1RM estimado
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-label font-semibold text-accent-text">
+                    Ver opções
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {itens.length ? (
         <section className="cartao flex flex-col p-1.5" aria-label="Exercícios">
