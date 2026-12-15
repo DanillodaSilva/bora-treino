@@ -446,8 +446,10 @@ export default function Sessao() {
   }
 
   function antesDasSeries(b: Bloco): ReactNode {
-    const { ultima, sugestao, contarPeso } = dadosDoBloco(b)
-    const parado = !!b.plano && parados.has(b.chave) && !b.series.some((s) => s.leve)
+    const { ultima, sugestao: proxima, contarPeso } = dadosDoBloco(b)
+    const leve = b.series.some((s) => s.leve)
+    const parado = !!b.plano && parados.has(b.chave) && !leve
+    const sugestao = leve ? null : proxima
     return (
       <>
         {contarPeso && (
@@ -467,7 +469,7 @@ export default function Sessao() {
                 type="button"
                 onClick={() => setVendoParado(b.ordem)}
                 aria-label={`${b.nome} está parado há 4 semanas. Ver opções`}
-                className="-my-3 grid min-h-12 min-w-12 place-items-center"
+                className="grid min-h-12 min-w-12 place-items-center"
               >
                 <span className="inline-flex items-center gap-1 rounded-full border border-input px-2.5 py-1 text-micro">
                   parado
@@ -614,7 +616,7 @@ export default function Sessao() {
                     onClick={() => setAbertos((a) => ({ ...a, [g.ordem]: !aberto }))}
                   >
                     <span className="line-clamp-2 text-heading">{b.nome}</span>
-                    <span className="tabular flex flex-wrap items-center gap-x-2 text-label text-muted-foreground">
+                    <span className="tabular flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
                       <DetalheBloco bloco={b} curto={!!sessao.encurtada} />
                     </span>
                   </button>
@@ -866,17 +868,20 @@ export default function Sessao() {
 }
 
 function DetalheBloco({ bloco, curto }: { bloco: Bloco; curto: boolean }) {
+  const leve = bloco.series.some((s) => s.leve)
   return (
     <>
       {bloco.trocado && (
         <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-medium">trocado</span>
       )}
-      {bloco.series.some((s) => s.leve) && (
+      <span>
+        {NOMES_GRUPO[bloco.grupo]} · {alvo(bloco, curto || leve)}
+      </span>
+      {leve && (
         <span className="rounded-full bg-primary/14 px-2 py-0.5 text-micro font-medium text-accent-text">
           semana leve
         </span>
       )}
-      {NOMES_GRUPO[bloco.grupo]} · {alvo(bloco, curto)}
     </>
   )
 }
