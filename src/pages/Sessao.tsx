@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  ChevronRight,
   CirclePlay,
   Ellipsis,
   NotebookPen,
@@ -30,6 +31,7 @@ import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SaidasParado } from '@/components/estagnacao/SaidasParado'
 import { CabecalhoConjunto, RodadasConjunto } from '@/components/sessao/Conjunto'
 import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
 import { FolhaRegistro } from '@/components/sessao/FolhaRegistro'
@@ -37,7 +39,13 @@ import { FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
 import { guiaDoExercicio } from '@/components/capi/treino/guias'
 import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
 import { salvarComoRegistrar } from '@/db/comoRegistrar'
-import { useHistoricoChaves, usePerfil, useSessao, type HistoricoChave } from '@/db/consultas'
+import {
+  useHistoricoAoAbrir,
+  useHistoricoChaves,
+  usePerfil,
+  useSessao,
+  type HistoricoChave,
+} from '@/db/consultas'
 import {
   adicionarExercicioNaSessao,
   adicionarSerie,
@@ -53,8 +61,9 @@ import {
   desfazerTroca,
   trocarExercicio,
 } from '@/db/repositorios'
-import { agora } from '@/dominio/datas'
+import { agora, hojeISO } from '@/dominio/datas'
 import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
+import { exerciciosParados } from '@/dominio/estagnacao'
 import { alvoDeTempo, formatoDaSerie } from '@/dominio/formatoSerie'
 import { fmtFaixa } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
@@ -189,6 +198,7 @@ export default function Sessao() {
   const [rolarPara, setRolarPara] = useState<string | null>(null)
   const [explosoes, setExplosoes] = useState<Record<string, number>>({})
   const [menu, setMenu] = useState<number | null>(null)
+  const [vendoParado, setVendoParado] = useState<number | null>(null)
   const [trocando, setTrocando] = useState<number | null>(null)
   const [observando, setObservando] = useState<number | null>(null)
   const [ensinando, setEnsinando] = useState<string | null>(null)
@@ -257,6 +267,19 @@ export default function Sessao() {
   const recordes = useMemo(
     () => (historico ? recordesPorBloco(blocos, historico) : new Set<string>()),
     [blocos, historico],
+  )
+
+  const historicoInteiro = useHistoricoAoAbrir()
+  const parados = useMemo(
+    () =>
+      new Map(
+        historicoInteiro && perfil
+          ? exerciciosParados(dados?.exercicios ?? [], historicoInteiro, perfil, hojeISO()).map(
+              (p) => [p.plano.chave, p] as const,
+            )
+          : [],
+      ),
+    [historicoInteiro, perfil, dados],
   )
 
   const metas = useMemo(() => metasAtivas(perfil?.metasCarga), [perfil])
@@ -424,6 +447,7 @@ export default function Sessao() {
 
   function antesDasSeries(b: Bloco): ReactNode {
     const { ultima, sugestao, contarPeso } = dadosDoBloco(b)
+    const parado = !!b.plano && parados.has(b.chave) && !b.series.some((s) => s.leve)
     return (
       <>
         {contarPeso && (
@@ -433,10 +457,23 @@ export default function Sessao() {
             aoIgnorar={() => void ignorarPesoDoCorpo(b.chave)}
           />
         )}
-        {(ultima || sugestao) && (
+        {(ultima || sugestao || parado) && (
           <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
             {ultima && (
               <span className="tabular text-label text-muted-foreground">Última: {ultima}</span>
+            )}
+            {parado && (
+              <button
+                type="button"
+                onClick={() => setVendoParado(b.ordem)}
+                aria-label={`${b.nome} está parado há 4 semanas. Ver opções`}
+                className="-my-3 grid min-h-12 min-w-12 place-items-center"
+              >
+                <span className="inline-flex items-center gap-1 rounded-full border border-input px-2.5 py-1 text-micro">
+                  parado
+                  <ChevronRight className="size-3.5" aria-hidden />
+                </span>
+              </button>
             )}
             {sugestao && (
               <span
@@ -499,6 +536,8 @@ export default function Sessao() {
   const blocoMenu = blocos.find((b) => b.ordem === menu) ?? null
   const blocoTrocando = blocos.find((b) => b.ordem === trocando) ?? null
   const blocoRegistro = blocos.find((b) => b.ordem === registrando?.ordem) ?? null
+  const blocoParado = blocos.find((b) => b.ordem === vendoParado) ?? null
+  const paradoAberto = blocoParado && parados.get(blocoParado.chave)
   const blocoObs = blocos.find((b) => b.ordem === observando) ?? null
 
   return (
@@ -703,6 +742,22 @@ export default function Sessao() {
         </ul>
       </Folha>
 
+      {paradoAberto && (
+        <SaidasParado
+          {...paradoAberto}
+          config={configDaChave(perfil, paradoAberto.plano.chave)}
+          hoje={hojeISO()}
+          noTreino={{
+            aberta: vendoParado !== null,
+            aoFechar: () => setVendoParado(null),
+            aoTrocar: () => {
+              setTrocando(vendoParado)
+              setVendoParado(null)
+            },
+          }}
+        />
+      )}
+
       <FolhaComoFazer nome={ensinando} aoFechar={() => setEnsinando(null)} />
 
       <FolhaTrocar
@@ -815,6 +870,11 @@ function DetalheBloco({ bloco, curto }: { bloco: Bloco; curto: boolean }) {
     <>
       {bloco.trocado && (
         <span className="rounded-full bg-muted px-2 py-0.5 text-micro font-medium">trocado</span>
+      )}
+      {bloco.series.some((s) => s.leve) && (
+        <span className="rounded-full bg-primary/14 px-2 py-0.5 text-micro font-medium text-accent-text">
+          semana leve
+        </span>
       )}
       {NOMES_GRUPO[bloco.grupo]} · {alvo(bloco, curto)}
     </>

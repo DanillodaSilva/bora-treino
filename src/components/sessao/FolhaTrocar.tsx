@@ -14,13 +14,13 @@ import { cn } from '@/lib/utils'
 interface Props {
   aberta: boolean
   nome: string
-  sessaoId: string
+  sessaoId?: string
   temFicha: boolean
   aoFechar: () => void
   aoEscolher: (nome: string, naFicha: boolean) => void
 }
 
-function UltimaVez({ chave, sessaoId }: { chave: string; sessaoId: string }) {
+function UltimaVez({ chave, sessaoId }: { chave: string; sessaoId?: string }) {
   const ultima = useLiveQuery(() => ultimaVezDaChave(chave, sessaoId), [chave, sessaoId])
   if (!ultima) return null
   const emCarga = formatoDaSerie(ultima) === 'carga'
@@ -38,7 +38,7 @@ function Lista({
 }: {
   titulo: string
   itens: ExercicioCatalogo[]
-  sessaoId: string
+  sessaoId?: string
   aoEscolher: (nome: string) => void
 }) {
   if (!itens.length) return null

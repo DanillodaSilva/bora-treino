@@ -95,6 +95,18 @@ async function lerHistorico(): Promise<Historico> {
   return ultimoHistorico.valor
 }
 
+export function useHistoricoAoAbrir(): Historico | undefined {
+  const [lido, setLido] = useState<Historico>()
+  useEffect(() => {
+    let vivo = true
+    void lerHistorico().then((h) => vivo && setLido(h))
+    return () => {
+      vivo = false
+    }
+  }, [])
+  return lido
+}
+
 const MANTER_ABERTO_MS = 30_000
 const ouvintes = new Set<() => void>()
 let inscricao: { unsubscribe: () => void } | null = null

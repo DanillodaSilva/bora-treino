@@ -6,12 +6,15 @@ import { guiaDoExercicio } from '@/components/capi/treino/guias'
 import { Barras } from '@/components/graficos/Barras'
 import { Linha } from '@/components/graficos/Linha'
 import { COR } from '@/components/graficos/tema'
+import { CartaoSemanaLeve } from '@/components/estagnacao/CartaoSemanaLeve'
+import { SaidasParado } from '@/components/estagnacao/SaidasParado'
 import { CartaoMeta } from '@/components/metas/CartaoMeta'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
 import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
+import { exerciciosParados, semanaLeveEm } from '@/dominio/estagnacao'
 import { fmtAjuste, fmtInteiro, fmtTempo, fmtVolume, numeroCarga } from '@/dominio/formatos'
 import type { FormatoSerie } from '@/dominio/formatoSerie'
 import { NOMES_GRUPO } from '@/dominio/grupos'
@@ -119,6 +122,15 @@ export default function Exercicio() {
     [historico, meta, tipo, hoje, dados],
   )
 
+  const leve = dados?.plano ? semanaLeveEm(perfil?.semanasLeves, chave, hoje) : null
+  const parado = useMemo(() => {
+    if (!ficha || !historico) return null
+    const iguais = Object.values(ficha.exercicios)
+      .flat()
+      .filter((e) => e.chave === chave)
+    return exerciciosParados(iguais, historico, perfil, hoje)[0] ?? null
+  }, [ficha, historico, perfil, chave, hoje])
+
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/progresso'))
 
   if (!dados || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
@@ -174,6 +186,8 @@ export default function Exercicio() {
         </div>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
+          {parado && <SaidasParado {...parado} config={configDaChave(perfil, chave)} hoje={hoje} />}
+          {leve && <CartaoSemanaLeve semana={leve} />}
           {cartaoMeta}
           <div
             role="radiogroup"
