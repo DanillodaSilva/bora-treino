@@ -49,26 +49,28 @@ export function TabelaOculta({
   linhas: (string | number)[][]
 }) {
   return (
-    <table className="sr-only">
-      <caption>{titulo}</caption>
-      <thead>
-        <tr>
-          {colunas.map((c) => (
-            <th key={c} scope="col">
-              {c}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {linhas.map((l, i) => (
-          <tr key={i}>
-            {l.map((v, j) => (
-              <td key={j}>{v}</td>
+    <div className="sr-only">
+      <table>
+        <caption>{titulo}</caption>
+        <thead>
+          <tr>
+            {colunas.map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {linhas.map((l, i) => (
+            <tr key={i}>
+              {l.map((v, j) => (
+                <td key={j}>{v}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
