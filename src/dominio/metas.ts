@@ -196,6 +196,11 @@ export function textoDaMeta({ tipo, alvo, reps }: Alvo): string {
   return tipo === 'tempo' ? valor : `${valor} × ${reps ?? 1}`
 }
 
+export function textoDoAlvo(meta: Alvo): string {
+  const curto = meta.reps === 1 && meta.tipo !== 'corpo'
+  return curto ? valorNoTipo[meta.tipo](meta.alvo) : textoDaMeta(meta)
+}
+
 export function textoDeHoje({ tipo, reps }: Alvo, atual: number): string | null {
   if (atual <= 0) return null
   if (tipo === 'tempo') return `Hoje: ${fmtTempo(atual)}`
@@ -214,6 +219,42 @@ const ONDE: Record<TipoMeta, string> = {
 
 export function avisoDeMetaPausada(meta: Pick<MetaCarga, 'tipo'>, tipo: TipoMeta): string | null {
   return meta.tipo === tipo ? null : `Este exercício agora é em ${ONDE[tipo]}. Refaça a meta.`
+}
+
+export interface SituacaoDaMeta {
+  aviso: string | null
+  atual: number
+  pct: number
+  hoje: string | null
+  previsao: string | null
+}
+
+interface ContextoDaMeta {
+  tipo: TipoMeta
+  hoje: DataISO
+  naFicha: boolean
+}
+
+export function situacaoDaMeta(
+  historico: HistoricoDaMeta,
+  meta: MetaCarga,
+  { tipo, hoje, naFicha }: ContextoDaMeta,
+): SituacaoDaMeta {
+  const aviso = avisoDeMetaPausada(meta, tipo)
+  if (aviso) return { aviso, atual: 0, pct: 0, hoje: null, previsao: null }
+  const atual = marcaAtual(historico, meta, hoje)
+  const ate = naFicha ? meta.ate : null
+  const pontos = historicoPorChave(historico.sessoes, historico.series).get(meta.chave) ?? []
+  return {
+    aviso,
+    atual,
+    pct: progressoDaMeta(meta, atual),
+    hoje: textoDeHoje(meta, atual),
+    previsao:
+      meta.tipo === 'carga'
+        ? textoDaPrevisao(preverMeta(pontos, alvoEm1rm(meta.alvo, meta.reps), hoje, ate), ate, hoje)
+        : null,
+  }
 }
 
 export function metaSugerida(

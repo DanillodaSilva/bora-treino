@@ -1,11 +1,12 @@
 import { CirclePlay, Lightbulb, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
 import { guiaDoExercicio } from '@/components/capi/treino/guias'
 import { Barras } from '@/components/graficos/Barras'
 import { Linha } from '@/components/graficos/Linha'
 import { COR } from '@/components/graficos/tema'
+import { CartaoMeta } from '@/components/metas/CartaoMeta'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
 import { fmtAjuste, fmtInteiro, fmtTempo, fmtVolume, numeroCarga } from '@/dominio/formatos'
 import type { FormatoSerie } from '@/dominio/formatoSerie'
 import { NOMES_GRUPO } from '@/dominio/grupos'
+import { alvoEm1rm, metasAtivas, situacaoDaMeta, textoDoAlvo, tipoDaMeta } from '@/dominio/metas'
 import {
   e1rm,
   historicoPorChave,
@@ -42,6 +44,8 @@ const PERIODOS: { valor: Periodo; rotulo: string }[] = [
   { valor: 'tudo', rotulo: 'Tudo' },
 ]
 
+const FOLGA_DA_META = 1.4
+
 const TITULOS: Partial<Record<FormatoSerie, string>> = {
   corpo: 'Repetições da melhor série',
   tempo: 'Tempo da melhor série',
@@ -50,6 +54,7 @@ const TITULOS: Partial<Record<FormatoSerie, string>> = {
 export default function Exercicio() {
   const chave = decodeURIComponent(useParams().chave ?? '')
   const navigate = useNavigate()
+  const novaMeta = (useLocation().state as { novaMeta?: boolean } | null)?.novaMeta === true
   const historico = useHistorico()
   const ficha = useFichaAtiva()
   const perfil = usePerfil()
@@ -95,22 +100,53 @@ export default function Exercicio() {
               fmtNaUnidade(config.unidade),
             )
         : null,
-      temPlano: !!plano,
+      plano,
       emPlacas,
       fmt,
     }
   }, [historico, ficha, chave, perfil])
 
+  const meta = metasAtivas(perfil?.metasCarga).find((m) => m.chave === chave)
+  const tipo = tipoDaMeta(
+    configDaChave(perfil, chave),
+    dados?.plano ? dados.tempo : dados?.formato === 'tempo',
+  )
+  const situacao = useMemo(
+    () =>
+      historico && meta
+        ? situacaoDaMeta(historico, meta, { tipo, hoje, naFicha: !!dados?.plano })
+        : null,
+    [historico, meta, tipo, hoje, dados],
+  )
+
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/progresso'))
 
-  if (!dados) return <main className="min-h-dvh bg-background" aria-busy="true" />
+  if (!dados || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
 
   const visiveis = noPeriodo(dados.pontos, periodo, hoje)
   const recordes = dados.pontos.filter((p) => p.recorde).reverse()
   const comCarga = dados.formato === 'carga'
   const variacao = comCarga ? variacaoPct(dados.pontos) : null
+  const alvo1rm =
+    meta?.tipo === 'carga' && tipo === 'carga' ? alvoEm1rm(meta.alvo, meta.reps) : null
+  const cabeNoGrafico =
+    alvo1rm !== null && alvo1rm <= FOLGA_DA_META * Math.max(...visiveis.map((p) => p.e1rm ?? 0))
   const comVolume =
     !dados.emPlacas && dados.formato !== 'tempo' && (comCarga || visiveis.some((p) => p.volumeKg))
+
+  const cartaoMeta = (dados.pontos.length > 0 || meta) && (
+    <CartaoMeta
+      exercicio={{ chave, nome: dados.nome }}
+      metas={perfil?.metasCarga}
+      situacao={situacao}
+      tipo={tipo}
+      historico={historico}
+      hoje={hoje}
+      incrementoKg={dados.plano?.incrementoKg ?? 2.5}
+      ajusteKg={dados.pontos.at(-1)?.ajusteKg ?? 0}
+      abrirJa={novaMeta}
+    />
+  )
 
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-10">
@@ -127,14 +163,18 @@ export default function Exercicio() {
       <FolhaComoFazer nome={ensinando ? dados.nome : null} aoFechar={() => setEnsinando(false)} />
 
       {!dados.pontos.length ? (
-        <section className="cartao mt-2">
-          <Vazio
-            titulo="Sem registros ainda"
-            texto="Faça este exercício num treino e a evolução aparece aqui."
-          />
-        </section>
+        <div className="mt-2 flex flex-col gap-3">
+          {cartaoMeta}
+          <section className="cartao">
+            <Vazio
+              titulo="Sem registros ainda"
+              texto="Faça este exercício num treino e a evolução aparece aqui."
+            />
+          </section>
+        </div>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
+          {cartaoMeta}
           <div
             role="radiogroup"
             aria-label="Período"
@@ -171,6 +211,11 @@ export default function Exercicio() {
                 </span>
               )}
             </div>
+            {alvo1rm !== null && visiveis.length > 0 && !cabeNoGrafico && (
+              <p className="tabular px-1 text-label text-muted-foreground">
+                Meta: {textoDoAlvo(meta!)}
+              </p>
+            )}
             {visiveis.length && dados.formato === 'corpo' ? (
               <Linha
                 titulo="Repetições da melhor série por treino"
@@ -209,6 +254,9 @@ export default function Exercicio() {
                   { chave: 'carga', nome: 'Carga da melhor série', cor: COR.serie2 },
                 ]}
                 formatar={(v) => numeroCarga(v)}
+                meta={
+                  cabeNoGrafico ? { valor: alvo1rm, rotulo: `Meta: ${textoDoAlvo(meta!)}` } : null
+                }
               />
             ) : (
               <p className="px-1 pb-2 text-label text-muted-foreground">
@@ -239,7 +287,7 @@ export default function Exercicio() {
             <p className="px-1 text-body">
               {dados.sugestao
                 ? `${dados.sugestao.texto} no próximo treino.`
-                : dados.temPlano
+                : dados.plano
                   ? dados.tempo
                     ? 'Faça o tempo máximo em todas as séries para subir 5 segundos.'
                     : 'Use a mesma carga em todas as séries até bater as repetições máximas.'

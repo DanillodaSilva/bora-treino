@@ -1,6 +1,15 @@
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
-import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
+import type {
+  ExercicioPlano,
+  Ficha,
+  MetaCarga,
+  Perfil,
+  Pesagem,
+  Serie,
+  Sessao,
+  Treino,
+} from '@/tipos'
 import { diaSemana, somarDias } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
@@ -19,6 +28,8 @@ export type CenarioDemo =
   | 'meses'
   | 'formatos'
   | 'perdeu'
+  | 'meta'
+  | 'parado'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -161,6 +172,58 @@ function demonstrarFormatos() {
   return { ficha, treinos: [treino], exercicios, blocos, unidades }
 }
 
+const SUPINO_SUBINDO = [50, 50, 52.5, 52.5, 55, 55, 57.5, 57.5, 60, 62.5]
+const AGACHAMENTO_PARADO = [62.5, 65, 67.5, 70, 70, 70, 70, 70, 70, 70]
+
+function dezSemanas(
+  treino: Treino,
+  exercicios: ExercicioPlano[],
+  primeira: string,
+  destaque: string,
+  cargas: number[],
+  reps: RepsPorChave,
+) {
+  return cargas.map((carga, semana) => {
+    const subindo = Object.fromEntries(
+      exercicios.map((e) => [e.chave, (e.cargaInicialKg ?? 0) + semana * 0.5]),
+    )
+    const data = somarDias(primeira, semana * 7)
+    return sessaoDemo(treino, exercicios, data, '07:00', '07:56', reps, {
+      ...subindo,
+      [destaque]: carga,
+    })
+  })
+}
+
+const METAS_DEMO: MetaCarga[] = [
+  {
+    id: 'meta-demo-supino',
+    chave: 'supino reto com barra',
+    nome: 'Supino reto com barra',
+    tipo: 'carga',
+    alvo: 100,
+    reps: 1,
+    ate: null,
+    inicio: 66.7,
+    criadaEm: '2026-10-01T11:00:00.000Z',
+    batidaEm: null,
+    atualizadaEm: '2026-10-01T11:00:00.000Z',
+  },
+  {
+    id: 'meta-demo-triceps',
+    chave: 'triceps na corda',
+    nome: 'Tríceps na corda',
+    tipo: 'carga',
+    alvo: 22.5,
+    reps: 12,
+    ate: null,
+    inicio: 28,
+    criadaEm: '2026-10-01T11:05:00.000Z',
+    batidaEm: '2026-11-05',
+    atualizadaEm: '2026-11-05T11:00:00.000Z',
+  },
+]
+
 export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> {
   await apagarTudo()
   if (cenario === 'vazio') return
@@ -253,6 +316,16 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       n++
     }
   }
+  if (cenario === 'meta' || cenario === 'parado') {
+    blocos.length = 0
+    blocos.push(
+      ...(cenario === 'meta'
+        ? dezSemanas(a, exA, '2026-10-01', 'supino reto com barra', SUPINO_SUBINDO, REPS_A)
+        : dezSemanas(c, exC, '2026-09-30', 'agachamento livre', AGACHAMENTO_PARADO, {
+            'agachamento livre': [8, 8, 8, 7],
+          })),
+    )
+  }
   if (cenario === 'andamento' || cenario === 'nivel') {
     blocos.push(sessaoDemo(a, exA, '2026-12-07', '09:16', null, REPS_A, {}, 2))
   }
@@ -301,6 +374,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
         nomeMascote: 'Capi',
         criadoEm: cenario === 'meses' ? '2026-10-01T08:00:00' : '2026-11-12T08:00:00',
         missoesDesde: '2026-12-07',
+        ...(cenario === 'meta' && { metasCarga: METAS_DEMO }),
         ...(formatos && { unidades: formatos.unidades }),
       })
       const dados = formatos ?? { ficha, treinos, exercicios, blocos }

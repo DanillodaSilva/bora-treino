@@ -58,6 +58,7 @@ import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
 import { alvoDeTempo, formatoDaSerie } from '@/dominio/formatoSerie'
 import { fmtFaixa } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
+import { metasAtivas, serieBateMeta } from '@/dominio/metas'
 import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
 import {
   ehRecorde,
@@ -258,6 +259,19 @@ export default function Sessao() {
     [blocos, historico],
   )
 
+  const metas = useMemo(() => metasAtivas(perfil?.metasCarga), [perfil])
+  const bateramMeta = useMemo(
+    () =>
+      new Set(
+        metas.flatMap(
+          (m) =>
+            blocos.flatMap((b) => b.series).find((s) => s.chave === m.chave && serieBateMeta(s, m))
+              ?.id ?? [],
+        ),
+      ),
+    [metas, blocos],
+  )
+
   if (dados === undefined || cancelou) {
     return <main className="min-h-dvh bg-background" aria-busy="true" />
   }
@@ -324,7 +338,13 @@ export default function Sessao() {
     if (!feita) return
     const anteriores = historico?.[b.chave]?.anteriores ?? []
     const outras = b.series.filter((s) => s.feita && s.id !== serie.id)
-    if (anteriores.length && ehRecorde(serie, [...anteriores, ...outras])) {
+    const bateu = metas.some(
+      (m) =>
+        m.chave === b.chave &&
+        serieBateMeta({ ...serie, feita: true }, m) &&
+        !outras.some((s) => serieBateMeta(s, m)),
+    )
+    if (bateu || (anteriores.length && ehRecorde(serie, [...anteriores, ...outras]))) {
       vibrar.sucesso()
       setExplosoes((e) => ({ ...e, [serie.id]: (e[serie.id] ?? 0) + 1 }))
     }
@@ -453,6 +473,7 @@ export default function Sessao() {
         config={config}
         aberta={abertaAgora}
         recorde={recordes.has(s.id)}
+        bateuMeta={bateramMeta.has(s.id)}
         peloVolume={instante - (peloVolume[s.id] ?? -Infinity) < MS_SELO_VOLUME}
         explosao={explosoes[s.id] ?? 0}
         quedasDaUltimaVez={ultimaNaUnidade?.find((u) => u.ordem === s.ordem)?.quedas}

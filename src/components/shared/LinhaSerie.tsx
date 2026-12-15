@@ -1,4 +1,4 @@
-import { Play, Sparkles, Trash2, Smartphone } from 'lucide-react'
+import { Play, Smartphone, Sparkles, Target, Trash2 } from 'lucide-react'
 import {
   animate,
   AnimatePresence,
@@ -22,7 +22,7 @@ import {
 } from '@/dominio/formatoSerie'
 import { unidadeDaSerie } from '@/dominio/quedas'
 import { falaDaSerie, falaDoTempo, partesDaSerie } from '@/dominio/textoSerie'
-import { cargaDaSerie, KG, PLACAS_MAX, valorNaUnidade } from '@/dominio/unidades'
+import { CARGA_MAX, cargaDaSerie, KG, PLACAS_MAX, valorNaUnidade } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
 import { vibrar } from '@/nativo/vibrar'
 import { useCronometroSerie } from '@/store/cronometroSerie'
@@ -41,6 +41,7 @@ interface Props {
   config?: ConfigUnidade
   aberta: boolean
   recorde?: boolean
+  bateuMeta?: boolean
   peloVolume?: boolean
   explosao?: number
   alvoSeg?: number
@@ -60,6 +61,7 @@ export function LinhaSerie({
   config = KG,
   aberta,
   recorde = false,
+  bateuMeta = false,
   peloVolume = false,
   explosao = 0,
   alvoSeg,
@@ -191,7 +193,7 @@ export function LinhaSerie({
             ))}
           </button>
           <AnimatePresence>
-            {recorde && (
+            {(recorde || bateuMeta) && (
               <motion.span
                 className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--capi-ouro)_22%,var(--card))] px-2 py-1 text-micro text-recorde"
                 initial={reduzido ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
@@ -199,8 +201,12 @@ export function LinhaSerie({
                 exit={{ opacity: 0 }}
                 transition={reduzido ? { duration: 0.15 } : mola}
               >
-                <Sparkles className="size-3.5" aria-hidden />
-                Recorde!
+                {bateuMeta ? (
+                  <Target className="size-3.5" aria-hidden />
+                ) : (
+                  <Sparkles className="size-3.5" aria-hidden />
+                )}
+                {bateuMeta ? 'Meta!' : 'Recorde!'}
               </motion.span>
             )}
           </AnimatePresence>
@@ -306,7 +312,7 @@ export function LinhaSerie({
                   valor={valorCarga}
                   passo={placas ? 1 : incrementoKg}
                   min={corpo ? -AJUSTE_MAX : 0}
-                  max={corpo ? AJUSTE_MAX : placas ? PLACAS_MAX : 500}
+                  max={corpo ? AJUSTE_MAX : placas ? PLACAS_MAX : CARGA_MAX}
                   decimal={!placas}
                   aoMudar={mudarCarga}
                 />

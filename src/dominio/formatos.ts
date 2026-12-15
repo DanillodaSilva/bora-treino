@@ -34,6 +34,12 @@ export function fmtCarga(kg: number): string {
   return `${carga.format(kg)} kg`
 }
 
+export function noExercicio(nome: string): string {
+  const [primeira] = nome.split(' ')
+  const comeco = /^.[A-ZÀ-Ý]/.test(nome) ? nome[0] : nome.charAt(0).toLowerCase()
+  return `${/(a|ão|ãe)$/i.test(primeira) ? 'na' : 'no'} ${comeco}${nome.slice(1)}`
+}
+
 export function fmtTempo(segundos: number): string {
   const s = Math.max(0, Math.round(segundos))
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

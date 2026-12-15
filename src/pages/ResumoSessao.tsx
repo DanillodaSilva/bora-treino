@@ -6,6 +6,7 @@ import {
   Meh,
   Smile,
   Sparkles,
+  Target,
   Trophy,
   type LucideIcon,
 } from 'lucide-react'
@@ -25,10 +26,11 @@ import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consultas'
 import { atualizarSessao } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
-import { fmtInteiro, fmtVolume } from '@/dominio/formatos'
+import { fmtInteiro, fmtVolume, noExercicio } from '@/dominio/formatos'
 import { formatoDaSerie } from '@/dominio/formatoSerie'
 import { visualValido } from '@/dominio/loja'
 import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
+import { metasBatidas, serieBateMeta, textoDoAlvo } from '@/dominio/metas'
 import { moedasDaSessao } from '@/dominio/moedas'
 import { e1rm, volume } from '@/dominio/progressao'
 import { partesDaSerie } from '@/dominio/textoSerie'
@@ -117,6 +119,10 @@ export default function ResumoSessao() {
   const checkin = sessao.tipo === 'checkin'
   const nomeMascote = perfil?.nomeMascote ?? 'Capi'
   const visual = visualValido(perfil?.visual, perfil?.compras)
+  const metas = metasBatidas(perfil?.metasCarga).filter(
+    (m) =>
+      m.batidaEm === sessao.data && series.some((s) => s.chave === m.chave && serieBateMeta(s, m)),
+  )
   const textoNotas = notas ?? sessao.notas ?? ''
 
   function salvarNotas() {
@@ -175,6 +181,34 @@ export default function ResumoSessao() {
             />
           </motion.section>
         )}
+
+        {metas.map((m) => (
+          <motion.section
+            key={m.id}
+            {...entrada(1)}
+            className="cartao flex flex-col gap-3 p-4"
+            aria-label="Meta batida"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid size-12 shrink-0 place-items-center rounded-botao bg-[color-mix(in_oklab,var(--capi-ouro)_22%,var(--card))] text-recorde">
+                <Target className="size-6" aria-hidden />
+              </span>
+              <h2 className="min-w-0 self-center text-heading break-words">
+                Meta batida: {textoDoAlvo(m)} {noExercicio(m.nome)}
+              </h2>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                navigate(`/progresso/exercicio/${encodeURIComponent(m.chave)}`, {
+                  state: { novaMeta: true },
+                })
+              }
+            >
+              Nova meta
+            </Button>
+          </motion.section>
+        ))}
 
         {recordes.length > 0 && (
           <motion.section {...entrada(1)} className="cartao p-4" aria-labelledby="titulo-recordes">

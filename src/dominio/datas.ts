@@ -70,6 +70,10 @@ export function dataCurta(data: Date | DataISO): string {
   return format(comoData(data), 'dd/MM', { locale: ptBR })
 }
 
+export function dataCompleta(data: Date | DataISO): string {
+  return format(comoData(data), 'dd/MM/yyyy', { locale: ptBR })
+}
+
 export function diaMes(data: Date | DataISO): string {
   return format(comoData(data), 'd/M', { locale: ptBR })
 }

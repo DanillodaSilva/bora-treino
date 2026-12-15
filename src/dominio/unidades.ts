@@ -5,6 +5,7 @@ import { ajusteDaSerie, formatoDaSerie, type FormatoSerie } from './formatoSerie
 import type { PlanoBase } from './progressao'
 
 export const KG: ConfigUnidade = { unidade: 'kg', kgPorPlaca: null }
+export const CARGA_MAX = 500
 export const PLACAS_MAX = 50
 export const KG_POR_PLACA_MAX = 100
 
