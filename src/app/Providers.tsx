@@ -11,6 +11,7 @@ import { useUi } from '@/store/ui'
 import { usePublicarCartao } from './useAmigos'
 import { useLinksBora } from './linksBora'
 import { useBuscaDeAtualizacao } from './useAtualizacao'
+import { useFotosAoAbrir } from './useFotos'
 import { useDescansoNativo } from './useDescansoNativo'
 import { useAvisosMotivacao } from './useAvisosMotivacao'
 import { useLembretes } from './useLembretes'
@@ -52,6 +53,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useLeituraSaude()
   useBuscaDeAtualizacao()
   usePublicarCartao()
+  useFotosAoAbrir()
   useEffect(() => {
     iniciarConta()
     void pedirPersistencia()

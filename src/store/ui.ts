@@ -5,7 +5,7 @@ import type { ModoRegistroRapido } from '@/dominio/registroRapido'
 import { HORA_PADRAO } from '@/dominio/lembretes'
 import type { SecoesDoRelatorio, TipoPeriodo } from '@/dominio/relatorio'
 import type { PartesDaImagem } from '@/resumo/imagemTreino'
-import type { DataISO, DiaSemana, Humor } from '@/tipos'
+import type { DataISO, DiaSemana, Humor, Pose } from '@/tipos'
 
 export interface AvisoDaTemporada {
   chave: string
@@ -58,6 +58,8 @@ interface EstadoUi {
   conviteAcademiaFechado: boolean
   relatorioTipo: TipoPeriodo
   relatorioSecoes: SecoesDoRelatorio
+  avisoFotosVisto: boolean
+  ultimaPose: Pose
 }
 
 export const useUi = create<EstadoUi>()(
@@ -105,6 +107,8 @@ export const useUi = create<EstadoUi>()(
       conviteAcademiaFechado: false,
       relatorioTipo: 'semana',
       relatorioSecoes: { evolucao: true, musculos: true, faltas: true, peso: true },
+      avisoFotosVisto: false,
+      ultimaPose: 'frente',
     }),
     {
       name: 'bora-ui',
@@ -134,6 +138,8 @@ export const useUi = create<EstadoUi>()(
         conviteAcademiaFechado: s.conviteAcademiaFechado,
         relatorioTipo: s.relatorioTipo,
         relatorioSecoes: s.relatorioSecoes,
+        avisoFotosVisto: s.avisoFotosVisto,
+        ultimaPose: s.ultimaPose,
       }),
     },
   ),

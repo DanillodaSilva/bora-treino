@@ -31,6 +31,7 @@ async function prepararDesenvolvimento() {
   if (demo) {
     const { carregarDemonstracao } = await import('@/db/demonstracao')
     await carregarDemonstracao(demo as Parameters<typeof carregarDemonstracao>[0])
+    if (demo === 'fotos') await (await import('@/db/demonstracaoFotos')).demonstrarFotos()
   }
   const saude = url.searchParams.get('saude')
   if (saude) {

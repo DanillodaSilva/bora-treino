@@ -59,7 +59,7 @@ npm install
 npm run dev
 ```
 
-Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel`, `formatos`, `perdeu`, `meses`, `meta`, `parado`, `atualizacao`, `academias` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
+Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel`, `formatos`, `perdeu`, `meses`, `meta`, `parado`, `atualizacao`, `academias`, `relatorio`, `fotos` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
 
 | Script                 | O que faz                                               |
 | ---------------------- | ------------------------------------------------------- |

@@ -35,6 +35,7 @@ export type CenarioDemo =
   | 'parado'
   | 'academias'
   | 'relatorio'
+  | 'fotos'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -377,7 +378,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
 
   const formatos = cenario === 'formatos' ? demonstrarFormatos() : null
   const relatorio =
-    cenario === 'relatorio'
+    cenario === 'relatorio' || cenario === 'fotos'
       ? demonstrarRelatorio({ ficha, treinos, exercicios, academias: ACADEMIAS_DEMO })
       : null
 

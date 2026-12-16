@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Linha } from '@/components/graficos/Linha'
 import { COR } from '@/components/graficos/tema'
 import { useSaudeLigada } from '@/app/useSaude'
+import { CartaoFotos } from '@/components/fotos/CartaoFotos'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { CartaoPassos } from '@/components/shared/CartaoPassos'
 import { Confirmar } from '@/components/shared/Confirmar'
@@ -188,6 +189,8 @@ export function PainelCorpo({ perfil, hoje }: { perfil: Perfil; hoje: DataISO })
           </ul>
         </section>
       )}
+
+      <CartaoFotos hoje={hoje} />
 
       <FolhaPesagem
         aberta={registrando || editando !== null}

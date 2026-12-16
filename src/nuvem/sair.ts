@@ -45,6 +45,8 @@ const UI_INICIAL = {
   lembreteDias: null,
   saudeLigada: false,
   saudeLidaEm: null,
+  avisoFotosVisto: false,
+  ultimaPose: 'frente',
 } as const
 
 export async function limparLocal(): Promise<void> {

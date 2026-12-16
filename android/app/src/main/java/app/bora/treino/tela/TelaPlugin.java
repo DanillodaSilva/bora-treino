@@ -2,6 +2,9 @@ package app.bora.treino.tela;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.WindowManager.LayoutParams;
 import android.view.accessibility.AccessibilityManager;
 import com.getcapacitor.JSObject;
@@ -19,6 +22,17 @@ public class TelaPlugin extends Plugin {
             .getSystemService(Context.ACCESSIBILITY_SERVICE);
         boolean ligado = gerente != null && gerente.isTouchExplorationEnabled();
         call.resolve(new JSObject().put("ligado", ligado));
+    }
+
+    @PluginMethod
+    public void abrirConfiguracoes(PluginCall call) {
+        Uri pacote = Uri.parse("package:" + getContext().getPackageName());
+        try {
+            getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pacote));
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("não abriu");
+        }
     }
 
     @PluginMethod
