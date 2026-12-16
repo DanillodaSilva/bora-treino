@@ -60,6 +60,8 @@ const perfil = z.object({
     )
     .optional(),
   compras: z.array(z.string()).optional(),
+  desafiosCumpridos: z.array(z.string()).optional(),
+  bonusJuntos: z.array(z.object({ id: z.string(), data, moedas: z.literal(20) })).optional(),
   missoesDesde: data.optional(),
   medalhasVistas: z.array(z.string()).optional(),
   resumosVistos: z.array(z.string()).optional(),

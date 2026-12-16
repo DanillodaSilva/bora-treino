@@ -56,6 +56,14 @@ export interface Perfil {
   academias?: Academia[]
   academiaAtual?: Id | null
   cargaPorAcademia?: Record<string, boolean>
+  desafiosCumpridos?: string[]
+  bonusJuntos?: BonusJuntos[]
+}
+
+export interface BonusJuntos {
+  id: string
+  data: DataISO
+  moedas: 20
 }
 
 export interface Academia {
