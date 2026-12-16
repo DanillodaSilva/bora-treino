@@ -53,9 +53,13 @@ function Conteudo({ foto, pesagens, hoje, aoFechar }: Props & { foto: Foto }) {
   }
 
   async function apagar() {
-    await apagarFoto(foto.id)
-    toast('Foto apagada')
-    aoFechar()
+    try {
+      await apagarFoto(foto.id)
+      toast('Foto apagada')
+      aoFechar()
+    } catch {
+      toast.error('Não deu para apagar a foto. Tente de novo.')
+    }
   }
 
   return (
@@ -115,13 +119,24 @@ function Mudanca({ foto, hoje, aoFechar }: { foto: Foto; hoje: DataISO; aoFechar
   const [pose, setPose] = useState(foto.pose)
   const [data, setData] = useState(foto.data)
   const vale = dataDaFotoVale(data, hoje)
+
+  async function salvar() {
+    if (!vale) return
+    try {
+      await mudarFoto(foto.id, { pose, data })
+      aoFechar()
+    } catch {
+      toast.error('Não deu para salvar. Tente de novo.')
+    }
+  }
+
   return (
     <form
       className="flex flex-col gap-4 pb-2"
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        if (vale) void mudarFoto(foto.id, { pose, data }).then(aoFechar)
+        void salvar()
       }}
     >
       <PoseEData pose={pose} data={data} hoje={hoje} aoMudarPose={setPose} aoMudarData={setData} />

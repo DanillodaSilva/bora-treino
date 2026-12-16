@@ -223,11 +223,9 @@ export default function Relatorio() {
               ))}
             </ol>
           ) : (
-            <div className="cartao grid aspect-[210/297] place-items-center">
-              <Loader2
-                className="size-6 animate-spin text-muted-foreground"
-                aria-label="Montando a prévia"
-              />
+            <div role="status" className="cartao grid aspect-[210/297] place-items-center">
+              <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+              <span className="sr-only">Montando a prévia…</span>
             </div>
           )}
         </section>

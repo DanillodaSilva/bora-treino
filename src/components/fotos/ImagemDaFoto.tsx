@@ -36,6 +36,7 @@ export function ImagemDaFoto({ foto, mini = false, decorativa = false, className
       width={foto.largura}
       height={foto.altura}
       alt={decorativa ? '' : descricaoDaFoto(foto)}
+      loading={mini ? 'lazy' : undefined}
       draggable={false}
       className={className}
     />

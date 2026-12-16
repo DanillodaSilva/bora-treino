@@ -25,16 +25,18 @@ export default function Fotos() {
   const fotos = useFotos()
   const pesagens = usePesagens()
   const [busca, setBusca] = useSearchParams()
-  const [filtro, setFiltro] = useState<Filtro>('todas')
   const [adicionando, setAdicionando] = useState(false)
 
   if (!fotos || !pesagens) return <main className="min-h-dvh bg-background" aria-busy="true" />
 
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/corpo'))
+  const filtro = FILTROS.find((f) => f.valor === busca.get('pose'))?.valor ?? 'todas'
   const visiveis = filtro === 'todas' ? fotos : fotos.filter((f) => f.pose === filtro)
   const comparaveis = posesParaComparar(visiveis)
   const aberta = fotos.find((f) => f.id === busca.get('foto')) ?? null
-  const abrir = (id: string | null) => setBusca(id ? { foto: id } : {}, { replace: true })
+  const irPara = (pose: Filtro, foto: string | null) =>
+    setBusca({ ...(pose !== 'todas' && { pose }), ...(foto && { foto }) }, { replace: true })
+  const abrir = (foto: string | null) => irPara(filtro, foto)
 
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-32">
@@ -45,7 +47,7 @@ export default function Fotos() {
             rotulo="Filtrar por pose"
             opcoes={FILTROS}
             valor={filtro}
-            aoMudar={setFiltro}
+            aoMudar={(pose) => irPara(pose, null)}
           />
         )}
         {comparaveis.length > 0 && (
