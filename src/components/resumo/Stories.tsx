@@ -83,7 +83,7 @@ export function Stories({
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
-      if (travado) return
+      if (travado || e.defaultPrevented) return
       if (e.key === 'Escape') return aoFechar()
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
       setPausado(true)

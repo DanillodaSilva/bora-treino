@@ -1,4 +1,4 @@
-import { numeroPeso } from '@/dominio/formatos'
+import { numeroCarga } from '@/dominio/formatos'
 import { cn } from '@/lib/utils'
 
 const MAXIMO = 6
@@ -51,7 +51,7 @@ export function Elefantes({ quantidade }: { quantidade: number }) {
     return (
       <div className="flex h-36 items-center justify-center gap-3">
         <Elefante />
-        <span className="text-display">×{numeroPeso(quantidade)}</span>
+        <span className="text-display">×{numeroCarga(quantidade)}</span>
       </div>
     )
   return (

@@ -56,8 +56,11 @@ export function capiEmSvg(
 export async function capiEmPng(
   props: Omit<CapiProps, 'tamanho'>,
   lado: number = LADO_CAPI_PNG,
+  folga = 0,
 ): Promise<string> {
-  return svgEmPng(await capiEmSvg(props, lado), lado)
+  const svg = await capiEmSvg(props, lado)
+  const visao = `viewBox="${-folga} ${-folga} ${200 + 2 * folga} ${200 + 2 * folga}"`
+  return svgEmPng(svg.replace('viewBox="0 0 200 200"', visao), lado)
 }
 
 export async function cenarioEmPng(id: string, lado: number): Promise<string> {

@@ -29,7 +29,7 @@ export interface DadosDoAno {
   nome: string
   capi: CapiDoCartao & { estagio: number }
   meta: MetaSeries
-  aoCompartilhar?: () => void
+  aoCompartilhar: () => void
   aoFechar: () => void
 }
 
@@ -49,7 +49,7 @@ function Numero({
   antes,
   valor,
   depois,
-  formatar,
+  formatar = fmtInteiro,
   children,
 }: {
   antes: string
@@ -121,8 +121,10 @@ export function cartoesDoAno({
           {r.mes && (
             <Bloco>
               <p className="text-heading">
-                {nomeDoMes(`${r.mes.mes}-01`)} foi o mês com mais dias:{' '}
-                <span className="tabular">{r.mes.dias}</span>
+                <span className="inline-block first-letter:uppercase">
+                  {nomeDoMes(`${r.mes.mes}-01`)}
+                </span>{' '}
+                foi o mês com mais dias: <span className="tabular">{r.mes.dias}</span>
               </p>
             </Bloco>
           )}
@@ -268,15 +270,9 @@ export function cartoesDoAno({
             <FiguraCapi capi={capi} />
           </Bloco>
           <Item className="flex flex-col gap-2">
-            {aoCompartilhar && (
-              <Button
-                size="lg"
-                className="bg-primary-foreground text-white"
-                onClick={aoCompartilhar}
-              >
-                <Share2 aria-hidden /> Compartilhar
-              </Button>
-            )}
+            <Button size="lg" className="bg-primary-foreground text-white" onClick={aoCompartilhar}>
+              <Share2 aria-hidden /> Compartilhar
+            </Button>
             <Button variant="ghost" className="text-primary-foreground" onClick={aoFechar}>
               Fechar
             </Button>
