@@ -83,9 +83,24 @@ const perfil = z.object({
         batidaEm: data.nullable(),
         atualizadaEm: z.string(),
         apagada: z.boolean().optional(),
+        academiaId: textoNulo.optional(),
       }),
     )
     .optional(),
+  academias: z
+    .array(
+      z.object({
+        id,
+        nome: z.string(),
+        principal: z.boolean(),
+        criadaEm: z.string(),
+        atualizadaEm: z.string(),
+        apagada: z.boolean().optional(),
+      }),
+    )
+    .optional(),
+  academiaAtual: textoNulo.optional(),
+  cargaPorAcademia: z.record(z.string(), z.boolean()).optional(),
   semanasLeves: z.array(z.object({ chave: z.string(), de: data, ate: data })).optional(),
   estagnacaoIgnorada: z.record(z.string(), data).optional(),
   visual: z
@@ -152,7 +167,10 @@ const exercicio = z.object({
   segMin: numNulo.optional(),
   segMax: numNulo.optional(),
   conjunto: textoNulo.optional(),
-  recomecarCom: z.object({ valor: z.number(), desde: data }).nullable().optional(),
+  recomecarCom: z
+    .object({ valor: z.number(), desde: data, academiaId: textoNulo.optional() })
+    .nullable()
+    .optional(),
 })
 
 const sessao = z.object({
@@ -177,6 +195,7 @@ const sessao = z.object({
     })
     .nullable()
     .optional(),
+  academiaId: textoNulo.optional(),
 })
 
 const serie = z.object({

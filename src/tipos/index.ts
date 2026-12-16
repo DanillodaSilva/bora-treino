@@ -53,6 +53,18 @@ export interface Perfil {
   metasCarga?: MetaCarga[]
   semanasLeves?: SemanaLeve[]
   estagnacaoIgnorada?: Record<string, DataISO>
+  academias?: Academia[]
+  academiaAtual?: Id | null
+  cargaPorAcademia?: Record<string, boolean>
+}
+
+export interface Academia {
+  id: Id
+  nome: string
+  principal: boolean
+  criadaEm: string
+  atualizadaEm: string
+  apagada?: boolean
 }
 
 export type TipoMeta = 'carga' | 'placa' | 'corpo' | 'tempo'
@@ -70,6 +82,7 @@ export interface MetaCarga {
   batidaEm: DataISO | null
   atualizadaEm: string
   apagada?: boolean
+  academiaId?: Id | null
 }
 
 export interface SemanaLeve {
@@ -145,7 +158,7 @@ export interface ExercicioPlano {
   segMin?: number | null
   segMax?: number | null
   conjunto?: string | null
-  recomecarCom?: { valor: number; desde: DataISO } | null
+  recomecarCom?: { valor: number; desde: DataISO; academiaId?: Id | null } | null
 }
 
 export type TipoSessao = 'completa' | 'checkin'
@@ -165,6 +178,7 @@ export interface Sessao {
   notas: string | null
   cardioMin?: number | null
   encurtada?: { minutos: MinutosPressa; seriesOriginais: number } | null
+  academiaId?: Id | null
 }
 
 export interface Serie {
