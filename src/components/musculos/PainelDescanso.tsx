@@ -68,8 +68,8 @@ export function PainelDescanso({ historico }: { historico: Historico }) {
                 style={{ background: CORES[r.estado] }}
                 aria-hidden
               />
-              <span className="min-w-0 flex-1 text-body font-semibold">{NOMES_GRUPO[r.grupo]}</span>
-              <span className="min-w-0 text-right text-label text-muted-foreground">
+              <span className="shrink-0 text-body font-semibold">{NOMES_GRUPO[r.grupo]}</span>
+              <span className="min-w-0 flex-1 text-right text-label text-balance text-muted-foreground">
                 {textoDoEstado(r, agora)}
               </span>
             </button>

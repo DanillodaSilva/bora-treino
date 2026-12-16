@@ -155,7 +155,9 @@ function Editor({ rascunho: inicial, exercicios, esquecido }: Aberto) {
 
   async function salvar(aceitou: { vazio?: boolean; repetido?: boolean } = {}) {
     if (gravando) return
-    if (!dataOk || !horaOk) return void toast.error('Confira a data e a hora do treino')
+    if (!dataOk || !horaOk) {
+      return document.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus()
+    }
     if (!esquecido && !mudouRascunho(inicial, r)) return sair()
     if (!aceitou.vazio && sessao.tipo === 'completa' && semSeries(r)) return setPergunta('vazio')
     setGravando(true)

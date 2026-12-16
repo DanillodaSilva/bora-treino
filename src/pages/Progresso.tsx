@@ -66,7 +66,7 @@ export default function Progresso() {
         <FileText aria-hidden /> Relatório para o treinador
       </Button>
       <Tabs value={aba} onValueChange={(v) => setBusca({ aba: v }, { replace: true })}>
-        <TabsList className="grid h-12 w-full grid-cols-4 rounded-botao bg-card-2 p-1">
+        <TabsList className="grid h-14! w-full grid-cols-4 rounded-botao bg-card-2 p-1">
           <TabsTrigger value="musculos" className="h-full min-w-0 rounded-campo px-1 text-label">
             Músculos
           </TabsTrigger>

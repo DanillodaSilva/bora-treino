@@ -14,7 +14,7 @@ const buttonVariants = cva(
         outline: 'border border-input bg-transparent text-foreground',
         ghost: 'bg-transparent text-foreground',
         link: 'bg-transparent text-accent-text underline-offset-4',
-        destructive: 'bg-perigo text-white',
+        destructive: 'bg-perigo text-white dark:text-[#0E0E11]',
         sucesso: 'bg-sucesso text-white dark:text-[#0E0E11]',
       },
       size: {

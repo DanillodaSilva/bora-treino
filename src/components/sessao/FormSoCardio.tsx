@@ -13,7 +13,12 @@ export function FormSoCardio({ data, aoSalvar }: { data: DataISO; aoSalvar: () =
 
   async function salvar() {
     setGravando(true)
-    await registrarSoCardio(data, cardios)
+    try {
+      await registrarSoCardio(data, cardios)
+    } catch {
+      setGravando(false)
+      return void toast.error('Não deu para salvar o cardio. Tente de novo.')
+    }
     void sincronizarAgora()
     vibrar.sucesso()
     toast.success('Cardio registrado')
