@@ -57,6 +57,20 @@ describe('backup com datas de alteração', () => {
     expect(s.atualizadoEm).toBe('2026-12-11T09:30:00.000Z')
   })
 
+  it('cardios e corrigidaEm vão e voltam iguais', async () => {
+    const extra: Partial<Sessao> = {
+      cardioMin: 25,
+      cardios: [{ id: 'c', tipo: 'esteira', minutos: 25, distanciaKm: 4.2 }],
+      corrigidaEm: '2026-12-10T12:00:00.000Z',
+    }
+    const s = { ...sessao(), ...extra }
+    await db.sessoes.add(s)
+    const dados = JSON.parse(JSON.stringify(await exportarBackup()))
+    await apagarTudo()
+    await importarBackup(dados)
+    expect(await db.sessoes.get(s.id)).toMatchObject(extra)
+  })
+
   it('reimportar um backup novo regrava as linhas como alteração local', async () => {
     await db.sessoes.add(sessao())
     const dados = await exportarBackup()
