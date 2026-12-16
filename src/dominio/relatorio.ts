@@ -13,6 +13,7 @@ import type {
   Treino,
 } from '@/tipos'
 import { academiaDoTreino, academiasVisiveis } from './academias'
+import { soCardio } from './cardio'
 import { umaCasa, variacaoTotal } from './corpo'
 import {
   deISO,
@@ -468,6 +469,7 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
   )
   const agenda = criarAgenda(daFicha, perfil.trocasDeDia)
   const treinados = diasTreinados(sessoes)
+  const comTreino = diasTreinados(sessoes.filter((s) => !soCardio(s)))
   const titulo = (t: Treino) => tituloDoTreino(t.nome, t.letra)
   const desde = ficha && hojeISO(new Date(ficha.criadaEm))
   const passado = moverPeriodo(periodo, -1, hoje)
@@ -502,7 +504,7 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
     faltasDesde: desde && desde > inicio ? desde : null,
     faltas: desde
       ? datasEntre(desde > inicio ? desde : inicio, ate)
-          .filter((d) => d < hoje && !treinados.has(d))
+          .filter((d) => d < hoje && !comTreino.has(d))
           .flatMap((data) => agenda(data).map(({ treino }) => ({ data, treino: titulo(treino) })))
       : [],
     mudancas: datasEntre(inicioSemana(inicio), fim).flatMap((de) =>

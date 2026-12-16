@@ -1,3 +1,4 @@
+import { soCardio, type DadosSoCardio } from '@/dominio/cardio'
 import { diaSemana, paraISO } from '@/dominio/datas'
 import { criarAgenda, treinosDoDia } from '@/dominio/plano'
 import type { DataISO, DiaSemana, Sessao, Treino, TrocaDeDia } from '@/tipos'
@@ -19,7 +20,7 @@ export interface EntradaLembretes {
   dias: DiaSemana[]
   treinos: (Pick<Treino, 'letra' | 'nome' | 'dias' | 'ordem'> & Partial<Pick<Treino, 'id'>>)[]
   trocas?: TrocaDeDia[]
-  sessoes: Pick<Sessao, 'data' | 'status'>[]
+  sessoes: (Pick<Sessao, 'data' | 'status'> & DadosSoCardio)[]
   nome: string
   nomeCapi: string
   agora: Date
@@ -62,9 +63,7 @@ export function agendaDeLembretes(e: EntradaLembretes): Lembrete[] {
   const { h, m } = lerHora(e.hora)
   const marcados = new Set(e.dias)
   const hojeISO: DataISO = paraISO(e.agora)
-  const ocupadoHoje = e.sessoes.some(
-    (s) => s.data === hojeISO && (s.status === 'concluida' || s.status === 'em_andamento'),
-  )
+  const ocupadoHoje = e.sessoes.some((s) => s.data === hojeISO && !soCardio(s))
   const agenda = criarAgenda(e.treinos, e.trocas)
   const lista: Lembrete[] = []
   for (let i = 0; i < JANELA_DIAS; i++) {

@@ -1,4 +1,5 @@
 import type { DataISO, ExercicioPlano, Grupo, Id, Sessao, Treino, TrocaDeDia } from '@/tipos'
+import { soCardio, type DadosSoCardio } from './cardio'
 import { diasDaSemana, inicioSemana, somarDias } from './datas'
 import { contarNaSemana, diasTreinados } from './estatisticas'
 import { criarAgenda } from './plano'
@@ -12,7 +13,7 @@ export type TreinoEncaixe = Pick<Treino, 'id' | 'letra' | 'nome' | 'dias' | 'ord
 export interface EntradaEncaixe<T extends TreinoEncaixe = TreinoEncaixe> {
   treinos: T[]
   exercicios: Record<Id, Pick<ExercicioPlano, 'grupo' | 'series'>[]>
-  sessoes: Pick<Sessao, 'data' | 'status' | 'treinoId'>[]
+  sessoes: (Pick<Sessao, 'data' | 'status' | 'treinoId'> & DadosSoCardio)[]
   trocas?: TrocaDeDia[]
   diasPorSemana: number
   hoje: DataISO
@@ -46,7 +47,7 @@ export function diasLivres(
   planejado: DataISO,
 ): DiaCandidato[] {
   const agenda = criarAgenda(e.treinos, e.trocas)
-  const concluidas = e.sessoes.filter((s) => s.status === 'concluida')
+  const concluidas = e.sessoes.filter((s) => s.status === 'concluida' && !soCardio(s))
   const gruposDe = (id: Id | null) => gruposPrincipais((id && e.exercicios[id]) || [])
   const alvo = gruposDe(treinoId)
   const gruposDoDia = (data: DataISO): Grupo[] => {
@@ -69,13 +70,14 @@ export function treinoPerdido<T extends TreinoEncaixe>(
   e: EntradaEncaixe<T>,
 ): TreinoPerdido<T> | null {
   if (e.sessoes.some((s) => s.status === 'em_andamento')) return null
+  const sessoes = e.sessoes.filter((s) => !soCardio(s))
   const semana = diasDaSemana(inicioSemana(e.hoje))
-  if (contarNaSemana(diasTreinados(e.sessoes), semana[0]) >= e.diasPorSemana) return null
+  if (contarNaSemana(diasTreinados(sessoes), semana[0]) >= e.diasPorSemana) return null
 
   const agenda = criarAgenda(e.treinos, e.trocas)
   const trocas = unirTrocas(e.trocas)
   const passados = semana.filter((d) => d < e.hoje && (!e.desde || d >= e.desde))
-  const feitas = e.sessoes.filter((s) => s.status === 'concluida' && semana.includes(s.data))
+  const feitas = sessoes.filter((s) => s.status === 'concluida' && semana.includes(s.data))
 
   const perdidos = passados.flatMap((data) =>
     agenda(data).map(({ treino, troca }) => ({ treino, planejado: data, de: troca?.de ?? data })),

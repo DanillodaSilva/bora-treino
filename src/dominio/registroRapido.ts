@@ -9,6 +9,7 @@ import type {
   TrocaDeDia,
   Unidade,
 } from '@/tipos'
+import { soCardio } from './cardio'
 import { hojeISO } from './datas'
 import { formatoDaSerie, type FormatoSerie, type ValoresSerie } from './formatoSerie'
 import { ordemDeExecucao } from './ordem'
@@ -306,7 +307,9 @@ export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
     modo: estado.modo,
     emAndamento: !!estado.sessao,
     treinoHoje: !!doDia,
-    concluidaHoje: estado.sessoesHoje.some((s) => s.data === hoje && s.status === 'concluida'),
+    concluidaHoje: estado.sessoesHoje.some(
+      (s) => s.data === hoje && s.status === 'concluida' && !soCardio(s),
+    ),
   })
   const doTreino = treino ? estado.exercicios.filter((e) => e.treinoId === treino.id) : []
   const exercicios = estado.sessao

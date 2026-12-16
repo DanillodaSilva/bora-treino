@@ -1,4 +1,13 @@
-import { Check, Dumbbell, ClipboardList, Moon, Scale, Sparkles, Undo2 } from 'lucide-react'
+import {
+  Check,
+  ClipboardList,
+  Dumbbell,
+  HeartPulse,
+  Moon,
+  Scale,
+  Sparkles,
+  Undo2,
+} from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAgora } from '@/lib/useAgora'
@@ -18,6 +27,7 @@ import { semanasSeguidas } from '@/dominio/semanas'
 import { DURACAO_ESTREIA_MS, msDesdeEstreia, useEstreiaHumor } from '@/components/capi/estreia'
 import { FALA_CARINHO, FALA_VOLTOU, falaAleatoria } from '@/components/capi/falas'
 import { CartaoEncaixe } from '@/components/encaixe/CartaoEncaixe'
+import { FormSoCardio } from '@/components/sessao/FormSoCardio'
 import { FolhaPressa } from '@/components/hoje/FolhaPressa'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
@@ -51,6 +61,7 @@ import {
   somarDias,
 } from '@/dominio/datas'
 import { academiaDeAgora } from '@/dominio/academias'
+import { soCardio } from '@/dominio/cardio'
 import { treinoPerdido } from '@/dominio/encaixe'
 import { diasTreinados } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
@@ -95,6 +106,7 @@ export default function Hoje() {
   const [diaAberto, setDiaAberto] = useState<DataISO | null>(null)
   const [pesando, setPesando] = useState(false)
   const [comPressa, setComPressa] = useState(false)
+  const [comCardio, setComCardio] = useState(false)
   const folhaAcademia = useFolhaAcademia()
 
   const treinos = useMemo(() => ficha?.treinos ?? [], [ficha])
@@ -148,7 +160,7 @@ export default function Hoje() {
   const emAndamento = sessoes.find((s) => s.status === 'em_andamento') ?? null
   const feitaHoje =
     sessoes
-      .filter((s) => s.status === 'concluida' && s.data === hoje)
+      .filter((s) => s.status === 'concluida' && s.data === hoje && !soCardio(s))
       .sort((a, b) => (b.fim ?? '').localeCompare(a.fim ?? ''))[0] ?? null
   const pesagemAtrasada = !ultimaPesagem || diferencaDias(hoje, ultimaPesagem.data) > 7
 
@@ -281,6 +293,12 @@ export default function Hoje() {
           </AnimatePresence>
         </section>
 
+        {!emAndamento && (
+          <Button variant="ghost" className="text-accent-text" onClick={() => setComCardio(true)}>
+            <HeartPulse aria-hidden /> Registrar só cardio
+          </Button>
+        )}
+
         {missoes && <CartaoMissoes semana={missoes.semana} hoje={hoje} />}
 
         {treinos.length > 0 && (
@@ -388,6 +406,9 @@ export default function Hoje() {
         }}
       />
 
+      <Folha aberta={comCardio} aoFechar={() => setComCardio(false)} titulo="Registrar só cardio">
+        <FormSoCardio data={hoje} aoSalvar={() => setComCardio(false)} />
+      </Folha>
       <FolhaPesagem aberta={pesando} hoje={hoje} aoFechar={() => setPesando(false)} />
       <FolhaSemanas
         aberta={vendoSemanas}

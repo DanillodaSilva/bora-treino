@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   ClipboardPen,
+  HeartPulse,
   Play,
   Undo2,
 } from 'lucide-react'
@@ -13,10 +14,11 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { mudarDeDia } from '@/components/encaixe/acoes'
 import { ListaDias } from '@/components/encaixe/ListaDias'
+import { FormSoCardio } from '@/components/sessao/FormSoCardio'
 import { Button } from '@/components/ui/button'
 import { registrarCheckin } from '@/db/repositorios'
 import { academiaDoTreino } from '@/dominio/academias'
-import { textosDoCardio } from '@/dominio/cardio'
+import { soCardio, textosDoCardio } from '@/dominio/cardio'
 import { caminhoDoEsquecido, DIAS_RETROATIVOS, podeLancar } from '@/dominio/correcao'
 import { dataPorExtenso, diferencaDias, inicioSemana, nomeDoDia } from '@/dominio/datas'
 import { diasLivres } from '@/dominio/encaixe'
@@ -76,8 +78,10 @@ export function FolhaDia({
   const [marcando, setMarcando] = useState(false)
   const [mudando, setMudando] = useState<DataISO | null>(null)
   const [escolhendo, setEscolhendo] = useState<DataISO | null>(null)
+  const [comCardio, setComCardio] = useState<DataISO | null>(null)
   const doDia = data ? sessoes.filter((s) => s.data === data) : []
   const concluidas = doDia.filter((s) => s.status === 'concluida')
+  const treinou = concluidas.some((s) => !soCardio(s))
   const andamento = doDia.find((s) => s.status === 'em_andamento')
   const { treino: planejado = null, troca = null } =
     (data && criarAgenda(treinos, trocas)(data)[0]) || {}
@@ -86,10 +90,10 @@ export function FolhaDia({
     data !== null &&
     data >= hoje &&
     inicioSemana(data) === inicioSemana(hoje) &&
-    !concluidas.length &&
+    !treinou &&
     !andamento
   const atras = data ? diferencaDias(hoje, data) : 0
-  const podeMarcar = data !== null && podeLancar(data, hoje) && !concluidas.length && !andamento
+  const podeMarcar = data !== null && podeLancar(data, hoje) && !treinou && !andamento
 
   const academiaDe = (s: Sessao) =>
     s.tipo === 'checkin' ? undefined : academiaDoTreino(perfil, s.academiaId)?.nome
@@ -97,6 +101,7 @@ export function FolhaDia({
   function fechar() {
     setMudando(null)
     setEscolhendo(null)
+    setComCardio(null)
     aoFechar()
   }
 
@@ -134,9 +139,11 @@ export function FolhaDia({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-body font-semibold">{s.nomeTreino}</span>
-              <span className="tabular block truncate text-label text-muted-foreground">
-                {resumo(s, series)}
-              </span>
+              {!soCardio(s) && (
+                <span className="tabular block truncate text-label text-muted-foreground">
+                  {resumo(s, series)}
+                </span>
+              )}
               {textosDoCardio(s).map((texto, i) => (
                 <span key={i} className="tabular block text-label text-muted-foreground">
                   {texto}
@@ -166,7 +173,7 @@ export function FolhaDia({
           </Button>
         )}
 
-        {!concluidas.length && (
+        {!treinou && (
           <div className="flex items-center gap-3 rounded-campo bg-card-2 p-3">
             <CalendarHeart className="size-5 shrink-0 text-accent-text" aria-hidden />
             <span className="min-w-0 text-body">
@@ -196,7 +203,9 @@ export function FolhaDia({
 
         {podeMarcar &&
           atras > 0 &&
-          (escolhendo === data ? (
+          (comCardio === data ? (
+            <FormSoCardio data={data} aoSalvar={fechar} />
+          ) : escolhendo === data ? (
             <EscolherTreino
               treinos={treinos}
               planejado={planejado}
@@ -212,6 +221,9 @@ export function FolhaDia({
               </Button>
               <Button variant="secondary" onClick={() => void marcar()} disabled={marcando}>
                 <CalendarCheck aria-hidden /> Só marcar presença
+              </Button>
+              <Button variant="ghost" onClick={() => setComCardio(data)}>
+                <HeartPulse aria-hidden /> Registrar só cardio
               </Button>
             </>
           ))}
@@ -245,7 +257,7 @@ export function FolhaDia({
           </Button>
         )}
 
-        {data && !concluidas.length && atras > DIAS_RETROATIVOS && (
+        {data && !treinou && atras > DIAS_RETROATIVOS && (
           <p className="px-1 text-label text-muted-foreground">
             Dias com mais de {DIAS_RETROATIVOS} dias ficam só para leitura.
           </p>

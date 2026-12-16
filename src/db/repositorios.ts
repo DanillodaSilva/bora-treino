@@ -1,6 +1,6 @@
 import { db, novoId } from '@/db/banco'
 import { recompensasDoBanco } from '@/db/missoes'
-import { comCardios } from '@/dominio/cardio'
+import { comCardios, NOME_SO_CARDIO } from '@/dominio/cardio'
 import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
 import {
@@ -597,6 +597,25 @@ export async function registrarCheckin(data: DataISO, treino: Treino | null): Pr
     await db.sessoes.add(sessao)
     await trazerTrocaParaODia(sessao.treinoId, data)
   })
+  return sessao
+}
+
+export async function registrarSoCardio(data: DataISO, cardios: Cardio[]): Promise<Sessao> {
+  const quando = (data === hojeISO() ? agora() : new Date(`${data}T12:00`)).toISOString()
+  const sessao: Sessao = {
+    id: novoId(),
+    data,
+    treinoId: null,
+    nomeTreino: NOME_SO_CARDIO,
+    tipo: 'checkin',
+    status: 'concluida',
+    inicio: quando,
+    fim: quando,
+    sensacao: null,
+    notas: null,
+    ...comCardios(cardios),
+  }
+  await db.sessoes.add(sessao)
   return sessao
 }
 

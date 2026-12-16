@@ -1,5 +1,6 @@
 import { db } from '@/db/banco'
 import { fichaAtiva, iniciarSessao, sessaoEmAndamento, treinosDaFicha } from '@/db/repositorios'
+import { soCardio } from '@/dominio/cardio'
 import { hojeISO } from '@/dominio/datas'
 import { agendaDaData } from '@/dominio/plano'
 import { useConta } from '@/nuvem/conta'
@@ -13,7 +14,7 @@ export async function abrirTreinoDeHoje(): Promise<string> {
   const feita = await db.sessoes
     .where('data')
     .equals(hoje)
-    .filter((s) => s.status === 'concluida')
+    .filter((s) => s.status === 'concluida' && !soCardio(s))
     .count()
   if (feita) return '/'
   const ficha = await fichaAtiva()

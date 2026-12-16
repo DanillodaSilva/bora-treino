@@ -10,6 +10,7 @@ import {
   sessaoEmAndamento,
   trazerTrocaParaODia,
 } from '@/db/repositorios'
+import { soCardio } from '@/dominio/cardio'
 import { HORA_ESQUECIDO } from '@/dominio/correcao'
 import { agora, hojeISO } from '@/dominio/datas'
 import { formatoDaSerie } from '@/dominio/formatoSerie'
@@ -83,7 +84,7 @@ export async function temOutroTreino(data: DataISO, exceto: Id): Promise<boolean
   const outros = await db.sessoes
     .where('data')
     .equals(data)
-    .filter((s) => s.id !== exceto && s.status === 'concluida')
+    .filter((s) => s.id !== exceto && s.status === 'concluida' && !soCardio(s))
     .count()
   return outros > 0
 }

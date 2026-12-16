@@ -1,3 +1,4 @@
+import { soCardio, type DadosSoCardio } from '@/dominio/cardio'
 import { agendaDaData, treinoDoDia } from '@/dominio/plano'
 import { unirTrocas } from '@/dominio/trocas'
 import type { SessaoBase } from '@/dominio/estatisticas'
@@ -23,7 +24,7 @@ export interface DadosWidget {
 export interface EntradaWidget {
   treinos: Pick<Treino, 'id' | 'letra' | 'nome' | 'dias' | 'ordem'>[]
   trocas?: TrocaDeDia[]
-  sessoes: (SessaoBase & Pick<Sessao, 'nomeTreino'>)[]
+  sessoes: (SessaoBase & Pick<Sessao, 'nomeTreino'> & DadosSoCardio)[]
   diasPorSemana: number
   hoje: DataISO
   capiPng: string
@@ -53,7 +54,9 @@ export function montarDadosWidget(e: EntradaWidget): DadosWidget {
   const desde = somarDias(e.hoje, -1)
   const feitoEm = [
     ...new Set(
-      e.sessoes.filter((s) => s.status === 'concluida' && s.data >= desde).map((s) => s.data),
+      e.sessoes
+        .filter((s) => s.status === 'concluida' && s.data >= desde && !soCardio(s))
+        .map((s) => s.data),
     ),
   ].sort()
   return {
