@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Consulta } from '@/dominio/atualizacao'
 import type { ModoRegistroRapido } from '@/dominio/registroRapido'
 import { HORA_PADRAO } from '@/dominio/lembretes'
 import type { PartesDaImagem } from '@/resumo/imagemTreino'
@@ -50,6 +51,9 @@ interface EstadoUi {
   marcarEscudoAvisado: (semana: DataISO) => void
   avisoTemporada: AvisoDaTemporada | null
   marcarAvisoTemporada: (aviso: AvisoDaTemporada) => void
+  consultaAtualizacao: Consulta | null
+  atualizacaoAvisadaEm: DataISO | null
+  retomarAtualizacao: boolean
 }
 
 export const useUi = create<EstadoUi>()(
@@ -91,6 +95,9 @@ export const useUi = create<EstadoUi>()(
       marcarEscudoAvisado: (escudoAvisado) => set({ escudoAvisado }),
       avisoTemporada: null,
       marcarAvisoTemporada: (avisoTemporada) => set({ avisoTemporada }),
+      consultaAtualizacao: null,
+      atualizacaoAvisadaEm: null,
+      retomarAtualizacao: false,
     }),
     {
       name: 'bora-ui',
@@ -114,6 +121,9 @@ export const useUi = create<EstadoUi>()(
         missoesAvisadas: s.missoesAvisadas,
         escudoAvisado: s.escudoAvisado,
         avisoTemporada: s.avisoTemporada,
+        consultaAtualizacao: s.consultaAtualizacao,
+        atualizacaoAvisadaEm: s.atualizacaoAvisadaEm,
+        retomarAtualizacao: s.retomarAtualizacao,
       }),
     },
   ),

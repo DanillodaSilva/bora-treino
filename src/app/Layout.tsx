@@ -9,6 +9,7 @@ import {
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect } from 'react'
 import { NavLink, useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom'
+import { FolhaAtualizacao } from '@/components/atualizacao/FolhaAtualizacao'
 import { ComemoracaoMedalhas } from '@/components/motivacao/ComemoracaoMedalhas'
 import { useEstadoSync } from '@/db/consultas'
 import { useAgora } from '@/lib/useAgora'
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { pendenteHaMaisDeUmDia } from '@/nuvem/status'
 import { useUi } from '@/store/ui'
 import { usePedidosRecebidos } from './useAmigos'
+import { useAvisoDeAtualizacao, useTemAtualizacao } from './useAtualizacao'
 import { DUR_BASE, EASE_SAIDA, mola } from './movimento'
 
 const ABAS: { rota: string; rotulo: string; Icone: LucideIcon }[] = [
@@ -35,6 +37,8 @@ export function Layout() {
   const instante = useAgora(60_000)
   const atrasado = pendenteHaMaisDeUmDia(sync, instante)
   const pedidos = usePedidosRecebidos()
+  const temNova = useTemAtualizacao()
+  useAvisoDeAtualizacao()
   const navigate = useNavigate()
   const convite = useUi((s) => s.convitePendente)
   useEffect(() => {
@@ -49,7 +53,8 @@ export function Layout() {
     void navigate('/importar/codigo', { state: { codigo: fichaPendente } })
   }, [fichaPendente, convite, navigate])
   const avisos: Record<string, string | false> = {
-    '/perfil': atrasado && 'alterações esperando a nuvem',
+    '/perfil':
+      (temNova && 'versão nova disponível') || (atrasado && 'alterações esperando a nuvem'),
     '/amigos': pedidos > 0 && `${pedidos} ${pedidos === 1 ? 'pedido novo' : 'pedidos novos'}`,
   }
   return (
@@ -63,6 +68,7 @@ export function Layout() {
         {outlet}
       </motion.div>
       <ComemoracaoMedalhas />
+      <FolhaAtualizacao />
       <nav
         aria-label="Navegação principal"
         hidden={tecladoAberto}
@@ -99,7 +105,7 @@ export function Layout() {
                         <span
                           className={cn(
                             'absolute top-1 right-3.5 size-2 rounded-full ring-2 ring-card',
-                            rota === '/amigos' ? 'bg-primary' : 'bg-aviso',
+                            rota === '/amigos' || temNova ? 'bg-primary' : 'bg-aviso',
                           )}
                           aria-hidden
                         />

@@ -4,6 +4,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@/styles/index.css'
 import App from '@/app/App'
 import { definirRelogio } from '@/dominio/datas'
+import { VERSAO } from '@/lib/versao'
 import { contaFalsaAtiva } from '@/nuvem/conta'
 
 async function prepararDesenvolvimento() {
@@ -13,6 +14,20 @@ async function prepararDesenvolvimento() {
   if (relogio !== null) sessionStorage.setItem('bora-relogio', relogio)
   definirRelogio(sessionStorage.getItem('bora-relogio') || null)
   const demo = url.searchParams.get('demo')
+  if (demo === 'atualizacao') {
+    sessionStorage.setItem('bora-atualizacao', url.searchParams.get('atualizacao') ?? 'nova')
+    localStorage.removeItem('bora-ui')
+  }
+  const atualizacao = sessionStorage.getItem('bora-atualizacao')
+  if (atualizacao) {
+    const [{ atualizacaoFalsa }, { simularAtualizacao }] = await Promise.all([
+      import('@/nativo/atualizacaoFalsa'),
+      import('@/nativo/atualizacao'),
+    ])
+    simularAtualizacao(
+      atualizacaoFalsa(atualizacao as Parameters<typeof atualizacaoFalsa>[0], VERSAO),
+    )
+  }
   if (demo) {
     const { carregarDemonstracao } = await import('@/db/demonstracao')
     await carregarDemonstracao(demo as Parameters<typeof carregarDemonstracao>[0])

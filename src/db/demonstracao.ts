@@ -26,6 +26,7 @@ export type CenarioDemo =
   | 'voltou'
   | 'embalada'
   | 'meses'
+  | 'atualizacao'
   | 'formatos'
   | 'perdeu'
   | 'meta'

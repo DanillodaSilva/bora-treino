@@ -4,7 +4,7 @@ import { useFichaAtiva, useHistorico, usePerfil, usePesagens } from '@/db/consul
 import { visualValido } from '@/dominio/loja'
 import { hojeISO, inicioSemana } from '@/dominio/datas'
 import { calcularMascote, ganhosPorDia } from '@/dominio/mascote'
-import { calcularMedalhas, type EstadoMedalha } from '@/dominio/medalhas'
+import { calcularMedalhas, medalhasNovas, type EstadoMedalha } from '@/dominio/medalhas'
 import { estadoMissoes, sementeMissoes, type EstadoMissoes } from '@/dominio/missoes'
 import { useAgora } from '@/lib/useAgora'
 import { useConta } from '@/nuvem/conta'
@@ -59,6 +59,15 @@ export function useMedalhas(): EstadoMedalha[] | undefined {
       xpPorDia: ganhosPorDia({ ...base, missoes: missoes.recompensas }),
     })
   }, [perfil, historico, pesagens, missoes, hoje])
+}
+
+export function useMedalhasNovas(): string[] | undefined {
+  const estados = useMedalhas()
+  const perfil = usePerfil()
+  return useMemo(() => {
+    if (!estados || !perfil) return undefined
+    return medalhasNovas(estados, perfil.medalhasVistas ?? [])
+  }, [estados, perfil])
 }
 
 export function useVisualCapi() {

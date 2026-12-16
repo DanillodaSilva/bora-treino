@@ -365,3 +365,10 @@ export function calcularMedalhas(e: EntradaMedalhas): EstadoMedalha[] {
     }
   })
 }
+
+export function medalhasNovas(
+  estados: readonly Pick<EstadoMedalha, 'id' | 'conquistada'>[],
+  vistas: readonly string[],
+): string[] {
+  return estados.filter((e) => e.conquistada && !vistas.includes(e.id)).map((e) => e.id)
+}

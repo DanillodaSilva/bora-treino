@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { usePerfil } from '@/db/consultas'
 import { marcarMedalhasVistas } from '@/db/repositorios'
 import { itemDaMedalha, nomeComTipo } from '@/dominio/loja'
-import { medalhaPorId, type Medalha } from '@/dominio/medalhas'
+import { medalhaPorId, medalhasNovas, type Medalha } from '@/dominio/medalhas'
 import { CORES_NIVEL, MedalhaIcone } from './MedalhaIcone'
 
 function MedalhaGirando({ medalha }: { medalha: Medalha }) {
@@ -45,10 +45,8 @@ export function ComemoracaoMedalhas() {
   const [dispensadas, setDispensadas] = useState<string[]>([])
 
   if (!estados || !perfil) return null
-  const vistas = new Set([...(perfil.medalhasVistas ?? []), ...dispensadas])
-  const novas = estados
-    .filter((e) => e.conquistada && !vistas.has(e.id))
-    .map((e) => medalhaPorId(e.id)!)
+  const vistas = [...(perfil.medalhasVistas ?? []), ...dispensadas]
+  const novas = medalhasNovas(estados, vistas).map((id) => medalhaPorId(id)!)
   if (!novas.length) return null
 
   const varias = novas.length >= 3
