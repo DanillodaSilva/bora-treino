@@ -554,3 +554,24 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **Troca:** vale só para as séries que faltam hoje, com "Desfazer" antes de salvar. A ficha não muda.
 - **Próxima série:** vem com o peso e as repetições da última feita, igual na tela e no popup. O que foi ajustado à mão fica.
 - **Academia:** com duas ou mais, um botão de texto abre o Bora na folha de academias. O popup não troca sozinho.
+
+## Relatório em PDF
+
+- **Tela:** Semana ou Mês, setas para o período, quatro chaves de 48 px (evolução, músculos, faltas e trocas, peso e anotações) e a prévia das páginas em fundo branco, nos dois temas. "Mandar" fica preso embaixo.
+- **Abre** no período passado. O período em andamento mostra "até 3 de março" e vai só até hoje.
+- **PDF:** A4 em pé, margem de 40 pt, Helvetica, texto quase preto sobre branco. Laranja só nos títulos e nas barras, e tudo se entende sem cor.
+- **Séries por músculo:** barra laranja sobre a faixa cinza da meta, com o número e a meta escritos ao lado.
+- **Só o que foi registrado:** sem conselho nem nota. Sem base para comparar, escreve "primeira vez" ou "sem comparação".
+- **Fica de fora:** e-mail, idade e altura.
+- **Contas:** as mesmas das telas do app. Nunca uma segunda versão.
+
+## Fotos de evolução
+
+- **Opcionais:** cartão no fim da tela Corpo, sem cobrança, medalha, moeda nem lembrete.
+- **Antes da primeira:** folha que explica que as fotos ficam só neste celular, com "Entendi".
+- **Adicionar:** câmera ou galeria, depois pose (Frente, Costas ou Lado) e data. A pose vem da última vez.
+- **Grade:** 3 colunas em 3:4, por mês, com dia e pose embaixo. O filtro por pose fica no endereço e continua ao voltar da comparação.
+- **Foto aberta:** fundo preto nos dois temas, imagem inteira e painel embaixo com data, pose, peso e as ações. Apagar sempre confirma.
+- **Comparar:** a mais antiga e a mais nova da mesma pose, "Lado a lado" ou "Deslizar". A linha branca segue o dedo e também as setas do teclado.
+- **Privacidade:** pasta interna do app, redesenhada em até 1.600 px, sem localização. Fora da nuvem, do backup, da galeria e da cópia do Android. Só sai por "Salvar uma cópia".
+- **Demonstração:** silhuetas desenhadas, nunca foto de pessoa.
