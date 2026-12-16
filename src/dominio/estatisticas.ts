@@ -17,6 +17,11 @@ export function diasTreinados(sessoes: SessaoBase[]): Set<DataISO> {
   return new Set(sessoes.filter((s) => s.status === 'concluida').map((s) => s.data))
 }
 
+export function minutosDoTreino({ inicio, fim }: Pick<Sessao, 'inicio' | 'fim'>): number {
+  if (!inicio || !fim) return 0
+  return Math.max(0, Math.round((new Date(fim).getTime() - new Date(inicio).getTime()) / 60000))
+}
+
 export function contarNaSemana(treinados: Set<DataISO>, inicio: DataISO): number {
   return diasDaSemana(inicio).filter((d) => treinados.has(d)).length
 }

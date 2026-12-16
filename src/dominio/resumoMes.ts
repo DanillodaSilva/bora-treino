@@ -215,6 +215,22 @@ function recordesDoMes(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoMes
   ]
 }
 
+export function recordesEntre(
+  sessoes: Pick<SessaoResumo, 'id' | 'data' | 'status'>[],
+  series: SerieResumo[],
+  inicio: DataISO,
+  fim: DataISO,
+): RecordeDoMes[] {
+  const datas = new Map(
+    sessoes.filter((s) => s.status === 'concluida' && s.data <= fim).map((s) => [s.id, s.data]),
+  )
+  const antes = series.filter((s) => (datas.get(s.sessaoId) ?? fim) < inicio)
+  return recordesDoMes(
+    antes,
+    series.filter((s) => (datas.get(s.sessaoId) ?? '') >= inicio),
+  )
+}
+
 export function resumoMes(e: EntradaResumo): ResumoMes {
   const inicio = inicioMes(`${e.mes}-01`)
   const fim = fimMes(inicio)
@@ -232,7 +248,7 @@ export function resumoMes(e: EntradaResumo): ResumoMes {
 
   const volumeKg = volume(seriesDoMes).volumeKg
   const toneladas = Math.round(volumeKg / 100) / 10
-  const recordes = recordesDoMes(seriesEntre('', inicio), seriesDoMes)
+  const recordes = recordesEntre(e.sessoes, e.series, inicio, fim)
 
   const porGrupo = seriesPorGrupo(e.series, e.sessoes, inicio, fim)
   const top = GRUPOS_MUSCULO.reduce((a, b) => (porGrupo[b] > porGrupo[a] ? b : a))

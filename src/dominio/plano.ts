@@ -68,6 +68,10 @@ export function temTreinoNaData(treinos: TreinoDaAgenda[], trocas?: TrocaDeDia[]
   return (data: DataISO): boolean => agenda(data).length > 0
 }
 
+export function tituloDoTreino(nome: string, letra?: string): string {
+  return letra && !/^treino\b/i.test(nome) ? `Treino ${letra} · ${nome}` : nome
+}
+
 export interface ExercicioDuracao {
   series: number
   descansoSeg: number | null

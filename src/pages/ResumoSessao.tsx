@@ -31,6 +31,7 @@ import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consulta
 import { atualizarSessao } from '@/db/repositorios'
 import { academiaDoTreino, academiasVisiveis } from '@/dominio/academias'
 import { agora } from '@/dominio/datas'
+import { minutosDoTreino } from '@/dominio/estatisticas'
 import { fmtInteiro, fmtVolume, noExercicio } from '@/dominio/formatos'
 import { formatoDaSerie } from '@/dominio/formatoSerie'
 import { caminhoDoExercicio, linhaDaMeta, linhaDe, metaDaAcademia } from '@/dominio/linhaDeCarga'
@@ -38,11 +39,11 @@ import { visualValido } from '@/dominio/loja'
 import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
 import { metasBatidas, serieBateMeta, textoDoAlvo } from '@/dominio/metas'
 import { moedasDaSessao } from '@/dominio/moedas'
+import { tituloDoTreino } from '@/dominio/plano'
 import { e1rm, volume } from '@/dominio/progressao'
 import { partesDaSerie } from '@/dominio/textoSerie'
 import { configDaChave } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import { tituloDoTreino } from '@/resumo/imagemTreino'
 import type { Perfil, Serie, Sessao } from '@/tipos'
 
 const SENSACOES: { valor: NonNullable<Sessao['sensacao']>; rotulo: string; Icone: LucideIcon }[] = [
@@ -52,14 +53,6 @@ const SENSACOES: { valor: NonNullable<Sessao['sensacao']>; rotulo: string; Icone
   { valor: 4, rotulo: 'Bom', Icone: Smile },
   { valor: 5, rotulo: 'Ótimo', Icone: Laugh },
 ]
-
-function minutos(sessao: Sessao): number {
-  if (!sessao.inicio || !sessao.fim) return 0
-  return Math.max(
-    0,
-    Math.round((new Date(sessao.fim).getTime() - new Date(sessao.inicio).getTime()) / 60000),
-  )
-}
 
 function textoDoRecorde(r: Serie & { linha?: string }, perfil: Perfil | null | undefined): string {
   const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, linhaDe(r)))
@@ -115,7 +108,7 @@ export default function ResumoSessao() {
       treino: {
         data: sessao.data,
         titulo: tituloDoTreino(sessao.nomeTreino, letra),
-        minutos: minutos(sessao),
+        minutos: minutosDoTreino(sessao),
         series: series.filter((s) => s.feita).length,
         volumeKg: volume(series).volumeKg,
         recordes: calculo.recordes.map((r) => ({
@@ -198,7 +191,7 @@ export default function ResumoSessao() {
           >
             <CartaoNumero
               rotulo="Duração"
-              valor={<NumeroContando valor={minutos(sessao)} formatar={fmtMin} />}
+              valor={<NumeroContando valor={minutosDoTreino(sessao)} formatar={fmtMin} />}
             />
             <CartaoNumero
               rotulo="Séries"

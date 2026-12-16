@@ -50,10 +50,6 @@ const TOPO = 280
 const FIM = 1750
 const LINHA_RECORDE = 60
 
-export function tituloDoTreino(nome: string, letra?: string): string {
-  return letra && !/^treino\b/i.test(nome) ? `Treino ${letra} · ${nome}` : nome
-}
-
 export function blocoDaParte(treino: TreinoDaImagem, parte: ParteDaImagem): Bloco | null {
   const contar = (n: number, um: string, varios: string) =>
     n > 0 ? { valor: fmtInteiro(n), rotulo: n === 1 ? um : varios } : null

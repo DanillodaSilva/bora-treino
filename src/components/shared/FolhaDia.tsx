@@ -17,6 +17,7 @@ import { registrarCheckin } from '@/db/repositorios'
 import { academiaDoTreino } from '@/dominio/academias'
 import { dataPorExtenso, diferencaDias, inicioSemana, nomeDoDia } from '@/dominio/datas'
 import { diasLivres } from '@/dominio/encaixe'
+import { minutosDoTreino } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
 import { criarAgenda, treinosQueSairam } from '@/dominio/plano'
 import { volume } from '@/dominio/progressao'
@@ -47,18 +48,13 @@ interface Props {
   aoFechar: () => void
 }
 
-function minutos(s: Sessao): number | null {
-  if (!s.inicio || !s.fim) return null
-  return Math.max(0, Math.round((new Date(s.fim).getTime() - new Date(s.inicio).getTime()) / 60000))
-}
-
 function resumo(s: Sessao, series: Serie[]): string {
   if (s.tipo === 'checkin') return 'Check-in'
   const feitas = series.filter((x) => x.sessaoId === s.id && x.feita)
   const partes = [`${feitas.length} ${feitas.length === 1 ? 'série' : 'séries'}`]
   const { volumeKg } = volume(feitas)
   if (volumeKg > 0) partes.push(fmtVolume(volumeKg))
-  const min = minutos(s)
+  const min = minutosDoTreino(s)
   if (min) partes.push(`${min} min`)
   return partes.join(' · ')
 }

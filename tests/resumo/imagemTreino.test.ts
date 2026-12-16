@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { tituloDoTreino } from '@/dominio/plano'
 import {
   blocoDaParte,
   blocosDaImagem,
   textoDoTreino,
-  tituloDoTreino,
   type PartesDaImagem,
   type TreinoDaImagem,
 } from '@/resumo/imagemTreino'
