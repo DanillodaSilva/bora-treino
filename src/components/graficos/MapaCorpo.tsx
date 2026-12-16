@@ -32,7 +32,28 @@ export function MapaCorpo({
   legenda = true,
   className,
 }: Props) {
-  const comum = { series, meta, porSemana, aoTocar }
+  return (
+    <Corpo
+      pintar={(grupo) => ({
+        cor: COR_MAPA[corDoMapa(series[grupo], meta)].cor,
+        texto: fmtSeries(series[grupo], porSemana),
+      })}
+      legenda={legenda ? Object.values(COR_MAPA) : undefined}
+      aoTocar={aoTocar}
+      className={className}
+    />
+  )
+}
+
+interface PropsCorpo {
+  pintar: (grupo: GrupoMusculo) => { cor: string; texto: string }
+  legenda?: { cor: string; rotulo: string }[]
+  aoTocar?: (grupo: GrupoMusculo) => void
+  className?: string
+}
+
+export function Corpo({ pintar, legenda, aoTocar, className }: PropsCorpo) {
+  const comum = { pintar, aoTocar }
   return (
     <figure className={cn('flex flex-col gap-3', className)}>
       <div className="grid grid-cols-2 gap-2">
@@ -44,7 +65,7 @@ export function MapaCorpo({
           className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-label text-muted-foreground"
           aria-label="Legenda"
         >
-          {Object.values(COR_MAPA).map(({ cor, rotulo }) => (
+          {legenda.map(({ cor, rotulo }) => (
             <li key={rotulo} className="flex items-center gap-1.5">
               <span
                 className="size-3 rounded-[4px] border border-[var(--mapa-contorno)]"
@@ -87,11 +108,9 @@ function Boneco({
   nome,
   regioes,
   rosto = false,
-  series,
-  meta,
-  porSemana,
+  pintar,
   aoTocar,
-}: Pick<Props, 'series' | 'meta' | 'porSemana' | 'aoTocar'> & {
+}: Pick<PropsCorpo, 'pintar' | 'aoTocar'> & {
   nome: string
   regioes: Regiao[]
   rosto?: boolean
@@ -137,10 +156,10 @@ function Boneco({
             key={grupo}
             role={aoTocar ? 'button' : 'img'}
             tabIndex={aoTocar ? 0 : undefined}
-            aria-label={`${NOMES_GRUPO[grupo]}: ${fmtSeries(series[grupo], porSemana)}`}
+            aria-label={`${NOMES_GRUPO[grupo]}: ${pintar(grupo).texto}`}
             onClick={aoTocar && (() => aoTocar(grupo))}
             onKeyDown={aoTocar && ((e) => tecla(e, grupo))}
-            fill={COR_MAPA[corDoMapa(series[grupo], meta)].cor}
+            fill={pintar(grupo).cor}
             className={cn(
               'animate-in duration-200 fill-mode-backwards fade-in outline-none motion-reduce:animate-none',
               'transition-[fill] focus-visible:stroke-ring focus-visible:stroke-2 motion-reduce:transition-none',

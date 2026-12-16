@@ -72,6 +72,9 @@
   --mapa-acima: var(--p-laranja-700);
   --mapa-corpo: var(--p-zinco-0);
   --mapa-contorno: var(--p-zinco-400);
+  --descanso-pronto: #0284c7;
+  --descanso-quase: #c98500;
+  --descanso-cansado: var(--p-vermelho-700);
 
   --capi-pelo: #a8754e;
   --capi-pelo-escuro: #7a5236;
@@ -122,6 +125,8 @@
   --mapa-nada: #27272a;
   --mapa-corpo: var(--p-zinco-950);
   --mapa-contorno: var(--p-zinco-600);
+  --descanso-pronto: var(--p-azul-500);
+  --descanso-cansado: #dc2626;
 
   color-scheme: dark;
 }

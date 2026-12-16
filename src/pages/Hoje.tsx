@@ -1,5 +1,7 @@
 import {
+  BatteryLow,
   Check,
+  ChevronRight,
   ClipboardList,
   Dumbbell,
   HeartPulse,
@@ -62,10 +64,11 @@ import {
 } from '@/dominio/datas'
 import { academiaDeAgora } from '@/dominio/academias'
 import { soCardio } from '@/dominio/cardio'
-import { treinoPerdido } from '@/dominio/encaixe'
+import { gruposPrincipais, treinoPerdido } from '@/dominio/encaixe'
 import { diasTreinados } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
 import { visualValido } from '@/dominio/loja'
+import { avisoDeCansaco, recuperacaoDosMusculos } from '@/dominio/recuperacao'
 import { calcularMascote, estadoDoXp, recordesDaSessao } from '@/dominio/mascote'
 import { metaDeSeries, seriesPorGrupo } from '@/dominio/musculos'
 import { duracaoEstimadaMin, agendaDaData } from '@/dominio/plano'
@@ -133,6 +136,10 @@ export default function Hoje() {
   const seguidas = useMemo(
     () => semanasSeguidas(sessoes, perfil?.diasPorSemana ?? 3, hoje),
     [sessoes, perfil?.diasPorSemana, hoje],
+  )
+  const recuperacao = useMemo(
+    () => recuperacaoDosMusculos(series, sessoes, instante),
+    [series, sessoes, instante],
   )
   const [vendoSemanas, setVendoSemanas] = useState(false)
   const perdido = useMemo(
@@ -262,6 +269,12 @@ export default function Hoje() {
                   treino={treinoHoje}
                   ficha={ficha!}
                   academia={academia?.nome ?? null}
+                  aviso={avisoDeCansaco(
+                    gruposPrincipais(ficha?.exercicios[treinoHoje.id] ?? []),
+                    recuperacao,
+                    hoje,
+                  )}
+                  onAviso={() => navigate('/progresso?aba=musculos&ver=descanso')}
                   temOutros={treinos.length > 1}
                   onComecar={() => comecar(treinoHoje)}
                   onPressa={() => setComPressa(true)}
@@ -512,7 +525,9 @@ function EstadoTreino(props: {
   treino: Treino
   ficha: FichaCompleta
   academia: string | null
+  aviso: string | null
   temOutros: boolean
+  onAviso: () => void
   onComecar: () => void
   onPressa: () => void
   onCheckin: () => Promise<void>
@@ -533,6 +548,17 @@ function EstadoTreino(props: {
         </div>
       </div>
       <LinhaAcademia nome={props.academia} />
+      {props.aviso && (
+        <button
+          type="button"
+          onClick={props.onAviso}
+          className="-my-1 flex min-h-12 items-center gap-2 rounded-campo text-left text-label text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <BatteryLow className="size-5 shrink-0 text-aviso" aria-hidden />
+          <span className="min-w-0 flex-1">{props.aviso}</span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
+        </button>
+      )}
       <Button size="lg" onClick={props.onComecar}>
         <Dumbbell aria-hidden /> Começar treino
       </Button>

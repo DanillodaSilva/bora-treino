@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { MapaCorpo } from '@/components/graficos/MapaCorpo'
 import { SeriesPorMusculo } from '@/components/graficos/SeriesPorMusculo'
 import { ListaResumos } from '@/components/resumo/ListaResumos'
@@ -15,6 +16,14 @@ import {
 } from '@/dominio/musculos'
 import type { DataISO, Perfil } from '@/tipos'
 import { FolhaMusculo, type AlvoMusculo } from './FolhaMusculo'
+import { PainelDescanso } from './PainelDescanso'
+
+type Visao = 'series' | 'descanso'
+
+const VISOES: { valor: Visao; rotulo: string }[] = [
+  { valor: 'series', rotulo: 'Séries' },
+  { valor: 'descanso', rotulo: 'Descanso' },
+]
 
 const PERIODOS: { valor: PeriodoMusculos; rotulo: string }[] = [
   { valor: 'semana', rotulo: 'Esta semana' },
@@ -36,6 +45,8 @@ interface Props {
 }
 
 export function PainelMusculos({ perfil, ficha, historico, hoje }: Props) {
+  const [busca, setBusca] = useSearchParams()
+  const visao: Visao = busca.get('ver') === 'descanso' ? 'descanso' : 'series'
   const [periodo, setPeriodo] = useState<PeriodoMusculos>('semana')
   const [alvo, setAlvo] = useState<AlvoMusculo | null>(null)
   const { sessoes, series } = historico
@@ -58,50 +69,66 @@ export function PainelMusculos({ perfil, ficha, historico, hoje }: Props) {
         <h2 id="titulo-musculos" className="px-1 text-heading">
           Músculos
         </h2>
-        <Segmentado rotulo="Período" opcoes={PERIODOS} valor={periodo} aoMudar={setPeriodo} />
-        {vazio && (
-          <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 px-1">
-            <p className="text-body text-muted-foreground">
-              {avisoVazio(temTreino, periodo, hoje)}
-            </p>
-            {temTreino && periodo === 'semana' && (
-              <Button
-                variant="link"
-                className="-mr-2 px-2 text-label"
-                onClick={() => setPeriodo('7d')}
-              >
-                Ver 7 dias
-              </Button>
-            )}
-          </div>
-        )}
-        <MapaCorpo
-          series={total}
-          meta={meta}
-          porSemana={periodo === '30d'}
-          aoTocar={(grupo) =>
-            setAlvo({
-              grupo,
-              total: total[grupo],
-              ...intervaloDo(periodo, hoje),
-              quando: QUANDO[periodo],
-              porSemana: periodo === '30d',
-            })
+        <Segmentado<Visao>
+          rotulo="O que mostrar"
+          opcoes={VISOES}
+          valor={visao}
+          aoMudar={(v) =>
+            setBusca({ aba: 'musculos', ...(v === 'descanso' && { ver: v }) }, { replace: true })
           }
         />
-        {periodo === '30d' && !vazio && (
-          <p className="text-center text-label text-muted-foreground">Média por semana</p>
+        {visao === 'descanso' ? (
+          <PainelDescanso historico={historico} />
+        ) : (
+          <>
+            <Segmentado rotulo="Período" opcoes={PERIODOS} valor={periodo} aoMudar={setPeriodo} />
+            {vazio && (
+              <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 px-1">
+                <p className="text-body text-muted-foreground">
+                  {avisoVazio(temTreino, periodo, hoje)}
+                </p>
+                {temTreino && periodo === 'semana' && (
+                  <Button
+                    variant="link"
+                    className="-mr-2 px-2 text-label"
+                    onClick={() => setPeriodo('7d')}
+                  >
+                    Ver 7 dias
+                  </Button>
+                )}
+              </div>
+            )}
+            <MapaCorpo
+              series={total}
+              meta={meta}
+              porSemana={periodo === '30d'}
+              aoTocar={(grupo) =>
+                setAlvo({
+                  grupo,
+                  total: total[grupo],
+                  ...intervaloDo(periodo, hoje),
+                  quando: QUANDO[periodo],
+                  porSemana: periodo === '30d',
+                })
+              }
+            />
+            {periodo === '30d' && !vazio && (
+              <p className="text-center text-label text-muted-foreground">Média por semana</p>
+            )}
+          </>
         )}
       </section>
 
-      <SeriesPorMusculo
-        perfil={perfil}
-        series={series}
-        sessoes={sessoes}
-        gruposDaFicha={gruposDaFicha}
-        hoje={hoje}
-        aoTocar={setAlvo}
-      />
+      {visao === 'series' && (
+        <SeriesPorMusculo
+          perfil={perfil}
+          series={series}
+          sessoes={sessoes}
+          gruposDaFicha={gruposDaFicha}
+          hoje={hoje}
+          aoTocar={setAlvo}
+        />
+      )}
 
       <ListaResumos sessoes={sessoes} hoje={hoje} />
 
