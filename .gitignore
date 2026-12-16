@@ -41,4 +41,5 @@ RELATORIO-*.md
 site/.vercel/
 site/config.js
 site/apk/
+site/versao.json
 site/.taste-skill/
