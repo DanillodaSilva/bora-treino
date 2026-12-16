@@ -33,7 +33,21 @@ function Estrela({ x, y, r, cor }: { x: number; y: number; r: number; cor: strin
   return <polygon points={pontos.join(' ')} fill={cor} />
 }
 
+export const LUVAS = { esq: I.laranja, dir: I.azul }
+
 export function ItemCostas({ id }: { id?: string }) {
+  if (id === 'bandeira-dupla') {
+    return (
+      <g>
+        <path d="M128 176 L156 16" stroke={I.grafite} strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M155 18 Q166 11 177 18 L174 46 Q163 39 150 46 Z" fill={I.laranja} />
+        <path d="M177 18 Q187 25 198 18 L194 46 Q184 53 174 46 Z" fill={I.azul} />
+        <circle cx="169" cy="31" r="5.5" fill={I.branco} />
+        <circle cx="179" cy="33" r="5.5" fill={I.branco} opacity="0.85" />
+        <circle cx="156" cy="14" r="4" fill={I.ouro} stroke={I.ouroEscuro} strokeWidth="1.2" />
+      </g>
+    )
+  }
   if (id === 'capa-heroi') {
     return (
       <g>

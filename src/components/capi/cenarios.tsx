@@ -634,6 +634,62 @@ function Estadio({ tema }: { tema: Tema }) {
   )
 }
 
+const PODIO: Cores<
+  'fundo' | 'luz' | 'chao' | 'laranja' | 'azul' | 'fio' | 'estrela' | 'topo' | 'frente' | 'lado'
+> = {
+  fundo: ['#e6def9', '#221d47'],
+  luz: ['#f7f2ff', '#352d66'],
+  chao: ['#cdbfee', '#2f2859'],
+  laranja: ['#f58a3c', '#b8622f'],
+  azul: ['#4f8fd9', '#37619e'],
+  fio: ['#a99bd3', '#554a8c'],
+  estrela: ['#ffffff', '#e9e3ff'],
+  topo: ['#fff3d6', '#8d7f9f'],
+  frente: ['#f0c66b', '#6a5c86'],
+  lado: ['#e3b04d', '#574b73'],
+}
+
+function Faixa({ x, cor, c }: { x: number; cor: string; c: Record<string, string> }) {
+  return (
+    <g transform={`translate(${x} 44)`}>
+      <rect x="-26" y="-4" width="52" height="6" rx="3" fill={c.fio} />
+      <path d="M-22 0 H22 V92 L0 76 L-22 92 Z" fill={cor} />
+      <path
+        d="M0 22 l4.700 9.500 10.500 1.500 -7.600 7.400 1.800 10.400 -9.400 -4.900 -9.400 4.900 1.800 -10.400 -7.600 -7.400 10.500 -1.500 z"
+        fill={c.estrela}
+      />
+    </g>
+  )
+}
+
+function Podio({ tema }: { tema: Tema }) {
+  const c = pintar(PODIO, tema)
+  return (
+    <>
+      <rect width="360" height="200" fill={c.fundo} />
+      <path d="M116 0 H170 L214 172 H52 Z" fill={c.luz} opacity="0.7" />
+      <path d="M190 0 H244 L308 172 H146 Z" fill={c.luz} opacity="0.7" />
+      <path d="M0 10 Q90 34 180 14 Q270 34 360 10" stroke={c.fio} strokeWidth="2.500" fill="none" />
+      {[18, 62, 106, 254, 298, 342].map((x, i) => (
+        <path
+          key={x}
+          d={`M${x - 10} ${[14, 21, 21, 21, 21, 14][i]} h20 l-10 17 z`}
+          fill={i % 2 ? c.azul : c.laranja}
+        />
+      ))}
+      <Faixa x={46} cor={c.laranja} c={c} />
+      <Faixa x={314} cor={c.azul} c={c} />
+      <rect y="166" width="360" height="34" fill={c.chao} />
+      <path d="M26 180 H96 V200 H14 Z" fill={c.frente} />
+      <path d="M264 180 H334 L346 200 H264 Z" fill={c.frente} />
+      <path d="M26 180 H96 V187 H22 Z" fill={c.topo} />
+      <path d="M264 180 H334 L338 187 H264 Z" fill={c.topo} />
+      <path d="M98 168 H262 L276 193 H84 Z" fill={c.topo} />
+      <path d="M84 193 H276 V200 H84 Z" fill={c.lado} />
+    </>
+  )
+}
+
 const CENARIOS: Record<string, (p: { tema: Tema }) => ReactElement> = {
   'cenario-parque': Parque,
   'cenario-academia': Academia,
@@ -643,6 +699,7 @@ const CENARIOS: Record<string, (p: { tema: Tema }) => ReactElement> = {
   'cenario-cidade': Cidade,
   'cenario-espaco': Espaco,
   'cenario-estadio': Estadio,
+  'cenario-podio': Podio,
 }
 
 export function temCenario(id?: string): id is string {

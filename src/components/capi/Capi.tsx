@@ -12,6 +12,7 @@ import {
   ItemCabeca,
   ItemCorpo,
   ItemCostas,
+  LUVAS,
   ItemPescoco,
   ItemRosto,
   MANGAS,
@@ -301,6 +302,7 @@ export function Capi({
                         flexionado={flexionado}
                         manga={itens.corpo ? MANGAS[itens.corpo] : undefined}
                         munhequeira={lado === 'esq' && itens.mao === 'munhequeira'}
+                        luva={itens.mao === 'luvas-dupla' ? LUVAS[lado] : undefined}
                       />
                     </motion.g>
                   </g>

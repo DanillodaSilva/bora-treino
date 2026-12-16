@@ -229,7 +229,9 @@ export async function usarItemDeMedalha(id: string): Promise<void> {
 
 export async function pegarItem(id: string): Promise<void> {
   const item = itemPorId(id)
-  if (item && podePegar(item, await db.sessoes.toArray(), hojeISO())) await ganharItem(item)
+  if (!item) return
+  const [sessoes, perfil] = await Promise.all([db.sessoes.toArray(), db.perfil.get('perfil')])
+  if (podePegar(item, sessoes, hojeISO(), perfil?.desafiosCumpridos)) await ganharItem(item)
 }
 
 async function ganharItem({ id, encaixe }: ItemLoja): Promise<void> {

@@ -14,6 +14,7 @@ export interface ItemLoja {
   medalha?: string
   temporada?: IdTemporada
   diasTreino?: number
+  desafios?: number
 }
 
 export const ITENS_LOJA: ItemLoja[] = [
@@ -125,14 +126,18 @@ export const ITENS_LOJA: ItemLoja[] = [
     diasTreino: 8,
   },
   { id: 'cachecol', nome: 'Cachecol', encaixe: 'pescoco', preco: 150, temporada: 'natal' },
+  { id: 'luvas-dupla', nome: 'Luvas da dupla', encaixe: 'mao', preco: 0, desafios: 1 },
+  { id: 'bandeira-dupla', nome: 'Bandeira da dupla', encaixe: 'costas', preco: 0, desafios: 3 },
+  { id: 'cenario-podio', nome: 'Pódio', encaixe: 'cenario', preco: 0, desafios: 5 },
 ]
 
 export const ITENS_COMPRAVEIS = ITENS_LOJA.filter(
-  (i) => !i.medalha && !i.temporada && i.encaixe !== 'cenario',
+  (i) => !i.medalha && !i.temporada && !i.desafios && i.encaixe !== 'cenario',
 )
-export const CENARIOS = ITENS_LOJA.filter((i) => i.encaixe === 'cenario')
+export const CENARIOS = ITENS_LOJA.filter((i) => i.encaixe === 'cenario' && !i.desafios)
 export const ITENS_DE_MEDALHA = ITENS_LOJA.filter((i) => i.medalha)
 export const ITENS_DE_TEMPORADA = ITENS_LOJA.filter((i) => i.temporada)
+export const ITENS_DA_DUPLA = ITENS_LOJA.filter((i) => i.desafios)
 
 export const NOMES_ENCAIXE: Record<Encaixe, string> = {
   cabeca: 'Cabeça',
@@ -156,7 +161,13 @@ export function itensDaTemporada(temporada: IdTemporada): ItemLoja[] {
   return ITENS_LOJA.filter((i) => i.temporada === temporada)
 }
 
-export function podePegar(item: ItemLoja, sessoes: SessaoBase[], hoje: DataISO): boolean {
+export function podePegar(
+  item: ItemLoja,
+  sessoes: SessaoBase[],
+  hoje: DataISO,
+  desafiosCumpridos: readonly string[] = [],
+): boolean {
+  if (item.desafios) return new Set(desafiosCumpridos).size >= item.desafios
   if (!item.temporada || !item.diasTreino) return false
   return diasNaTemporada(item.temporada, diasTreinados(sessoes), hoje) >= item.diasTreino
 }
@@ -203,7 +214,7 @@ export function avaliarCompra(
   hoje: DataISO = hojeISO(),
 ): ResultadoCompra {
   const item = itemPorId(id)
-  if (!item || item.medalha || item.diasTreino) return 'inexistente'
+  if (!item || item.medalha || item.diasTreino || item.desafios) return 'inexistente'
   if (compras.includes(id)) return 'ja-tem'
   if (item.temporada && temporadaEm(hoje)?.id !== item.temporada) return 'fora-da-temporada'
   if (item.preco > saldo) return 'sem-saldo'

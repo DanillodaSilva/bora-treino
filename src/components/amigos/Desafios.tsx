@@ -13,6 +13,7 @@ import {
   proximaSegunda,
   SEMANAS_DESAFIO,
 } from '@/dominio/juntos'
+import { ITENS_DA_DUPLA, podePegar } from '@/dominio/loja'
 import { ErroAmigos, nuvemAmigos } from '@/nuvem/amigos'
 import { EmAndamento, Terminado } from './DesafioEmCurso'
 import { CapiParada } from './PecasAmigo'
@@ -30,6 +31,10 @@ export function SecaoDesafios({ dados }: { dados: DadosJuntos }) {
   const { hoje } = dados
   const visiveis = dados.desafios.filter(({ item }) => faseDoDesafio(item, hoje) !== 'vencido')
   if (!visiveis.length) return null
+  const { compras = [], desafiosCumpridos } = dados.perfil
+  const temItem = ITENS_DA_DUPLA.some(
+    (i) => !compras.includes(i.id) && podePegar(i, [], hoje, desafiosCumpridos),
+  )
   return (
     <section className="cartao px-4 pt-4" aria-labelledby="titulo-desafios">
       <h2 id="titulo-desafios" className="text-heading">
@@ -45,7 +50,7 @@ export function SecaoDesafios({ dados }: { dados: DadosJuntos }) {
               {fase === 'enviado' && <Enviado {...props} />}
               {fase === 'marcado' && <Marcado {...props} />}
               {fase === 'andamento' && <EmAndamento {...props} dados={dados} />}
-              {fase === 'terminado' && <Terminado {...props} dados={dados} temItem={false} />}
+              {fase === 'terminado' && <Terminado {...props} dados={dados} temItem={temItem} />}
             </li>
           )
         })}

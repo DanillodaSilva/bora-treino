@@ -2,6 +2,7 @@ import { Coins } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useJuntos } from '@/app/useJuntos'
 import { useMedalhas, useMissoes } from '@/app/useMissoes'
 import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
@@ -18,6 +19,7 @@ import { fmtInteiro } from '@/dominio/formatos'
 import {
   CENARIOS,
   ITENS_COMPRAVEIS,
+  ITENS_DA_DUPLA,
   ITENS_DE_MEDALHA,
   ITENS_DE_TEMPORADA,
   type ItemLoja,
@@ -38,6 +40,8 @@ function fmtMoedas(n: number): string {
   return `${fmtInteiro(n)} ${n === 1 ? 'moeda' : 'moedas'}`
 }
 
+const fmtDesafios = (n: number) => `${n} ${n === 1 ? 'desafio' : 'desafios'}`
+
 export default function Loja() {
   const navigate = useNavigate()
   const perfil = usePerfil()
@@ -48,6 +52,7 @@ export default function Loja() {
   const [ocupado, setOcupado] = useState(false)
   const medalhas = useMedalhas()
 
+  const temJuntos = !!useJuntos()
   const missoes = useMissoes()
   const mascote = useMemo(
     () =>
@@ -79,6 +84,9 @@ export default function Loja() {
   const provado = itemPorId(provando ?? undefined)
   const visual = provado ? { ...usando, [provado.encaixe]: provado.id } : usando
   const provandoCenario = provado?.encaixe === 'cenario'
+  const cumpridos = perfil.desafiosCumpridos ?? []
+  const verDupla =
+    temJuntos || cumpridos.length > 0 || ITENS_DA_DUPLA.some((i) => compras.includes(i.id))
 
   const { sessoes } = historico
   const hoje = hojeISO(instante)
@@ -89,6 +97,7 @@ export default function Loja() {
   const deOutras = ITENS_DE_TEMPORADA.filter((i) => i.temporada !== temporada?.id)
   const paraPegar = deOutras.filter((i) => !tem(i) && podePegar(i, sessoes, hoje))
   const aVenda = [...ITENS_COMPRAVEIS, ...deOutras.filter(tem)]
+  const temDupla = ITENS_DA_DUPLA.some((i) => !tem(i) && podePegar(i, sessoes, hoje, cumpridos))
   const diasFeitos = (i: ItemLoja) =>
     Math.min(i.diasTreino!, diasNaTemporada(i.temporada!, treinados, hoje))
 
@@ -99,7 +108,14 @@ export default function Loja() {
         ? { texto: 'Liberado' }
         : { texto: `Conquiste: ${medalhaPorId(item.medalha)!.nome}`, icone: 'preso' }
     }
-    if (tem(item)) return { texto: item.diasTreino ? 'Liberado' : 'Comprado' }
+    if (tem(item)) {
+      return { texto: item.diasTreino || item.desafios ? 'Liberado' : 'Comprado' }
+    }
+    if (item.desafios) {
+      return podePegar(item, sessoes, hoje, cumpridos)
+        ? { texto: 'Pegar', icone: 'presente' }
+        : { texto: `${cumpridos.length} de ${fmtDesafios(item.desafios)}`, icone: 'preso' }
+    }
     if (item.diasTreino) {
       return podePegar(item, sessoes, hoje)
         ? { texto: 'Pegar', icone: 'presente' }
@@ -114,6 +130,7 @@ export default function Loja() {
   function detalheDe(item: ItemLoja): string {
     if (item.medalha) return 'Exclusivo de medalha'
     if (item.diasTreino) return `Treine ${item.diasTreino} dias na temporada`
+    if (item.desafios) return `Cumpra ${fmtDesafios(item.desafios)}`
     return fmtMoedas(item.preco)
   }
 
@@ -175,8 +192,13 @@ export default function Loja() {
         </Button>
       )
     }
-    if (item.diasTreino) {
-      const faltam = item.diasTreino - diasFeitos(item)
+    if (item.diasTreino || item.desafios) {
+      const faltam = item.desafios
+        ? item.desafios - cumpridos.length
+        : item.diasTreino! - diasFeitos(item)
+      const oQueFalta = item.desafios
+        ? fmtDesafios(faltam)
+        : `${faltam} ${faltam === 1 ? 'dia' : 'dias'}`
       return (
         <Button
           disabled={ocupado || faltam > 0}
@@ -188,7 +210,7 @@ export default function Loja() {
             })
           }
         >
-          {faltam > 0 ? `Faltam ${faltam} ${faltam === 1 ? 'dia' : 'dias'}` : 'Pegar'}
+          {faltam > 0 ? `${faltam === 1 ? 'Falta' : 'Faltam'} ${oQueFalta}` : 'Pegar'}
         </Button>
       )
     }
@@ -220,6 +242,18 @@ export default function Loja() {
         )
       })}
     </ul>
+  )
+
+  const daDupla = verDupla && (
+    <section className="mt-5" aria-labelledby="titulo-dupla">
+      <h2 id="titulo-dupla" className="mb-1 text-heading">
+        Itens da dupla
+      </h2>
+      <p className="mb-2 text-label text-muted-foreground">
+        Não estão à venda: vêm com os desafios que você cumpre com amigos.
+      </p>
+      {grade(ITENS_DA_DUPLA)}
+    </section>
   )
 
   const capi = (
@@ -280,6 +314,8 @@ export default function Loja() {
         </section>
       )}
 
+      {temDupla && daDupla}
+
       <h2 className="mt-5 mb-1 text-heading">Itens</h2>
       <p className="mb-2 text-label text-muted-foreground">
         Treino concluído, dias seguidos, meta da semana, cardio e missões dão moedas.
@@ -299,6 +335,8 @@ export default function Loja() {
         )}
       </div>
       {grade(CENARIOS)}
+
+      {!temDupla && daDupla}
 
       <h2 className="mt-5 mb-1 text-heading">Exclusivos de medalha</h2>
       <p className="mb-2 text-label text-muted-foreground">

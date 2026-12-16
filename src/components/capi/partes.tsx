@@ -159,6 +159,7 @@ export function Braco({
   flexionado,
   manga,
   munhequeira = false,
+  luva,
 }: {
   cfg: ConfigEstagio
   lado: 'esq' | 'dir'
@@ -166,6 +167,7 @@ export function Braco({
   flexionado: boolean
   manga?: string
   munhequeira?: boolean
+  luva?: string
 }) {
   const s = lado === 'esq' ? 1 : -1
   const mao = flexionado ? { x: -22 * s, y: 26 } : { x: 0, y: 36 }
@@ -236,6 +238,20 @@ export function Braco({
         ))}
       {manga && <rect x="-11" y="-8" width="22" height="17" rx="8" fill={manga} />}
       <circle cx={mao.x} cy={mao.y} r="7.5" fill={C.peloEscuro} />
+      {luva && (
+        <g transform={`translate(${mao.x} ${mao.y}) rotate(${flexionado ? 90 * s : 0})`}>
+          <rect x="-10" y="-13" width="20" height="7" rx="2.5" fill="var(--p-zinco-0)" />
+          <circle r="9.5" fill={luva} />
+          <circle cx={7 * s} cy="-3" r="4.2" fill={luva} />
+          <path
+            d="M-5 4.500 Q0 7.500 5 4.500"
+            stroke="var(--p-zinco-0)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </g>
+      )}
       {(item === 'halter' || item === 'halter-ouro') && (
         <g
           transform={`translate(${mao.x} ${mao.y + (flexionado ? 0 : 2)}) rotate(${flexionado ? 90 : 0})`}
