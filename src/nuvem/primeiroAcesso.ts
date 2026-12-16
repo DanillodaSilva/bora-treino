@@ -1,4 +1,4 @@
-import type { BancoBora } from '@/db/banco'
+import { tabelasSemFotos, type BancoBora } from '@/db/banco'
 import { transacaoSemMarcas } from '@/db/marcarAlteracoes'
 import type { Perfil } from '@/tipos'
 import { ErroDeRede, type RepositorioNuvem } from './repositorio'
@@ -108,8 +108,9 @@ export async function usarSoDaConta(
 }
 
 export async function apagarTudoDe(banco: BancoBora) {
-  await banco.transaction('rw', banco.tables, async (tx) => {
+  const tabelas = tabelasSemFotos(banco)
+  await banco.transaction('rw', tabelas, async (tx) => {
     transacaoSemMarcas(tx)
-    for (const t of banco.tables) await t.clear()
+    for (const t of tabelas) await t.clear()
   })
 }

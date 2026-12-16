@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { db } from '@/db/banco'
+import { db, tabelasSemFotos } from '@/db/banco'
 import { TABELAS_SINCRONIZADAS, transacaoSemMarcas } from '@/db/marcarAlteracoes'
 import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 
@@ -311,8 +311,9 @@ function tabelasDeDados() {
 }
 
 export async function apagarTudo(): Promise<void> {
-  await db.transaction('rw', db.tables, async (tx) => {
+  const tabelas = tabelasSemFotos(db)
+  await db.transaction('rw', tabelas, async (tx) => {
     transacaoSemMarcas(tx)
-    for (const t of db.tables) await t.clear()
+    for (const t of tabelas) await t.clear()
   })
 }

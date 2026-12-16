@@ -126,7 +126,7 @@ describe('Dexie 4 para 5', () => {
 
     const novo = new BancoBora(nome)
     await novo.open()
-    expect(novo.verno).toBe(6)
+    expect(novo.verno).toBe(7)
     expect(await novo.pesagens.toArray()).toEqual([{ ...pesagem, atualizadoEm: em }])
     expect((await novo.perfil.get('perfil'))?.atualizadoEm).toBe(em)
     expect(await novo.passos.count()).toBe(0)

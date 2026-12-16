@@ -207,6 +207,18 @@ export interface Serie {
   editada?: boolean
 }
 
+export type Pose = 'frente' | 'lado' | 'costas'
+
+export interface Foto {
+  id: Id
+  conta: string | null
+  data: DataISO
+  pose: Pose
+  largura: number
+  altura: number
+  criadaEm: string
+}
+
 export interface Pesagem {
   atualizadoEm?: string
   id: Id

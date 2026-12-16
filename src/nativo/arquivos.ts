@@ -4,7 +4,7 @@ import { Share } from '@capacitor/share'
 
 export const PASTA = 'Bora'
 
-function paraBase64(bytes: Uint8Array): string {
+export function paraBase64(bytes: Uint8Array): string {
   let binario = ''
   const passo = 0x8000
   for (let i = 0; i < bytes.length; i += passo) {
@@ -13,7 +13,7 @@ function paraBase64(bytes: Uint8Array): string {
   return btoa(binario)
 }
 
-function baixarNoNavegador(nome: string, bytes: Uint8Array, tipo: string) {
+export function baixarNoNavegador(nome: string, bytes: Uint8Array, tipo: string) {
   const copia = new Uint8Array(bytes)
   const url = URL.createObjectURL(new Blob([copia], { type: tipo }))
   const a = document.createElement('a')

@@ -68,7 +68,7 @@ describe('migração a partir da versão 3', () => {
 
     const novo = new BancoBora(nome)
     await novo.open()
-    expect(novo.verno).toBe(6)
+    expect(novo.verno).toBe(7)
     const series = await novo.series.toArray()
     expect(series).toHaveLength(2)
     expect(series.every((x) => typeof x.atualizadoEm === 'string')).toBe(true)

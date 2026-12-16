@@ -1,3 +1,4 @@
+import { apagarFotosDaConta } from '@/db/fotos'
 import { reautenticar, sairDoLogin, type Usuario } from './conta'
 import { repositorio } from './nuvem'
 import type { RepositorioNuvem } from './repositorio'
@@ -16,6 +17,7 @@ export async function excluirConta(
 ): Promise<void> {
   await (deps.reautenticar ?? reautenticar)(usuario, senha)
   await (deps.repo ?? repositorio()).apagarTudo(usuario.uid)
+  await apagarFotosDaConta(usuario.uid)
   await (deps.sair ?? sairDoLogin)()
   await limparLocal()
 }

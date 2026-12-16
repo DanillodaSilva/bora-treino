@@ -3,6 +3,7 @@ import type { Amigo, MeuCartao } from '@/dominio/amigos'
 import type {
   ExercicioPlano,
   Ficha,
+  Foto,
   Id,
   PassosDia,
   Perfil,
@@ -52,6 +53,7 @@ export class BancoBora extends Dexie {
   sync!: EntityTable<EstadoSync, 'chave'>
   passos!: EntityTable<PassosDia, 'data'>
   amigos!: EntityTable<GuardaAmigos, 'chave'>
+  fotos!: EntityTable<Foto, 'id'>
 
   constructor(nome = 'bora-db') {
     super(nome)
@@ -90,12 +92,17 @@ export class BancoBora extends Dexie {
       })
     this.version(5).stores({ pesagens: 'id, data, atualizadoEm, origemId', passos: 'data' })
     this.version(6).stores({ amigos: 'chave' })
+    this.version(7).stores({ fotos: 'id, conta, data, pose' })
     this.use(invalidarPacotes)
     this.use(marcarAlteracoes)
   }
 }
 
 export const db = new BancoBora()
+
+export function tabelasSemFotos(banco: BancoBora) {
+  return banco.tables.filter((t) => t.name !== banco.fotos.name)
+}
 
 export function novoId(): string {
   return crypto.randomUUID()
