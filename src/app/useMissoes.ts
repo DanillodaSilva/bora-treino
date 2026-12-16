@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { db } from '@/db/banco'
 import { useFichaAtiva, useHistorico, usePerfil, usePesagens } from '@/db/consultas'
+import { recompensasJuntos } from '@/dominio/juntos'
 import { visualValido } from '@/dominio/loja'
 import { hojeISO, inicioSemana } from '@/dominio/datas'
 import { calcularMascote, ganhosPorDia } from '@/dominio/mascote'
@@ -18,7 +19,7 @@ export function useMissoes(): EstadoMissoes | undefined {
   const hoje = hojeISO(useAgora(60_000))
   return useMemo(() => {
     if (!perfil || !historico || !pesagens || ficha === undefined) return undefined
-    return estadoMissoes(sementeMissoes(uid, perfil.criadoEm), perfil.missoesDesde, hoje, {
+    const estado = estadoMissoes(sementeMissoes(uid, perfil.criadoEm), perfil.missoesDesde, hoje, {
       sessoes: historico.sessoes,
       series: historico.series,
       pesagens,
@@ -26,6 +27,8 @@ export function useMissoes(): EstadoMissoes | undefined {
       trocas: perfil.trocasDeDia,
       diasPorSemana: perfil.diasPorSemana,
     })
+    const bonus = recompensasJuntos(perfil.bonusJuntos)
+    return { ...estado, recompensas: [...estado.recompensas, ...bonus] }
   }, [perfil, historico, pesagens, ficha, uid, hoje])
 }
 

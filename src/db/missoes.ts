@@ -1,4 +1,5 @@
 import { hojeISO } from '@/dominio/datas'
+import { recompensasJuntos } from '@/dominio/juntos'
 import { comLinhas } from '@/dominio/linhaDeCarga'
 import { estadoMissoes, sementeMissoes, type RecompensaMissao } from '@/dominio/missoes'
 import { useConta } from '@/nuvem/conta'
@@ -7,7 +8,8 @@ import { db } from './banco'
 
 export async function recompensasDoBanco(outrasSeries?: Serie[]): Promise<RecompensaMissao[]> {
   const perfil = await db.perfil.get('perfil')
-  if (!perfil?.missoesDesde) return []
+  const bonus = recompensasJuntos(perfil?.bonusJuntos)
+  if (!perfil?.missoesDesde) return bonus
   const [sessoes, series, pesagens, fichas] = await Promise.all([
     db.sessoes.toArray(),
     outrasSeries ?? db.series.toArray(),
@@ -17,12 +19,18 @@ export async function recompensasDoBanco(outrasSeries?: Serie[]): Promise<Recomp
   const ficha = fichas.find((f) => f.ativa)
   const treinos = ficha ? await db.treinos.where('fichaId').equals(ficha.id).toArray() : []
   const uid = useConta.getState().usuario?.uid
-  return estadoMissoes(sementeMissoes(uid, perfil.criadoEm), perfil.missoesDesde, hojeISO(), {
-    sessoes,
-    series: comLinhas(sessoes, series, perfil),
-    pesagens,
-    treinos,
-    trocas: perfil.trocasDeDia,
-    diasPorSemana: perfil.diasPorSemana,
-  }).recompensas
+  const { recompensas } = estadoMissoes(
+    sementeMissoes(uid, perfil.criadoEm),
+    perfil.missoesDesde,
+    hojeISO(),
+    {
+      sessoes,
+      series: comLinhas(sessoes, series, perfil),
+      pesagens,
+      treinos,
+      trocas: perfil.trocasDeDia,
+      diasPorSemana: perfil.diasPorSemana,
+    },
+  )
+  return [...recompensas, ...bonus]
 }
