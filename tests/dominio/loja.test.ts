@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   avaliarCompra,
+  CENARIOS,
   ITENS_COMPRAVEIS,
   ITENS_DE_MEDALHA,
   ITENS_LOJA,
@@ -13,10 +14,11 @@ import {
 const concluida = (id: string, data: string) => ({ id, data, status: 'concluida' as const })
 
 describe('loja', () => {
-  it('tem 16 itens à venda de 50 a 400 moedas, 6 de medalha, 8 de temporada, 3 cenários e ids únicos', () => {
+  it('tem 16 itens à venda de 50 a 400 moedas, 7 de medalha, 8 de temporada, 8 cenários e ids únicos', () => {
     expect(ITENS_COMPRAVEIS).toHaveLength(16)
-    expect(ITENS_DE_MEDALHA).toHaveLength(6)
-    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(33)
+    expect(ITENS_DE_MEDALHA).toHaveLength(7)
+    expect(CENARIOS).toHaveLength(8)
+    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(38)
     const precos = ITENS_COMPRAVEIS.map((i) => i.preco)
     expect(Math.min(...precos)).toBe(50)
     expect(Math.max(...precos)).toBe(400)
@@ -63,6 +65,7 @@ describe('loja', () => {
 
   it('cada medalha que desbloqueia item aponta para o item certo', () => {
     expect(itemDaMedalha('missoes-4')?.id).toBe('capa-heroi')
+    expect(itemDaMedalha('semanas-26')?.id).toBe('cenario-estadio')
     expect(itemDaMedalha('treino-1')).toBeUndefined()
   })
 })

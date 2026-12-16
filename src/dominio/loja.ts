@@ -58,8 +58,19 @@ export const ITENS_LOJA: ItemLoja[] = [
   { id: 'capa-heroi', nome: 'Capa de herói', encaixe: 'costas', preco: 0, medalha: 'missoes-4' },
   { id: 'oculos-neon', nome: 'Óculos neon', encaixe: 'rosto', preco: 0, medalha: 'tita' },
   { id: 'cenario-parque', nome: 'Parque', encaixe: 'cenario', preco: 120 },
+  { id: 'cenario-academia', nome: 'Academia', encaixe: 'cenario', preco: 150 },
   { id: 'cenario-praia', nome: 'Praia', encaixe: 'cenario', preco: 180 },
+  { id: 'cenario-lago', nome: 'Lago', encaixe: 'cenario', preco: 200 },
+  { id: 'cenario-montanha', nome: 'Montanha', encaixe: 'cenario', preco: 250 },
   { id: 'cenario-cidade', nome: 'Cidade à noite', encaixe: 'cenario', preco: 300 },
+  { id: 'cenario-espaco', nome: 'Espaço', encaixe: 'cenario', preco: 400 },
+  {
+    id: 'cenario-estadio',
+    nome: 'Estádio',
+    encaixe: 'cenario',
+    preco: 0,
+    medalha: 'semanas-26',
+  },
   {
     id: 'mascara-carnaval',
     nome: 'Máscara de Carnaval',
@@ -121,6 +132,7 @@ export const ITENS_COMPRAVEIS = ITENS_LOJA.filter(
 )
 export const CENARIOS = ITENS_LOJA.filter((i) => i.encaixe === 'cenario')
 export const ITENS_DE_MEDALHA = ITENS_LOJA.filter((i) => i.medalha)
+export const ITENS_DE_TEMPORADA = ITENS_LOJA.filter((i) => i.temporada)
 
 export const NOMES_ENCAIXE: Record<Encaixe, string> = {
   cabeca: 'Cabeça',
@@ -134,6 +146,10 @@ export const NOMES_ENCAIXE: Record<Encaixe, string> = {
 
 export function itemDaMedalha(medalha: string): ItemLoja | undefined {
   return ITENS_LOJA.find((i) => i.medalha === medalha)
+}
+
+export function nomeComTipo(item: ItemLoja): string {
+  return item.encaixe === 'cenario' ? `cenário ${item.nome}` : item.nome
 }
 
 export function itensDaTemporada(temporada: IdTemporada): ItemLoja[] {

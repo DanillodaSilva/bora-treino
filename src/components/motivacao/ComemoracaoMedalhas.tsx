@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { usePerfil } from '@/db/consultas'
 import { marcarMedalhasVistas } from '@/db/repositorios'
-import { itemDaMedalha } from '@/dominio/loja'
+import { itemDaMedalha, nomeComTipo } from '@/dominio/loja'
 import { medalhaPorId, type Medalha } from '@/dominio/medalhas'
 import { CORES_NIVEL, MedalhaIcone } from './MedalhaIcone'
 
@@ -117,7 +117,9 @@ export function ComemoracaoMedalhas() {
               <p className="text-heading">{atual.nome}</p>
               <DialogDescription className="text-body">{atual.condicao}</DialogDescription>
               {item && (
-                <p className="text-body font-semibold text-accent-text">Desbloqueou: {item.nome}</p>
+                <p className="text-body font-semibold text-accent-text">
+                  Desbloqueou: {nomeComTipo(item)}
+                </p>
               )}
             </div>
           </>

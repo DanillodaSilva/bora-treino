@@ -4,12 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { molaSuave } from '@/app/movimento'
 import { useMedalhas, useMissoes } from '@/app/useMissoes'
 import { Capi } from '@/components/capi/Capi'
+import { Cena } from '@/components/capi/cenarios'
 import { MedalhaIcone, NOMES_NIVEL } from '@/components/motivacao/MedalhaIcone'
 import { Folha } from '@/components/shared/Folha'
 import { TopoPilha } from '@/components/shared/TopoPilha'
 import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
 import { fmtInteiro } from '@/dominio/formatos'
-import { itemDaMedalha } from '@/dominio/loja'
+import { itemDaMedalha, nomeComTipo } from '@/dominio/loja'
 import { calcularMascote } from '@/dominio/mascote'
 import {
   GRUPOS_MEDALHA,
@@ -158,17 +159,29 @@ export default function Medalhas() {
             </div>
             {item && (
               <div className="flex items-center gap-3 rounded-campo bg-card-2 p-3">
-                <Capi
-                  estagio={estagio}
-                  humor="feliz"
-                  tamanho={88}
-                  nome={perfil.nomeMascote}
-                  itens={{ [item.encaixe]: item.id }}
-                  className="-my-2 shrink-0"
-                />
+                {item.encaixe === 'cenario' ? (
+                  <Cena id={item.id} className="h-24 w-36 shrink-0 rounded-campo">
+                    <Capi
+                      estagio={estagio}
+                      humor="feliz"
+                      tamanho={80}
+                      nome={perfil.nomeMascote}
+                      className="relative"
+                    />
+                  </Cena>
+                ) : (
+                  <Capi
+                    estagio={estagio}
+                    humor="feliz"
+                    tamanho={88}
+                    nome={perfil.nomeMascote}
+                    itens={{ [item.encaixe]: item.id }}
+                    className="-my-2 shrink-0"
+                  />
+                )}
                 <p className="text-body">
                   {estadoAberto.conquistada ? 'Desbloqueou: ' : 'Desbloqueia: '}
-                  <span className="font-semibold">{item.nome}</span>
+                  <span className="font-semibold">{nomeComTipo(item)}</span>
                 </p>
               </div>
             )}
