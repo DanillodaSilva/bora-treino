@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { FolhaAcademias } from '@/components/academias/FolhaAcademias'
 import { LinhaAcademia } from '@/components/academias/LinhaAcademia'
+import { JuntosHoje } from '@/components/amigos/JuntosHoje'
 import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
 import { useMissoes } from '@/app/useMissoes'
@@ -214,6 +215,8 @@ export default function Hoje() {
             aoEncaixar={() => setTreinoEscolhido(null)}
           />
         )}
+
+        <JuntosHoje />
 
         <section className="cartao p-4" aria-labelledby="titulo-treino">
           <h2 id="titulo-treino" className="sr-only">
