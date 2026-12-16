@@ -33,12 +33,14 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Cenários:** 8 fundos para a Capi, como praia, montanha e espaço. Os amigos veem o seu.
 - **Temporadas:** Carnaval, São João, Halloween e Natal têm 2 itens cada, um para ganhar treinando e um para comprar. O que você pegou fica para sempre.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
-- **Registro rápido:** com um treino em andamento, acender a tela abre um popup por cima da tela de bloqueio para anotar a série sem desbloquear. Desbloqueando, ele some.
+- **Registro rápido:** com um treino em andamento, acender a tela abre um popup por cima da tela de bloqueio para anotar a série sem desbloquear. Desbloqueando, ele some. O popup lembra o exercício escolhido e troca um exercício só no treino de hoje.
 - **Conta e nuvem:** entra com Google ou e-mail e senha. Os treinos ficam no celular e são copiados para a nuvem, para não se perderem e aparecerem em outro celular.
+- **Academias:** máquinas, polias e smith guardam uma carga para cada academia. Barra, halter e peso do corpo valem em todas. Trocar leva dois toques.
 - **Trocar exercício:** troca um exercício do treino por um parecido, só nas séries que faltam, e opcionalmente também na ficha.
 - **Descanso na tela de bloqueio:** o tempo de descanso aparece numa notificação com "+30 s" e "Pular", e o celular vibra no fim.
 - **Widget:** mostra o treino de hoje, a sequência e a Capi na tela inicial, com o botão para começar.
 - **Lembretes:** avisa nos dias da ficha, na hora escolhida.
+- **Atualização:** o app avisa uma vez por dia quando há versão nova no site, baixa, confere o arquivo e abre o instalador. Nunca durante o treino.
 - **Backup:** exporta e importa todos os dados em JSON.
 - Tema claro, escuro ou do sistema.
 
@@ -57,7 +59,7 @@ npm install
 npm run dev
 ```
 
-Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel`, `formatos`, `perdeu`, `meses`, `meta`, `parado` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
+Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel`, `formatos`, `perdeu`, `meses`, `meta`, `parado`, `atualizacao`, `academias` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
 
 | Script                 | O que faz                                               |
 | ---------------------- | ------------------------------------------------------- |
@@ -90,13 +92,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.0.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.1.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-2.0.0-debug.apk
-   apksigner verify apk/Bora-2.0.0-debug.apk
+   aapt2 dump badging apk/Bora-2.1.0-debug.apk
+   apksigner verify apk/Bora-2.1.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -107,7 +109,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-2.0.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-2.1.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
