@@ -18,7 +18,11 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Meta de carga:** marca, por exemplo, 100 kg no supino. O app mostra quanto falta e, com treinos suficientes, uma estimativa de quando chega.
 - **Exercício parado:** sem melhora há 4 semanas, o app oferece trocar o exercício, mudar as repetições ou fazer uma semana leve. Nada muda sem confirmação.
 - **Compartilhar treino:** imagem de 1080 × 1920 com a Capi e os números do treino. Você escolhe o que aparece.
-- **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
+- **Calendário:** dias treinados, planejados e perdidos; registro de treino esquecido, presença ou cardio de até 30 dias atrás.
+- **Corrigir treino:** muda data, hora, séries, cardio e notas de um treino concluído. Só grava no "Salvar".
+- **Cardio:** tipo, distância, ritmo, recordes e gráficos. Dá para registrar só o cardio.
+- **Descanso muscular:** mapa do corpo com uma estimativa do que já descansou. Informa e nunca bloqueia.
+- **Retrospectiva:** até 11 telas com os números do ano e uma imagem para compartilhar.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
 - **Relatório para o treinador:** PDF da semana ou do mês com treinos, evolução, séries por músculo, faltas e trocas, peso e anotações. Você escolhe as partes e manda.
 - **Fotos de evolução:** opcionais e guardadas só no celular, com comparação lado a lado ou deslizando. Ficam fora da nuvem, do backup e da galeria.
@@ -94,13 +98,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.2.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.3.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-2.2.0-debug.apk
-   apksigner verify apk/Bora-2.2.0-debug.apk
+   aapt2 dump badging apk/Bora-2.3.0-debug.apk
+   apksigner verify apk/Bora-2.3.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -111,7 +115,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-2.2.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-2.3.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
