@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FolhaAcademias } from '@/components/academias/FolhaAcademias'
 import { BotaoAcademia } from '@/components/academias/LinhaAcademia'
+import { CamposCardio } from '@/components/sessao/CamposCardio'
 import { FolhaNome } from '@/components/sessao/FolhaNome'
 import { FolhaTrocar } from '@/components/sessao/FolhaTrocar'
 import { SeletorSensacao } from '@/components/sessao/SeletorSensacao'
@@ -28,6 +29,7 @@ import {
 } from '@/db/correcao'
 import { serieSeguinte, seriesDoExercicio, seriesTrocadas } from '@/db/repositorios'
 import { academiaDoTreino, academiasVisiveis } from '@/dominio/academias'
+import { comCardios } from '@/dominio/cardio'
 import {
   blocosDoRascunho,
   dataMaisAntiga,
@@ -361,6 +363,15 @@ function Editor({ rascunho: inicial, exercicios, esquecido }: Aberto) {
         <Button variant="outline" className="w-full" onClick={() => setAdicionando(true)}>
           <Plus aria-hidden /> Adicionar exercício
         </Button>
+
+        <section className="cartao p-4" aria-label="Cardio">
+          <CamposCardio
+            titulo="Fez cardio?"
+            cardios={sessao.cardios ?? []}
+            antigo={sessao.cardios?.length ? null : sessao.cardioMin}
+            aoMudar={(cardios) => mudarSessao(comCardios(cardios))}
+          />
+        </section>
 
         <section className="cartao p-4" aria-labelledby="titulo-sensacao">
           <h2 id="titulo-sensacao" className="mb-3 text-heading">

@@ -1,5 +1,6 @@
 import { db, novoId } from '@/db/banco'
 import { recompensasDoBanco } from '@/db/missoes'
+import { comCardios } from '@/dominio/cardio'
 import { ordemSessao } from '@/dominio/mascote'
 import { agora, hojeISO } from '@/dominio/datas'
 import {
@@ -48,6 +49,7 @@ import type { ContextoDaChave } from '@/dominio/registroRapido'
 import { repetirUltima } from '@/dominio/repetirUltima'
 import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import type {
+  Cardio,
   ConfigUnidade,
   DataISO,
   DiaSemana,
@@ -598,7 +600,7 @@ export async function registrarCheckin(data: DataISO, treino: Treino | null): Pr
   return sessao
 }
 
-export async function concluirSessao(id: Id, cardioMin: number | null = null): Promise<void> {
+export async function concluirSessao(id: Id, cardios: Cardio[] = []): Promise<void> {
   await db.transaction('rw', db.sessoes, db.series, db.perfil, async () => {
     const feitas = await db.series
       .where('sessaoId')
@@ -608,7 +610,7 @@ export async function concluirSessao(id: Id, cardioMin: number | null = null): P
     await db.sessoes.update(id, {
       fim: agora().toISOString(),
       status: 'concluida',
-      cardioMin,
+      ...comCardios(cardios),
       ...(feitas === 0 ? { tipo: 'checkin' as const } : {}),
     })
     const sessao = await db.sessoes.get(id)

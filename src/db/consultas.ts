@@ -9,6 +9,7 @@ import type {
   Pesagem,
   Serie,
   Sessao,
+  TipoCardio,
   Treino,
 } from '@/tipos'
 import { db } from './banco'
@@ -27,6 +28,17 @@ export function useEstadoSync() {
 
 export function usePerfil(): Perfil | null | undefined {
   return useLiveQuery(async () => (await db.perfil.get('perfil')) ?? null, [])
+}
+
+export function useUltimoTipoCardio(): TipoCardio | undefined {
+  return useLiveQuery(async () => {
+    const ultima = await db.sessoes
+      .orderBy('data')
+      .reverse()
+      .filter((s) => !!s.cardios?.length)
+      .first()
+    return ultima?.cardios?.at(-1)?.tipo
+  }, [])
 }
 
 export interface FichaCompleta {

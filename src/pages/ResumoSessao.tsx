@@ -1,4 +1,4 @@
-import { Coins, PencilLine, Share2, Sparkles, Target, Trophy } from 'lucide-react'
+import { Coins, HeartPulse, PencilLine, Share2, Sparkles, Target, Trophy } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consultas'
 import { atualizarSessao } from '@/db/repositorios'
 import { academiaDoTreino, academiasVisiveis } from '@/dominio/academias'
+import { textosDoCardio } from '@/dominio/cardio'
 import { agora, diaEMes, hojeISO } from '@/dominio/datas'
 import { minutosDoTreino } from '@/dominio/estatisticas'
 import { fmtInteiro, fmtVolume, noExercicio } from '@/dominio/formatos'
@@ -128,6 +129,7 @@ export default function ResumoSessao() {
   const subiu = xp.depois.estagio > xp.antes.estagio
   const checkin = sessao.tipo === 'checkin'
   const minutos = minutosDoTreino(sessao)
+  const cardios = textosDoCardio(sessao)
   const nomeMascote = perfil?.nomeMascote ?? 'Capi'
   const visual = visualValido(perfil?.visual, perfil?.compras)
   const metas = metasBatidas(perfil?.metasCarga).filter(
@@ -201,6 +203,21 @@ export default function ResumoSessao() {
                 </span>
               }
             />
+          </motion.section>
+        )}
+
+        {cardios.length > 0 && (
+          <motion.section {...entrada(1)} className="cartao p-4" aria-labelledby="titulo-cardio">
+            <h2 id="titulo-cardio" className="mb-1 flex items-center gap-2 text-heading">
+              <HeartPulse className="size-5 text-accent-text" aria-hidden /> Cardio
+            </h2>
+            <ul className="flex flex-col gap-1">
+              {cardios.map((texto, i) => (
+                <li key={i} className="tabular text-body text-muted-foreground">
+                  {texto}
+                </li>
+              ))}
+            </ul>
           </motion.section>
         )}
 

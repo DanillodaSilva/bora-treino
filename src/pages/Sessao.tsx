@@ -16,15 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { mola, molaSuave } from '@/app/movimento'
@@ -40,6 +32,7 @@ import { OpcaoMenu } from '@/components/shared/OpcaoMenu'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { SaidasParado } from '@/components/estagnacao/SaidasParado'
+import { CamposCardio } from '@/components/sessao/CamposCardio'
 import { CabecalhoConjunto, RodadasConjunto } from '@/components/sessao/Conjunto'
 import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
 import { FolhaNome } from '@/components/sessao/FolhaNome'
@@ -83,7 +76,6 @@ import { fmtFaixa } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { linhaDeCarga, metaDaAcademia } from '@/dominio/linhaDeCarga'
 import { metasAtivas, serieBateMeta } from '@/dominio/metas'
-import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
 import {
   ehRecorde,
   melhorDeDuas,
@@ -111,7 +103,7 @@ import { useFolhaAcademia } from '@/store/academia'
 import { lerCronometro, useCronometroSerie } from '@/store/cronometroSerie'
 import { useDescanso } from '@/store/descanso'
 import { MS_SELO_VOLUME, useRegistroRapido } from '@/store/registroRapido'
-import type { ExercicioPlano, Serie } from '@/tipos'
+import type { Cardio, ExercicioPlano, Serie } from '@/tipos'
 
 interface Bloco {
   ordem: number
@@ -413,10 +405,10 @@ export default function Sessao() {
     if (g.membros.length > 1) setRolarPara(proxima?.serie.id ?? null)
   }
 
-  async function concluir(cardioMin: number | null) {
+  async function concluir(cardios: Cardio[]) {
     setConcluiuAqui(true)
     useCronometroSerie.getState().encerrar()
-    await concluirSessao(sessao.id, cardioMin)
+    await concluirSessao(sessao.id, cardios)
     void sincronizarAgora()
     encerrarDescanso()
     vibrar.sucesso()
@@ -984,66 +976,22 @@ function FolhaConcluir(props: {
   aberta: boolean
   aviso: string | null
   aoFechar: () => void
-  aoConcluir: (cardioMin: number | null) => Promise<void>
+  aoConcluir: (cardios: Cardio[]) => Promise<void>
   aoCancelar: () => void
 }) {
-  const [cardio, setCardio] = useState<number | null>(null)
+  const [cardios, setCardios] = useState<Cardio[]>([])
   const [enviando, setEnviando] = useState(false)
-  const opcoes: (number | null)[] = [null, ...OPCOES_CARDIO]
-
-  function setas(e: KeyboardEvent<HTMLDivElement>) {
-    const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    if (!passo) return
-    e.preventDefault()
-    const i = (opcoes.indexOf(cardio) + passo + opcoes.length) % opcoes.length
-    setCardio(opcoes[i])
-    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[i]?.focus()
-  }
 
   return (
     <Folha aberta={props.aberta} aoFechar={props.aoFechar} titulo="Concluir treino">
       <div className="flex flex-col gap-4 pb-2">
         {props.aviso && <p className="text-body text-muted-foreground">{props.aviso}</p>}
-        <div className="flex flex-col gap-2">
-          <span id="titulo-cardio" className="text-label">
-            Fez cardio?
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby="titulo-cardio"
-            onKeyDown={setas}
-            className="grid grid-cols-3 gap-2"
-          >
-            {opcoes.map((min) => (
-              <button
-                key={min ?? 'nao'}
-                type="button"
-                role="radio"
-                aria-checked={cardio === min}
-                tabIndex={cardio === min ? 0 : -1}
-                onClick={() => setCardio(min)}
-                className={cn(
-                  'tabular flex min-h-12 items-center justify-center rounded-campo border text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  cardio === min
-                    ? 'border-primary bg-primary/14 font-semibold text-foreground'
-                    : 'border-border text-muted-foreground',
-                )}
-              >
-                {min === null ? 'Não' : `${min} min`}
-              </button>
-            ))}
-          </div>
-          <p className="tabular text-label text-muted-foreground" aria-live="polite">
-            {cardio
-              ? `Cardio vale +${moedasCardio(cardio)} moedas.`
-              : 'Cardio de 10 min ou mais vale moedas.'}
-          </p>
-        </div>
+        <CamposCardio titulo="Fez cardio?" cardios={cardios} aoMudar={setCardios} />
         <Button
           disabled={enviando}
           onClick={async () => {
             setEnviando(true)
-            await props.aoConcluir(cardio)
+            await props.aoConcluir(cardios)
           }}
         >
           Concluir

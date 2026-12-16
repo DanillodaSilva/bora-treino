@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db, tabelasSemFotos } from '@/db/banco'
 import { TABELAS_SINCRONIZADAS, transacaoSemMarcas } from '@/db/marcarAlteracoes'
+import { TIPOS_CARDIO } from '@/dominio/cardio'
 import type { ExercicioPlano, Ficha, Perfil, Pesagem, Serie, Sessao, Treino } from '@/tipos'
 
 export interface DadosBackup {
@@ -188,6 +189,16 @@ const sessao = z.object({
     .nullable(),
   notas: textoNulo,
   cardioMin: numNulo.optional(),
+  cardios: z
+    .array(
+      z.object({
+        id,
+        tipo: z.enum(TIPOS_CARDIO),
+        minutos: z.number(),
+        distanciaKm: numNulo,
+      }),
+    )
+    .optional(),
   encurtada: z
     .object({
       minutos: z.union([z.literal(20), z.literal(30), z.literal(45)]),

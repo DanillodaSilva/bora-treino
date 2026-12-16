@@ -16,6 +16,7 @@ import { ListaDias } from '@/components/encaixe/ListaDias'
 import { Button } from '@/components/ui/button'
 import { registrarCheckin } from '@/db/repositorios'
 import { academiaDoTreino } from '@/dominio/academias'
+import { textosDoCardio } from '@/dominio/cardio'
 import { caminhoDoEsquecido, DIAS_RETROATIVOS, podeLancar } from '@/dominio/correcao'
 import { dataPorExtenso, diferencaDias, inicioSemana, nomeDoDia } from '@/dominio/datas'
 import { diasLivres } from '@/dominio/encaixe'
@@ -136,6 +137,11 @@ export function FolhaDia({
               <span className="tabular block truncate text-label text-muted-foreground">
                 {resumo(s, series)}
               </span>
+              {textosDoCardio(s).map((texto, i) => (
+                <span key={i} className="tabular block text-label text-muted-foreground">
+                  {texto}
+                </span>
+              ))}
               {academiaDe(s) && (
                 <span className="block truncate text-label text-muted-foreground">
                   {academiaDe(s)}

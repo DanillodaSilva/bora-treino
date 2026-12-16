@@ -161,6 +161,16 @@ export interface ExercicioPlano {
   recomecarCom?: { valor: number; desde: DataISO; academiaId?: Id | null } | null
 }
 
+export type TipoCardio =
+  'esteira' | 'corrida' | 'caminhada' | 'bike' | 'eliptico' | 'escada' | 'remo' | 'corda' | 'outro'
+
+export interface Cardio {
+  id: Id
+  tipo: TipoCardio
+  minutos: number
+  distanciaKm: number | null
+}
+
 export type TipoSessao = 'completa' | 'checkin'
 export type StatusSessao = 'em_andamento' | 'concluida'
 
@@ -177,6 +187,7 @@ export interface Sessao {
   sensacao: 1 | 2 | 3 | 4 | 5 | null
   notas: string | null
   cardioMin?: number | null
+  cardios?: Cardio[]
   encurtada?: { minutos: MinutosPressa; seriesOriginais: number } | null
   academiaId?: Id | null
   corrigidaEm?: string
