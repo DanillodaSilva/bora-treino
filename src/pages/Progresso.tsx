@@ -1,4 +1,4 @@
-import { ChevronRight, Dumbbell } from 'lucide-react'
+import { ChevronRight, Dumbbell, FileText } from 'lucide-react'
 import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Barras } from '@/components/graficos/Barras'
@@ -9,6 +9,7 @@ import { MinhasMetas } from '@/components/metas/MinhasMetas'
 import { PainelMusculos } from '@/components/musculos/PainelMusculos'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { Vazio } from '@/components/shared/Vazio'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   useFichaAtiva,
@@ -51,6 +52,7 @@ export default function Progresso() {
   const historico = useHistorico()
   const hoje = hojeISO(useAgora())
   const [busca, setBusca] = useSearchParams()
+  const navigate = useNavigate()
   const aba: Aba = ABAS.find((a) => a === busca.get('aba')) ?? 'musculos'
 
   if (!perfil || ficha === undefined || !historico)
@@ -59,6 +61,9 @@ export default function Progresso() {
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
       <h1 className="mb-3 text-title">Progresso</h1>
+      <Button variant="secondary" className="mb-3 w-full" onClick={() => navigate('/relatorio')}>
+        <FileText aria-hidden /> Relatório para o treinador
+      </Button>
       <Tabs value={aba} onValueChange={(v) => setBusca({ aba: v }, { replace: true })}>
         <TabsList className="grid h-12 w-full grid-cols-4 rounded-botao bg-card-2 p-1">
           <TabsTrigger value="musculos" className="h-full min-w-0 rounded-campo px-1 text-label">

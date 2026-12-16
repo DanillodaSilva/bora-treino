@@ -552,6 +552,11 @@ function SecaoFicha({ temFicha }: { temFicha: boolean }) {
         )}
         {ativa && <Acao icone={Send} rotulo="Mandar ficha" aoClicar={() => setMandando(ativa)} />}
         <Acao
+          icone={FileText}
+          rotulo="Relatório para o treinador"
+          aoClicar={() => navigate('/relatorio')}
+        />
+        <Acao
           icone={Sparkles}
           rotulo="Ver fichas prontas"
           aoClicar={() => navigate('/fichas-prontas')}
