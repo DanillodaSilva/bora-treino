@@ -87,7 +87,7 @@ function Conteudo({ treino, capi, aoFechar }: Props) {
           />
         ) : falhou ? (
           <p className="px-3 text-center text-label text-muted-foreground">
-            Não deu para montar a imagem.
+            Não deu para montar a imagem. Feche e tente de novo.
           </p>
         ) : (
           <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Montando" />

@@ -140,6 +140,8 @@ function Formulario({
         </span>
         <Input
           type="date"
+          name="meta-ate"
+          autoComplete="off"
           value={ate}
           min={primeira}
           max={ultima}
@@ -148,7 +150,7 @@ function Formulario({
           className="h-12 rounded-campo text-body"
         />
         {!dataOk && (
-          <span className="text-label text-perigo">
+          <span role="alert" className="text-label text-perigo">
             Escolha uma data entre {dataCompleta(primeira)} e {dataCompleta(ultima)}.
           </span>
         )}
