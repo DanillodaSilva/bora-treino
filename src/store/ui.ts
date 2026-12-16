@@ -5,6 +5,12 @@ import { HORA_PADRAO } from '@/dominio/lembretes'
 import type { PartesDaImagem } from '@/resumo/imagemTreino'
 import type { DataISO, DiaSemana, Humor } from '@/tipos'
 
+export interface AvisoDaTemporada {
+  chave: string
+  dia: DataISO
+  fechado: boolean
+}
+
 export type Tema = 'sistema' | 'claro' | 'escuro'
 
 interface EstadoUi {
@@ -42,6 +48,8 @@ interface EstadoUi {
   marcarMissoesAvisadas: (chaves: string[]) => void
   escudoAvisado: DataISO | null
   marcarEscudoAvisado: (semana: DataISO) => void
+  avisoTemporada: AvisoDaTemporada | null
+  marcarAvisoTemporada: (aviso: AvisoDaTemporada) => void
 }
 
 export const useUi = create<EstadoUi>()(
@@ -81,6 +89,8 @@ export const useUi = create<EstadoUi>()(
       marcarMissoesAvisadas: (missoesAvisadas) => set({ missoesAvisadas }),
       escudoAvisado: null,
       marcarEscudoAvisado: (escudoAvisado) => set({ escudoAvisado }),
+      avisoTemporada: null,
+      marcarAvisoTemporada: (avisoTemporada) => set({ avisoTemporada }),
     }),
     {
       name: 'bora-ui',
@@ -103,6 +113,7 @@ export const useUi = create<EstadoUi>()(
         missoesVistas: s.missoesVistas,
         missoesAvisadas: s.missoesAvisadas,
         escudoAvisado: s.escudoAvisado,
+        avisoTemporada: s.avisoTemporada,
       }),
     },
   ),

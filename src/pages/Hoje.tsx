@@ -9,6 +9,7 @@ import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
 import { useMissoes } from '@/app/useMissoes'
 import { CartaoMissoes } from '@/components/motivacao/CartaoMissoes'
+import { AvisoTemporada } from '@/components/loja/AvisoTemporada'
 import { AvisoResumo } from '@/components/resumo/AvisoResumo'
 import { ChipSemanas, FolhaSemanas } from '@/components/motivacao/Semanas'
 import { semanasSeguidas } from '@/dominio/semanas'
@@ -166,6 +167,7 @@ export default function Hoje() {
 
       <div className="flex flex-col gap-3">
         {perfil && <AvisoResumo perfil={perfil} sessoes={sessoes} hoje={hoje} />}
+        {perfil && <AvisoTemporada hoje={hoje} />}
         <CartaoCapi
           key={mascote.humor}
           nome={perfil?.nomeMascote ?? 'Capi'}
