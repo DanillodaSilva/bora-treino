@@ -2,6 +2,7 @@ import { pctDoCorpo, pesoNaData } from '@/dominio/corpoNaSerie'
 import { agora as relogio, diferencaDias, hojeISO } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
 import { formatoDaSerie, limitarSegundos } from '@/dominio/formatoSerie'
+import { noCatalogo } from '@/dominio/equivalentes'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { semanaLeveEm } from '@/dominio/estagnacao'
 import {
@@ -19,7 +20,14 @@ import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import { registroRapido, type EntradaRapida } from '@/nativo/registroRapido'
 import type { ConfigUnidade, ExercicioPlano, Serie, Sessao, Treino } from '@/tipos'
 import { db } from './banco'
-import { fichaAtiva, montarSeriesDoPlano, contextoDaChave, sessaoEmAndamento } from './repositorios'
+import {
+  contextoDaChave,
+  copiarParaPendentes,
+  fichaAtiva,
+  montarSeriesDoPlano,
+  sessaoEmAndamento,
+  trocarPendentes,
+} from './repositorios'
 
 export interface ConfigRegistroRapido {
   ligado: boolean
@@ -184,9 +192,24 @@ export async function aplicarPendentes(
         ...(tempo && !e.cargaKg && { cargaKg: null, placas: null }),
       }
       const feitaEm = instante(e.criadoEm)
-      const doExercicio = (await db.series.where('sessaoId').equals(sessaoId).toArray()).filter(
-        (s) => s.chave === chave,
+      const semanaLeve =
+        formatoDaSerie(valores) === 'carga' && !!semanaLeveEm(perfil?.semanasLeves, chave, e.data)
+      let daSessao = await db.series.where('sessaoId').equals(sessaoId).toArray()
+      const { trocaDe } = e
+      const trocadas = daSessao.filter(
+        (s) =>
+          !s.feita && s.chave === trocaDe?.chave && s.ordemExercicio === trocaDe.ordemExercicio,
       )
+      if (trocadas.length) {
+        const novos = { ...valores, ...(semanaLeve && { leve: true as const }) }
+        await trocarPendentes(
+          trocadas,
+          { nome, chave, grupo: noCatalogo(nome)?.grupo ?? grupoAutomatico(nome), tempo },
+          trocadas.map(() => novos),
+        )
+        daSessao = await db.series.where('sessaoId').equals(sessaoId).toArray()
+      }
+      const doExercicio = daSessao.filter((s) => s.chave === chave)
       const candidatas = doExercicio.filter((s) => !s.feita && s.ordem === e.ordemSerie)
       const alvo = candidatas.find((s) => s.ordemExercicio === e.ordemExercicio) ?? candidatas[0]
       if (alvo) {
@@ -198,13 +221,12 @@ export async function aplicarPendentes(
           feitaEm,
           origemId: e.id,
         })
+        await copiarParaPendentes((await db.series.get(alvo.id))!)
         aplicadas.push(alvo.id)
         continue
       }
       const plano = e.exercicioId ? await db.exercicios.get(e.exercicioId) : undefined
-      const leve = doExercicio.length
-        ? doExercicio.some((s) => s.leve)
-        : formatoDaSerie(valores) === 'carga' && !!semanaLeveEm(perfil?.semanasLeves, chave, e.data)
+      const leve = doExercicio.length ? doExercicio.some((s) => s.leve) : semanaLeve
       const nova: Serie = {
         id: e.id,
         sessaoId,

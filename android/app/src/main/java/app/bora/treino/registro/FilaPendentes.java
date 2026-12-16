@@ -19,6 +19,11 @@ public final class FilaPendentes {
         public String nomeTreino;
     }
 
+    public static final class TrocaDe {
+        public String chave;
+        public int ordemExercicio;
+    }
+
     public static final class Entrada {
         public String id;
         public String criadoEm;
@@ -34,6 +39,7 @@ public final class FilaPendentes {
         public String unidade = Retrato.KG;
         public int reps;
         public Integer segundos;
+        public TrocaDe trocaDe;
     }
 
     private FilaPendentes() {}
@@ -85,6 +91,9 @@ public final class FilaPendentes {
             if (!Retrato.KG.equals(e.unidade)) o.put("unidade", e.unidade);
             o.put("reps", e.reps);
             if (e.segundos != null) o.put("segundos", e.segundos);
+            if (e.trocaDe != null) {
+                o.put("trocaDe", new JSONObject().put("chave", e.trocaDe.chave).put("ordemExercicio", e.trocaDe.ordemExercicio));
+            }
             return o;
         } catch (JSONException ex) {
             throw new IllegalStateException(ex);
@@ -113,6 +122,12 @@ public final class FilaPendentes {
         e.reps = Retrato.limitarReps(o.getInt("reps"));
         Integer segundos = Retrato.inteiroOuNulo(o, "segundos");
         e.segundos = segundos == null ? null : Retrato.limitarSegundos(segundos);
+        JSONObject troca = o.optJSONObject("trocaDe");
+        if (troca != null) {
+            e.trocaDe = new TrocaDe();
+            e.trocaDe.chave = troca.getString("chave");
+            e.trocaDe.ordemExercicio = troca.getInt("ordemExercicio");
+        }
         return e;
     }
 

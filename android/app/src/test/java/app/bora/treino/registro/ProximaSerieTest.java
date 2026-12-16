@@ -17,7 +17,7 @@ public class ProximaSerieTest {
 
     @Test
     public void fixtureVaiParaASegundaDoSupinoInclinado() {
-        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        Resultado r = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
         assertEquals(Estado.SERIE, r.estado);
         assertEquals("Supino inclinado com halteres", r.nome);
         assertEquals(2, r.numero());
@@ -29,17 +29,17 @@ public class ProximaSerieTest {
 
     @Test
     public void depoisDeSalvarASegundaVaiParaATerceira() {
-        salvar(ProximaSerie.calcular(retrato, Fixture.HOJE), 1);
-        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        salvar(ProximaSerie.calcular(retrato, null, Fixture.HOJE), 1);
+        Resultado r = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
         assertEquals("Supino inclinado com halteres", r.nome);
         assertEquals(3, r.numero());
     }
 
     @Test
     public void depoisDaTerceiraVaiParaODesenvolvimento() {
-        salvar(ProximaSerie.calcular(retrato, Fixture.HOJE), 1);
-        salvar(ProximaSerie.calcular(retrato, Fixture.HOJE), 2);
-        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        salvar(ProximaSerie.calcular(retrato, null, Fixture.HOJE), 1);
+        salvar(ProximaSerie.calcular(retrato, null, Fixture.HOJE), 2);
+        Resultado r = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
         assertEquals("Desenvolvimento com halteres", r.nome);
         assertEquals(1, r.numero());
         assertEquals(12, r.cargaKg, 0);
@@ -50,7 +50,7 @@ public class ProximaSerieTest {
     public void serieSemCargaUsaACargaDaUltimaSerieFeita() {
         Retrato.Exercicio supino = retrato.exercicioPorChave("supino inclinado com halteres");
         for (Retrato.Serie s : supino.series) if (!s.feita) s.cargaKg = null;
-        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        Resultado r = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
         assertEquals(2, r.numero());
         assertEquals(16, r.cargaKg, 0);
     }
@@ -76,10 +76,10 @@ public class ProximaSerieTest {
     @Test
     public void todasFeitasMostraTreinoCompleto() {
         int n = 0;
-        Resultado r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+        Resultado r = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
         while (r.estado == Estado.SERIE) {
             salvar(r, n++);
-            r = ProximaSerie.calcular(retrato, Fixture.HOJE);
+            r = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
         }
         assertEquals(Estado.COMPLETO, r.estado);
         assertEquals(11, n);
@@ -89,9 +89,9 @@ public class ProximaSerieTest {
     public void pularSerieVaiParaAProximaSemEntradaNaFila() {
         Fixture.Preferencias prefs = new Fixture.Preferencias();
         Retrato.gravar(prefs, retrato);
-        Resultado atual = ProximaSerie.calcular(retrato, Fixture.HOJE);
-        Retrato.pularSerie(prefs, atual.chave, atual.ordemSerie);
-        Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+        Resultado atual = ProximaSerie.calcular(retrato, null, Fixture.HOJE);
+        Retrato.pularSerie(prefs, atual.ordemExercicio, atual.chave, atual.ordemSerie);
+        Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE);
         assertEquals("Supino inclinado com halteres", r.nome);
         assertEquals(3, r.numero());
         assertTrue(FilaPendentes.ler(prefs).isEmpty());
@@ -99,8 +99,8 @@ public class ProximaSerieTest {
 
     @Test
     public void retratoDeOntemFicaDesatualizado() {
-        assertEquals(Estado.DESATUALIZADO, ProximaSerie.calcular(retrato, "2026-12-08").estado);
-        assertEquals(Estado.DESATUALIZADO, ProximaSerie.calcular(null, Fixture.HOJE).estado);
+        assertEquals(Estado.DESATUALIZADO, ProximaSerie.calcular(retrato, null, "2026-12-08").estado);
+        assertEquals(Estado.DESATUALIZADO, ProximaSerie.calcular(null, null, Fixture.HOJE).estado);
     }
 
     @Test
@@ -139,11 +139,11 @@ public class ProximaSerieTest {
             "prancha 2",
         };
         for (int i = 0; i < ordem.length; i++) {
-            ProximaSerie.Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+            ProximaSerie.Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE);
             assertEquals(ordem[i], passo(r));
             Retrato.salvarSerie(prefs, r, r.cargaKg, 10, "2026-12-07T18:41:12-03:00", Fixture.HOJE, "id-" + i, "s");
         }
-        assertEquals(ProximaSerie.Estado.COMPLETO, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE).estado);
+        assertEquals(ProximaSerie.Estado.COMPLETO, ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE).estado);
     }
 
     @Test

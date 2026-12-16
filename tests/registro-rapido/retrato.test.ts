@@ -34,6 +34,8 @@ describe('montarRetrato', () => {
       ordem: 0,
       feita: false,
       pulada: false,
+      feitaEm: null,
+      editada: false,
       cargaKg: 57.5,
       reps: 10,
       vez: 0,

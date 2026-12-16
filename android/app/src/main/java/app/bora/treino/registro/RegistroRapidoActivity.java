@@ -70,6 +70,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private SharedPreferences prefs;
     private BroadcastReceiver desbloqueio;
     private Retrato retrato;
+    private Escolha escolha;
     private ProximaSerie.Resultado alvo;
     private boolean saindo;
     private boolean animar;
@@ -84,6 +85,9 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private View seletor;
     private TextView nome;
     private TextView serie;
+    private View troca;
+    private TextView trocaTexto;
+    private View desfazer;
     private TextView ultima;
     private EditText peso;
     private TextView unidade;
@@ -131,7 +135,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
             }
         );
         recarregar();
-        mostrar(ProximaSerie.calcular(retrato, Retrato.hoje()));
+        mostrar(proxima());
         raiz.requestFocus();
         entrar();
         desbloqueio = new BroadcastReceiver() {
@@ -185,6 +189,9 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         seletor = findViewById(R.id.rr_seletor);
         nome = findViewById(R.id.rr_nome);
         serie = findViewById(R.id.rr_serie);
+        troca = findViewById(R.id.rr_troca);
+        trocaTexto = findViewById(R.id.rr_troca_texto);
+        desfazer = findViewById(R.id.rr_desfazer);
         ultima = findViewById(R.id.rr_ultima);
         peso = findViewById(R.id.rr_peso);
         unidade = findViewById(R.id.rr_unidade);
@@ -234,6 +241,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         avisoAbrir.setOnClickListener(v -> abrirApp());
         seletor.setOnClickListener(v -> abrirLista());
         avisoExtra.setOnClickListener(v -> abrirLista());
+        desfazer.setOnClickListener(v -> desfazerTroca());
         findViewById(R.id.rr_voltar).setOnClickListener(v -> fecharLista());
         findViewById(R.id.rr_peso_menos).setOnClickListener(v -> ajustarPeso(-1));
         findViewById(R.id.rr_peso_mais).setOnClickListener(v -> ajustarPeso(1));
@@ -277,6 +285,11 @@ public class RegistroRapidoActivity extends AppCompatActivity {
 
     private void recarregar() {
         retrato = Retrato.ler(prefs);
+        escolha = Escolha.ler(prefs, retrato, Retrato.hoje());
+    }
+
+    private ProximaSerie.Resultado proxima() {
+        return ProximaSerie.calcular(retrato, escolha, Retrato.hoje());
     }
 
     private void mostrar(ProximaSerie.Resultado resultado) {
@@ -346,6 +359,9 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         String textoSerie = textoSerie(alvo);
         serie.setText(textoSerie);
         seletor.setContentDescription(getString(R.string.rr_trocar_exercicio, alvo.nome, textoSerie));
+        troca.setVisibility(alvo.noLugarDe == null ? View.GONE : View.VISIBLE);
+        if (alvo.noLugarDe != null) trocaTexto.setText(getString(R.string.rr_no_lugar_de, alvo.noLugarDe));
+        desfazer.setVisibility(alvo.trocaDe == null ? View.GONE : View.VISIBLE);
         if (alvo.ultima != null && !alvo.ultima.isEmpty()) {
             ultima.setVisibility(View.VISIBLE);
             ultima.setText(getString(R.string.rr_ultima, alvo.ultima));
@@ -451,7 +467,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         String hoje = Retrato.hoje();
         recarregar();
         if (!ProximaSerie.atualizado(retrato, hoje)) {
-            mostrar(ProximaSerie.calcular(retrato, hoje));
+            mostrar(proxima());
             return;
         }
         ProximaSerie.Resultado feito = alvo;
@@ -467,14 +483,14 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         );
         if (entrada == null) {
             recarregar();
-            mostrar(ProximaSerie.calcular(retrato, hoje));
+            mostrar(proxima());
             return;
         }
         salvar.performHapticFeedback(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
         prefs.edit().putLong(AberturaAutomatica.CHAVE_ULTIMO_SALVO, System.currentTimeMillis()).apply();
         RegistroRapidoPlugin.avisar();
         recarregar();
-        mostrarSalvo(feito, ProximaSerie.calcular(retrato, hoje));
+        mostrarSalvo(feito, proxima());
         handler.postDelayed(this::fechar, MS_SALVO);
     }
 
@@ -507,9 +523,9 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private void pular() {
         if (saindo || alvo == null || alvo.estado != ProximaSerie.Estado.SERIE || alvo.extra) return;
         esconderTeclado();
-        Retrato.pularSerie(prefs, alvo.chave, alvo.ordemSerie);
+        Retrato.pularSerie(prefs, alvo.ordemExercicio, alvo.chaveNoRetrato(), alvo.ordemSerie);
         recarregar();
-        mostrar(ProximaSerie.calcular(retrato, Retrato.hoje()));
+        mostrar(proxima());
         nome.announceForAccessibility(alvo.estado == ProximaSerie.Estado.SERIE ? alvo.nome + ", " + textoSerie(alvo) : avisoTexto.getText());
     }
 
@@ -619,7 +635,19 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private void escolher(ProximaSerie.Resultado resultado) {
         if (resultado.estado != ProximaSerie.Estado.SERIE) return;
         esconderTeclado();
-        mostrar(resultado);
+        Escolha.escolher(prefs, alvo, resultado, Retrato.agoraIso(), Retrato.hoje());
+        recarregar();
+        ProximaSerie.Resultado escolhido = proxima();
+        mostrar(resultado.chave.equals(escolhido.chave) ? escolhido : resultado);
+    }
+
+    private void desfazerTroca() {
+        if (saindo) return;
+        esconderTeclado();
+        Escolha.desfazerTroca(prefs, Retrato.agoraIso(), Retrato.hoje());
+        recarregar();
+        mostrar(proxima());
+        nome.announceForAccessibility(alvo.nome + ", " + textoSerie(alvo));
     }
 
     private void usarNomeLivre() {

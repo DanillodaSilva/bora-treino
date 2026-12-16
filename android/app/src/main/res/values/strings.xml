@@ -26,6 +26,8 @@
     <string name="rr_serie_extra">Série extra %1$d</string>
     <string name="rr_serie">Série %1$d</string>
     <string name="rr_ultima">Última: %1$s</string>
+    <string name="rr_no_lugar_de">No lugar de %1$s</string>
+    <string name="rr_desfazer">Desfazer</string>
     <string name="rr_peso">Peso</string>
     <string name="rr_lastro">Lastro ou ajuda (kg)</string>
     <string name="rr_segundos">Segundos</string>

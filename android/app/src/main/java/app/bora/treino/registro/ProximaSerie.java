@@ -12,6 +12,23 @@ public final class ProximaSerie {
         DESATUALIZADO
     }
 
+    public static final class Original {
+        public final String chave;
+        public final String nome;
+
+        Original(String chave, String nome) {
+            this.chave = chave;
+            this.nome = nome;
+        }
+
+        FilaPendentes.TrocaDe paraFila(int ordemExercicio) {
+            FilaPendentes.TrocaDe de = new FilaPendentes.TrocaDe();
+            de.chave = chave;
+            de.ordemExercicio = ordemExercicio;
+            return de;
+        }
+    }
+
     public static final class Resultado {
         public Estado estado;
         public String exercicioId;
@@ -31,9 +48,15 @@ public final class ProximaSerie {
         public int membros = 1;
         public int rodada;
         public int rodadas;
+        public Original trocaDe;
+        public String noLugarDe;
 
         public int numero() {
             return ordemSerie + 1;
+        }
+
+        public String chaveNoRetrato() {
+            return trocaDe == null ? chave : trocaDe.chave;
         }
 
         public boolean porTempo() {
@@ -57,17 +80,56 @@ public final class ProximaSerie {
         return retrato != null && retrato.ativo && hoje.equals(retrato.data) && !retrato.exercicios.isEmpty();
     }
 
-    public static Resultado calcular(Retrato retrato, String hoje) {
+    public static Resultado calcular(Retrato retrato, Escolha escolha, String hoje) {
         if (!atualizado(retrato, hoje)) return estado(Estado.DESATUALIZADO);
+        Retrato.Exercicio ultimo = null;
+        Retrato.Serie feita = null;
+        for (Retrato.Exercicio e : retrato.exerciciosEmOrdem()) {
+            for (Retrato.Serie s : e.series) {
+                if (!s.feita || s.feitaEm == null || (feita != null && Retrato.compararFeitas(s, feita) < 0)) continue;
+                ultimo = e;
+                feita = s;
+            }
+        }
+        Retrato.Exercicio escolhido = escolha == null ? null : escolha.noRetrato(retrato, hoje);
+        boolean superada = ultimo != null && escolhido != null && !juntos(ultimo, escolhido) && Retrato.instante(feita.feitaEm) > Retrato.instante(escolha.em);
+        Resultado r = escolhido == null || superada ? null : proxima(retrato, escolhido);
+        if (r != null) return escolha.troca != null && r.ordemExercicio == escolhido.ordem ? comTroca(r, escolha) : r;
+        if (ultimo != null) r = proxima(retrato, ultimo);
+        if (r == null) r = proxima(retrato, null);
+        return r == null ? estado(Estado.COMPLETO) : r;
+    }
+
+    private static boolean juntos(Retrato.Exercicio a, Retrato.Exercicio b) {
+        return a == b || (a.conjunto != null && a.conjunto.equals(b.conjunto));
+    }
+
+    private static Resultado proxima(Retrato retrato, Retrato.Exercicio doConjunto) {
         Retrato.Exercicio exercicio = null;
         Retrato.Serie proxima = null;
         for (Retrato.Exercicio e : retrato.exerciciosEmOrdem()) {
+            if (doConjunto != null && !juntos(e, doConjunto)) continue;
             Retrato.Serie s = primeiraPendente(e);
             if (s == null || (proxima != null && !antes(s, proxima))) continue;
             exercicio = e;
             proxima = s;
         }
-        return proxima == null ? estado(Estado.COMPLETO) : paraSerie(retrato, exercicio, proxima);
+        return proxima == null ? null : paraSerie(retrato, exercicio, proxima);
+    }
+
+    private static Resultado comTroca(Resultado r, Escolha escolha) {
+        Escolha.Troca t = escolha.troca;
+        r.trocaDe = new Original(t.deChave, t.deNome);
+        r.noLugarDe = t.deNome;
+        r.exercicioId = t.exercicioId;
+        r.chave = escolha.chave;
+        r.nome = t.nome;
+        r.incrementoKg = t.incrementoKg;
+        r.unidade = t.unidade;
+        r.tipo = t.tipo;
+        r.ultima = t.ultima;
+        valores(r, t.cargaKg, t.reps, t.segundos);
+        return r;
     }
 
     public static Resultado paraExercicio(Retrato retrato, String chave) {
@@ -134,6 +196,7 @@ public final class ProximaSerie {
         r.unidade = e.unidade;
         r.tipo = e.tipo;
         r.ultima = e.ultima;
+        r.noLugarDe = e.noLugarDe;
         return r;
     }
 
@@ -146,7 +209,7 @@ public final class ProximaSerie {
     private static Resultado paraSerie(Retrato retrato, Retrato.Exercicio e, Retrato.Serie s) {
         Resultado r = doExercicio(e, s.ordem);
         valores(r, s.cargaKg, s.reps, s.segundos);
-        if (r.cargaKg <= 0 && !r.comCorpo() && !r.porTempo()) {
+        if (r.cargaKg <= 0 && e.noLugarDe == null && !r.comCorpo() && !r.porTempo()) {
             Retrato.Serie anterior = ultimaFeita(e.series);
             if (anterior != null && anterior.cargaKg != null) r.cargaKg = Retrato.limitarCarga(anterior.cargaKg);
         }

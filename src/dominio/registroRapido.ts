@@ -35,6 +35,8 @@ export interface SerieRetrato {
   ordem: number
   feita: boolean
   pulada: boolean
+  feitaEm: string | null
+  editada: boolean
   cargaKg: number | null
   reps: number | null
   segundos?: number | null
@@ -51,6 +53,7 @@ export interface ExercicioRetrato {
   unidade?: Unidade
   tipo?: 'tempo'
   conjunto?: string | null
+  noLugarDe?: string
   ultima: string | null
   series: SerieRetrato[]
 }
@@ -223,6 +226,11 @@ function exerciciosDaSessao(estado: EstadoRetrato): SemVez[] {
     const { exercicioId, chave } = referencia
     const plano = exercicioId ? planos.get(exercicioId) : undefined
     const registro = registroDe(estado, chave, tempo)
+    const { trocadoDe } = referencia
+    const original =
+      trocadoDe &&
+      (series.find((s) => s.chave === trocadoDe)?.nomeExercicio ??
+        estado.exercicios.find((e) => e.chave === trocadoDe)?.nome)
     return {
       exercicioId,
       chave,
@@ -232,11 +240,14 @@ function exerciciosDaSessao(estado: EstadoRetrato): SemVez[] {
       incrementoKg: registro.unidade === 'placa' ? 1 : (plano?.incrementoKg ?? INCREMENTO_PADRAO),
       ...marcas(registro),
       conjunto: referencia.conjunto ?? null,
+      ...(original && { noLugarDe: original }),
       ultima: ultimaDe(estado, chave, registro),
       series: series.map((s) => ({
         ordem: s.ordem,
         feita: s.feita,
         pulada: false,
+        feitaEm: s.feita ? s.feitaEm : null,
+        editada: !!s.editada,
         ...valoresDoRetrato(s, registro),
       })),
     }
@@ -265,6 +276,8 @@ function exerciciosDoPlano(
         ordem: i,
         feita: false,
         pulada: false,
+        feitaEm: null,
+        editada: false,
         ...v,
       })),
     }

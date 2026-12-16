@@ -2,6 +2,8 @@ package app.bora.treino.registro;
 
 import android.content.SharedPreferences;
 import java.text.SimpleDateFormat;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -51,6 +53,8 @@ public final class Retrato {
         public Integer reps;
         public Integer segundos;
         public Integer vez;
+        public String feitaEm;
+        public Boolean editada;
     }
 
     public static final class Exercicio {
@@ -63,6 +67,7 @@ public final class Retrato {
         public String unidade = KG;
         public String tipo;
         public String conjunto;
+        public String noLugarDe;
         public String ultima;
         public List<Serie> series = new ArrayList<>();
     }
@@ -96,6 +101,31 @@ public final class Retrato {
 
     public static String agoraIso() {
         return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(new Date());
+    }
+
+    static long instante(String iso) {
+        if (iso == null) return Long.MIN_VALUE;
+        try {
+            return OffsetDateTime.parse(iso).toEpochSecond();
+        } catch (DateTimeParseException e) {
+            return Long.MIN_VALUE;
+        }
+    }
+
+    static int compararFeitas(Serie a, Serie b) {
+        int quando = Long.compare(instante(a.feitaEm), instante(b.feitaEm));
+        return quando != 0 ? quando : Integer.compare(a.ordem, b.ordem);
+    }
+
+    static void repetirUltima(List<Serie> series, Serie marcada) {
+        if (!marcada.feita) return;
+        for (Serie s : series) if (s != marcada && s.feita && compararFeitas(s, marcada) > 0) return;
+        for (Serie s : series) {
+            if (s.feita || Boolean.TRUE.equals(s.editada)) continue;
+            s.cargaKg = marcada.cargaKg;
+            if (marcada.segundos == null) s.reps = marcada.reps;
+            else s.segundos = marcada.segundos;
+        }
     }
 
     public static double limitarCarga(double carga) {
@@ -141,6 +171,15 @@ public final class Retrato {
         return lista;
     }
 
+    public Exercicio exercicio(int ordem, String chave) {
+        for (Exercicio e : exercicios) if (e.ordem == ordem && e.chave.equals(chave)) return e;
+        return null;
+    }
+
+    public String idDaSessao() {
+        return sessao == null ? null : sessao.id;
+    }
+
     public Exercicio exercicioPorChave(String chave) {
         for (Exercicio e : exerciciosEmOrdem()) if (e.chave.equals(chave)) return e;
         return null;
@@ -158,25 +197,29 @@ public final class Retrato {
     }
 
     public void aplicar(FilaPendentes.Entrada entrada) {
-        Exercicio alvo = null;
-        for (Exercicio e : exercicios) {
-            if (e.ordem == entrada.ordemExercicio && e.chave.equals(entrada.chave)) alvo = e;
-        }
+        Exercicio alvo = exercicio(entrada.ordemExercicio, entrada.chave);
+        Exercicio trocado = alvo == null && entrada.trocaDe != null ? exercicio(entrada.trocaDe.ordemExercicio, entrada.trocaDe.chave) : null;
         if (alvo == null) {
-            alvo = new Exercicio();
-            alvo.exercicioId = entrada.exercicioId;
+            alvo = trocado == null ? new Exercicio() : trocado;
+            if (trocado == null) exercicios.add(alvo);
+            else {
+                alvo.noLugarDe = alvo.nome;
+                for (Serie s : alvo.series) if (!s.feita) s.editada = false;
+            }
+            alvo.exercicioId = trocado == null ? entrada.exercicioId : null;
             alvo.chave = entrada.chave;
             alvo.nome = entrada.nomeExercicio;
             alvo.ordem = entrada.ordemExercicio;
             alvo.unidade = entrada.unidade;
             alvo.tipo = entrada.segundos == null ? null : TEMPO;
+            alvo.incrementoKg = PLACA.equals(entrada.unidade) ? 1 : INCREMENTO_PADRAO;
+            alvo.ultima = null;
             Outro outro = outroPorChave(entrada.chave);
             if (outro != null) {
                 alvo.incrementoKg = outro.incrementoKg;
                 alvo.unidade = outro.unidade;
                 alvo.ultima = outro.ultima;
             }
-            exercicios.add(alvo);
         }
         Serie serie = null;
         for (Serie s : alvo.series) if (s.ordem == entrada.ordemSerie && !s.feita) serie = s;
@@ -191,10 +234,12 @@ public final class Retrato {
         serie.cargaKg = entrada.cargaKg;
         serie.reps = entrada.segundos == null ? entrada.reps : null;
         serie.segundos = entrada.segundos;
+        serie.feitaEm = entrada.criadoEm;
+        repetirUltima(alvo.series, serie);
     }
 
-    public void pular(String chave, int ordemSerie) {
-        Exercicio e = exercicioPorChave(chave);
+    public void pular(int ordemExercicio, String chave, int ordemSerie) {
+        Exercicio e = exercicio(ordemExercicio, chave);
         if (e == null) return;
         for (Serie s : e.series) {
             if (s.ordem == ordemSerie && !s.feita) {
@@ -235,6 +280,7 @@ public final class Retrato {
         e.nomeExercicio = alvo.nome;
         e.ordemExercicio = alvo.ordemExercicio;
         e.ordemSerie = alvo.ordemSerie;
+        e.trocaDe = alvo.trocaDe == null ? null : alvo.trocaDe.paraFila(alvo.ordemExercicio);
         e.unidade = alvo.unidade;
         e.cargaKg = limitarCarga(cargaKg, e.unidade);
         if (alvo.porTempo()) e.segundos = limitarSegundos(quantidade);
@@ -309,6 +355,7 @@ public final class Retrato {
                 e.unidade = unidadeDe(x);
                 e.tipo = tipoDe(x);
                 e.conjunto = FilaPendentes.textoOuNulo(x, "conjunto");
+                e.noLugarDe = FilaPendentes.textoOuNulo(x, "noLugarDe");
                 e.ultima = FilaPendentes.textoOuNulo(x, "ultima");
                 JSONArray ss = x.optJSONArray("series");
                 for (int j = 0; ss != null && j < ss.length(); j++) {
@@ -321,6 +368,8 @@ public final class Retrato {
                     serie.reps = inteiroOuNulo(y, "reps");
                     serie.segundos = inteiroOuNulo(y, "segundos");
                     serie.vez = inteiroOuNulo(y, "vez");
+                    serie.feitaEm = FilaPendentes.textoOuNulo(y, "feitaEm");
+                    serie.editada = y.has("editada") ? y.optBoolean("editada", false) : null;
                     e.series.add(serie);
                 }
                 e.series.sort(Comparator.comparingInt(z -> z.ordem));
@@ -385,6 +434,7 @@ public final class Retrato {
                 if (!KG.equals(e.unidade)) x.put("unidade", e.unidade);
                 if (e.tipo != null) x.put("tipo", e.tipo);
                 if (e.conjunto != null) x.put("conjunto", e.conjunto);
+                if (e.noLugarDe != null) x.put("noLugarDe", e.noLugarDe);
                 x.put("ultima", FilaPendentes.nuloOu(e.ultima));
                 JSONArray ss = new JSONArray();
                 for (Serie s : e.series) {
@@ -396,6 +446,8 @@ public final class Retrato {
                     y.put("reps", s.reps == null ? JSONObject.NULL : s.reps);
                     if (s.segundos != null) y.put("segundos", s.segundos);
                     if (s.vez != null) y.put("vez", s.vez);
+                    if (s.feitaEm != null || s.editada != null) y.put("feitaEm", FilaPendentes.nuloOu(s.feitaEm));
+                    if (s.editada != null) y.put("editada", s.editada.booleanValue());
                     ss.put(y);
                 }
                 x.put("series", ss);
@@ -461,9 +513,15 @@ public final class Retrato {
         synchronized (TRAVA) {
             Retrato atual = deJson(prefs.getString(CHAVE, null));
             if (atual == null) return null;
+            Escolha escolha = Escolha.valida(prefs, atual, hoje);
             FilaPendentes.Entrada entrada = atual.novaEntrada(alvo, cargaKg, quantidade, agoraIso, hoje, novoId, novoSessaoId);
+            if (escolha != null) {
+                escolha.sessaoId = entrada.sessaoId;
+                if (entrada.trocaDe != null) escolha.troca = null;
+            }
             prefs
                 .edit()
+                .putString(Escolha.CHAVE, escolha == null ? null : escolha.paraJson())
                 .putString(FilaPendentes.CHAVE, FilaPendentes.comEntrada(prefs.getString(FilaPendentes.CHAVE, null), entrada))
                 .putString(CHAVE, atual.paraJson())
                 .commit();
@@ -471,11 +529,11 @@ public final class Retrato {
         }
     }
 
-    public static void pularSerie(SharedPreferences prefs, String chave, int ordemSerie) {
+    public static void pularSerie(SharedPreferences prefs, int ordemExercicio, String chave, int ordemSerie) {
         synchronized (TRAVA) {
             Retrato atual = deJson(prefs.getString(CHAVE, null));
             if (atual == null) return;
-            atual.pular(chave, ordemSerie);
+            atual.pular(ordemExercicio, chave, ordemSerie);
             prefs.edit().putString(CHAVE, atual.paraJson()).commit();
         }
     }

@@ -7,6 +7,7 @@ import {
   sincronizarRegistroRapido,
   type ConfigRegistroRapido,
 } from '@/db/registroRapido'
+import { sessaoEmAndamento } from '@/db/repositorios'
 import { registroRapido, registroRapidoDisponivel } from '@/nativo/registroRapido'
 import { useRegistroRapido as useEstadoRapido } from '@/store/registroRapido'
 import { useUi } from '@/store/ui'
@@ -16,6 +17,11 @@ export const ESPERA_PUBLICAR_MS = 300
 function config(): ConfigRegistroRapido {
   const s = useUi.getState()
   return { ligado: s.rapidoLigado, modo: s.rapidoModo }
+}
+
+async function seriesEmAndamento() {
+  const sessao = await sessaoEmAndamento()
+  return sessao ? db.series.where('sessaoId').equals(sessao.id).toArray() : []
 }
 
 let fila: Promise<unknown> = Promise.resolve()
@@ -59,6 +65,7 @@ export function useRegistroRapido(): void {
       Promise.all([
         db.sessoes.count(),
         db.series.count(),
+        seriesEmAndamento(),
         db.treinos.toArray(),
         db.exercicios.toArray(),
         db.fichas.count(),

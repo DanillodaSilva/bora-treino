@@ -14,6 +14,6 @@ public final class AberturaAutomatica {
     public static boolean deveAbrir(Retrato retrato, String hoje, boolean ligado, boolean bloqueado, long agora, long ultimoSalvo) {
         if (!bloqueado || !deveRodar(retrato, hoje, ligado)) return false;
         if (agora - ultimoSalvo < MS_ESPERA) return false;
-        return ProximaSerie.calcular(retrato, hoje).estado == ProximaSerie.Estado.SERIE;
+        return ProximaSerie.calcular(retrato, null, hoje).estado == ProximaSerie.Estado.SERIE;
     }
 }

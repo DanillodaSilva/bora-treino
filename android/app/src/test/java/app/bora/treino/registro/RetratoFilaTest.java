@@ -62,7 +62,7 @@ public class RetratoFilaTest {
         assertEquals(1, r.versao);
         assertNull(r.exercicios.get(1).series.get(1).vez);
         assertTrue(iguais(new JSONObject(json), new JSONObject(r.paraJson())));
-        ProximaSerie.Resultado proxima = ProximaSerie.calcular(r, Fixture.HOJE);
+        ProximaSerie.Resultado proxima = ProximaSerie.calcular(r, null, Fixture.HOJE);
         assertEquals("supino inclinado com halteres", proxima.chave);
         assertEquals(2, proxima.numero());
         assertEquals(1, proxima.membros);
@@ -108,7 +108,7 @@ public class RetratoFilaTest {
     @Test
     public void salvarGravaFilaERetratoJuntos() {
         Fixture.Preferencias prefs = comFixture();
-        ProximaSerie.Resultado alvo = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+        ProximaSerie.Resultado alvo = ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE);
         FilaPendentes.Entrada e = Retrato.salvarSerie(prefs, alvo, 17.5, 12, AGORA, Fixture.HOJE, "id-1", "nova");
         assertNotNull(e);
         List<FilaPendentes.Entrada> fila = FilaPendentes.ler(prefs);
@@ -121,7 +121,7 @@ public class RetratoFilaTest {
         assertEquals(1, lida.ordemExercicio);
         assertEquals(1, lida.ordemSerie);
         assertEquals(17.5, lida.cargaKg, 0);
-        assertEquals(3, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE).numero());
+        assertEquals(3, ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE).numero());
     }
 
     @Test
@@ -130,7 +130,7 @@ public class RetratoFilaTest {
         r.sessao = null;
         Fixture.Preferencias prefs = new Fixture.Preferencias();
         Retrato.gravar(prefs, r);
-        ProximaSerie.Resultado alvo = ProximaSerie.calcular(r, Fixture.HOJE);
+        ProximaSerie.Resultado alvo = ProximaSerie.calcular(r, null, Fixture.HOJE);
         FilaPendentes.Entrada e = Retrato.salvarSerie(prefs, alvo, 16, 12, AGORA, Fixture.HOJE, "id-1", "sessao-nova");
         assertEquals("sessao-nova", e.sessaoId);
         assertNotNull(e.iniciarSessao);
@@ -141,7 +141,7 @@ public class RetratoFilaTest {
         assertEquals("sessao-nova", salvo.sessao.id);
         FilaPendentes.Entrada segunda = Retrato.salvarSerie(
             prefs,
-            ProximaSerie.calcular(salvo, Fixture.HOJE),
+            ProximaSerie.calcular(salvo, null, Fixture.HOJE),
             16,
             12,
             AGORA,
@@ -155,26 +155,26 @@ public class RetratoFilaTest {
     @Test
     public void publicarPreservaAsSeriesQueAindaEstaoNaFila() {
         Fixture.Preferencias prefs = comFixture();
-        ProximaSerie.Resultado alvo = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+        ProximaSerie.Resultado alvo = ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE);
         Retrato.salvarSerie(prefs, alvo, 16, 12, AGORA, Fixture.HOJE, "id-1", "nova");
         Retrato.publicar(prefs, Fixture.json());
-        ProximaSerie.Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE);
+        ProximaSerie.Resultado r = ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE);
         assertEquals(3, r.numero());
         FilaPendentes.remover(prefs, Collections.singletonList("id-1"));
         Retrato.publicar(prefs, Fixture.json());
-        assertEquals(2, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE).numero());
+        assertEquals(2, ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE).numero());
     }
 
     @Test
     public void publicarMantemAsSeriesPuladasNoMesmoDia() {
         Fixture.Preferencias prefs = comFixture();
-        Retrato.pularSerie(prefs, "supino inclinado com halteres", 1);
+        Retrato.pularSerie(prefs, 1, "supino inclinado com halteres", 1);
         Retrato.publicar(prefs, Fixture.json());
-        assertEquals(3, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE).numero());
+        assertEquals(3, ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE).numero());
         Retrato outroDia = Fixture.retrato();
         outroDia.data = "2026-12-08";
         Retrato.publicar(prefs, outroDia.paraJson());
-        assertEquals(2, ProximaSerie.calcular(Retrato.ler(prefs), "2026-12-08").numero());
+        assertEquals(2, ProximaSerie.calcular(Retrato.ler(prefs), null, "2026-12-08").numero());
     }
 
     @Test
@@ -185,7 +185,7 @@ public class RetratoFilaTest {
         Retrato.publicar(prefs, semSessao.paraJson());
         Retrato.salvarSerie(
             prefs,
-            ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE),
+            ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE),
             16,
             12,
             AGORA,
@@ -227,7 +227,7 @@ public class RetratoFilaTest {
         Retrato r = Retrato.ler(prefs);
         assertEquals(Retrato.KG, r.exercicios.get(0).unidade);
         assertEquals(Retrato.PLACA, r.exercicios.get(1).unidade);
-        ProximaSerie.Resultado alvo = ProximaSerie.calcular(r, Fixture.HOJE);
+        ProximaSerie.Resultado alvo = ProximaSerie.calcular(r, null, Fixture.HOJE);
         assertEquals(Retrato.PLACA, alvo.unidade);
         Retrato.salvarSerie(prefs, alvo, 7.6, 12, AGORA, Fixture.HOJE, "p", "s");
         FilaPendentes.Entrada lida = FilaPendentes.ler(prefs).get(0);
@@ -244,8 +244,8 @@ public class RetratoFilaTest {
     public void removerTiraSoAsEntradasConfirmadas() {
         Fixture.Preferencias prefs = comFixture();
         Retrato r = Retrato.ler(prefs);
-        Retrato.salvarSerie(prefs, ProximaSerie.calcular(r, Fixture.HOJE), 16, 12, AGORA, Fixture.HOJE, "a", "s");
-        Retrato.salvarSerie(prefs, ProximaSerie.calcular(Retrato.ler(prefs), Fixture.HOJE), 16, 12, AGORA, Fixture.HOJE, "b", "s");
+        Retrato.salvarSerie(prefs, ProximaSerie.calcular(r, null, Fixture.HOJE), 16, 12, AGORA, Fixture.HOJE, "a", "s");
+        Retrato.salvarSerie(prefs, ProximaSerie.calcular(Retrato.ler(prefs), null, Fixture.HOJE), 16, 12, AGORA, Fixture.HOJE, "b", "s");
         FilaPendentes.remover(prefs, Collections.singletonList("a"));
         List<FilaPendentes.Entrada> fila = FilaPendentes.ler(prefs);
         assertEquals(1, fila.size());

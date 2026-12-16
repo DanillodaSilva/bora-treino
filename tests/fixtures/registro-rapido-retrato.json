@@ -28,6 +28,8 @@
           "ordem": 0,
           "feita": true,
           "pulada": false,
+          "feitaEm": "2026-12-07T21:10:00.000Z",
+          "editada": false,
           "cargaKg": 60,
           "reps": 10,
           "vez": 0
@@ -36,6 +38,8 @@
           "ordem": 1,
           "feita": true,
           "pulada": false,
+          "feitaEm": "2026-12-07T21:10:00.000Z",
+          "editada": false,
           "cargaKg": 60,
           "reps": 10,
           "vez": 1
@@ -44,6 +48,8 @@
           "ordem": 2,
           "feita": true,
           "pulada": false,
+          "feitaEm": "2026-12-07T21:10:00.000Z",
+          "editada": false,
           "cargaKg": 60,
           "reps": 10,
           "vez": 2
@@ -52,6 +58,8 @@
           "ordem": 3,
           "feita": true,
           "pulada": false,
+          "feitaEm": "2026-12-07T21:10:00.000Z",
+          "editada": false,
           "cargaKg": 60,
           "reps": 10,
           "vez": 3
@@ -71,6 +79,8 @@
           "ordem": 0,
           "feita": true,
           "pulada": false,
+          "feitaEm": "2026-12-07T21:10:00.000Z",
+          "editada": false,
           "cargaKg": 16,
           "reps": 12,
           "vez": 4
@@ -79,6 +89,8 @@
           "ordem": 1,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 16,
           "reps": 12,
           "vez": 5
@@ -87,6 +99,8 @@
           "ordem": 2,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 16,
           "reps": 12,
           "vez": 6
@@ -106,6 +120,8 @@
           "ordem": 0,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 12,
           "reps": 12,
           "vez": 7
@@ -114,6 +130,8 @@
           "ordem": 1,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 12,
           "reps": 12,
           "vez": 8
@@ -122,6 +140,8 @@
           "ordem": 2,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 12,
           "reps": 12,
           "vez": 9
@@ -141,6 +161,8 @@
           "ordem": 0,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 6,
           "reps": 15,
           "vez": 10
@@ -149,6 +171,8 @@
           "ordem": 1,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 6,
           "reps": 15,
           "vez": 11
@@ -157,6 +181,8 @@
           "ordem": 2,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 6,
           "reps": 15,
           "vez": 12
@@ -176,6 +202,8 @@
           "ordem": 0,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 20,
           "reps": 12,
           "vez": 13
@@ -184,6 +212,8 @@
           "ordem": 1,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 20,
           "reps": 12,
           "vez": 14
@@ -192,6 +222,8 @@
           "ordem": 2,
           "feita": false,
           "pulada": false,
+          "feitaEm": null,
+          "editada": false,
           "cargaKg": 20,
           "reps": 12,
           "vez": 15

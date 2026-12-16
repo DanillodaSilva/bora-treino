@@ -99,6 +99,30 @@
                         android:importantForAccessibility="no" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/rr_troca"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/rr_troca_texto"
+                        style="@style/Bora.Popup.Secundario"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+
+                    <Button
+                        android:id="@+id/rr_desfazer"
+                        style="@style/Bora.Popup.BotaoTexto"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="-12dp"
+                        android:text="@string/rr_desfazer"
+                        android:textColor="@color/rr_destaque" />
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/rr_ultima"
                     style="@style/Bora.Popup.Secundario"

@@ -20,6 +20,7 @@ export interface EntradaRapida {
   unidade?: 'kg' | 'placa' | 'corpo'
   reps: number
   segundos?: number | null
+  trocaDe?: { chave: string; ordemExercicio: number }
 }
 
 export interface EstadoRegistroRapido {
