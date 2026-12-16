@@ -530,3 +530,27 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **O que é seu não some:** depois da temporada, o item passa para a lista comum e pode ser usado o ano todo.
 - **Aviso no Hoje:** um cartão com "Ver" e ×, só no primeiro dia de cada edição.
 - **Cores novas:** roxo, roxo escuro, palha e palha escura, só em `itens.tsx`.
+
+## Atualização do app
+
+- **Aviso:** folha "Tem versão nova do Bora" com a Capi acenando (96 px), versão e tamanho, até 4 novidades com ✓ em `--sucesso`, "Atualizar agora" e "Agora não". Uma vez por dia, só nas 5 abas, nunca durante o treino nem por cima da medalha nova.
+- **Passos na mesma folha:** novidades, permissão do Android, "Baixando… 43%" com a barra no laranja e "Cancelar", "Abrindo o instalador…" e erro em `--perigo` com "Tentar de novo".
+- **Cartão no Perfil:** uma linha de estado e um botão. Cinco estados: versão nova, em dia, buscando, sem internet e treino em andamento, que desliga o botão e explica "Termine o treino para atualizar."
+- **Ponto laranja** na aba Perfil enquanto houver versão nova. Some na versão de depuração e no navegador.
+
+## Academias
+
+- **Onde:** linha com o alfinete no cartão do treino (Hoje) e no topo da Sessão, em `--accent-text`, 48 px. Sem academia cadastrada, o Hoje mostra um convite com "Adicionar" e ×, que não volta.
+- **Folha "Onde você está treinando?":** opções de 56 px; a atual tem borda `--primary` e ✓. O campo "Nova academia" fica embaixo. Trocar leva dois toques.
+- **Trocar no treino:** aviso "Academia: Bluefit" com "Desfazer". Série feita ou editada à mão não muda.
+- **Primeira vez:** "Primeira vez nesta academia. Na Smart Fit: 30 kg × 12." O peso fica em "–", sem sugestão de carga.
+- **Página do exercício:** pílulas de 48 px, uma por academia, só nos exercícios que separam. A meta mostra o nome da academia. A chave "Carga separada por academia" fica no fim da página e na folha "Como registrar".
+- **Progresso:** "Leg press 45° · Smart Fit", uma linha para cada academia com registro.
+- **Perfil:** tocar na academia abre "Renomear" e "Esconder", com "Desfazer". O histórico nunca some.
+
+## Popup: escolha e troca
+
+- **Escolha:** o exercício escolhido continua depois de apagar a tela e segue até acabar. Depois volta a ordem do treino.
+- **Troca:** vale só para as séries que faltam hoje, com "Desfazer" antes de salvar. A ficha não muda.
+- **Próxima série:** vem com o peso e as repetições da última feita, igual na tela e no popup. O que foi ajustado à mão fica.
+- **Academia:** com duas ou mais, um botão de texto abre o Bora na folha de academias. O popup não troca sozinho.
