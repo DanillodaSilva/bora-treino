@@ -15,6 +15,9 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Como fazer:** a Capi mostra o movimento de 20 exercícios, com 3 dicas e o erro mais comum.
 - **Treino do dia:** séries com carga e repetições, cronômetro de descanso, vibração ao marcar série e aviso de recorde.
 - **Progressão de carga:** sugestão para o próximo treino a partir da última sessão e da faixa de repetições da ficha.
+- **Meta de carga:** marca, por exemplo, 100 kg no supino. O app mostra quanto falta e, com treinos suficientes, uma estimativa de quando chega.
+- **Exercício parado:** sem melhora há 4 semanas, o app oferece trocar o exercício, mudar as repetições ou fazer uma semana leve. Nada muda sem confirmação.
+- **Compartilhar treino:** imagem de 1080 × 1920 com a Capi e os números do treino. Você escolhe o que aparece.
 - **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
 - **Capi:** 10 estágios de evolução por XP e 9 humores que reagem à sua rotina. O Perfil mostra todas as formas, com o XP que falta para cada uma.
@@ -27,6 +30,8 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Semanas seguidas:** conta as semanas em que a meta foi batida. A cada 4, um escudo (até 2) salva a sequência numa semana difícil.
 - **Medalhas:** 21 medalhas de treinos, constância, recordes, volume, missões e horários. Valem também para os treinos antigos.
 - **Moedas e loja:** treino concluído, dias seguidos, meta da semana, cardio e missões dão moedas. Elas compram 16 itens para vestir a Capi, e outros 6 vêm com medalhas.
+- **Cenários:** 8 fundos para a Capi, como praia, montanha e espaço. Os amigos veem o seu.
+- **Temporadas:** Carnaval, São João, Halloween e Natal têm 2 itens cada, um para ganhar treinando e um para comprar. O que você pegou fica para sempre.
 - **Cancelar treino:** um treino em andamento pode ser cancelado e apagado.
 - **Registro rápido:** com um treino em andamento, acender a tela abre um popup por cima da tela de bloqueio para anotar a série sem desbloquear. Desbloqueando, ele some.
 - **Conta e nuvem:** entra com Google ou e-mail e senha. Os treinos ficam no celular e são copiados para a nuvem, para não se perderem e aparecerem em outro celular.
@@ -52,7 +57,7 @@ npm install
 npm run dev
 ```
 
-Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel`, `formatos`, `perdeu` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
+Abra `http://localhost:5173`. Só em desenvolvimento, dá para carregar dados de demonstração com `?demo=treino`, `feito`, `descanso`, `andamento`, `nivel`, `formatos`, `perdeu`, `meses`, `meta`, `parado` ou `vazio`, e fixar o relógio com `?agora=2026-12-07T08:00`.
 
 | Script                 | O que faz                                               |
 | ---------------------- | ------------------------------------------------------- |
