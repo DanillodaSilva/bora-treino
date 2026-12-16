@@ -76,6 +76,10 @@ export const router = createBrowserRouter([
           { path: '/relatorio', lazy: pagina(() => import('@/pages/Relatorio')) },
           { path: '/corpo', lazy: pagina(() => import('@/pages/Corpo')) },
           { path: '/corpo/fotos', lazy: pagina(() => import('@/pages/Fotos')) },
+          {
+            path: '/corpo/fotos/comparar',
+            lazy: pagina(() => import('@/pages/CompararFotos')),
+          },
           { path: '/amigos/:uid', lazy: pagina(() => import('@/pages/Amigo')) },
           { path: '/loja', lazy: pagina(() => import('@/pages/Loja')) },
           { path: '/medalhas', lazy: pagina(() => import('@/pages/Medalhas')) },
