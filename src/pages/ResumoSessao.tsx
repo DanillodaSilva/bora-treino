@@ -41,17 +41,18 @@ import { metasBatidas, serieBateMeta, textoDoAlvo } from '@/dominio/metas'
 import { moedasDaSessao } from '@/dominio/moedas'
 import { tituloDoTreino } from '@/dominio/plano'
 import { e1rm, volume } from '@/dominio/progressao'
+import { NOME_SENSACAO, type Sensacao } from '@/dominio/sensacao'
 import { partesDaSerie } from '@/dominio/textoSerie'
 import { configDaChave } from '@/dominio/unidades'
 import { cn } from '@/lib/utils'
-import type { Perfil, Serie, Sessao } from '@/tipos'
+import type { Perfil, Serie } from '@/tipos'
 
-const SENSACOES: { valor: NonNullable<Sessao['sensacao']>; rotulo: string; Icone: LucideIcon }[] = [
-  { valor: 1, rotulo: 'Péssimo', Icone: Angry },
-  { valor: 2, rotulo: 'Pesado', Icone: Frown },
-  { valor: 3, rotulo: 'Normal', Icone: Meh },
-  { valor: 4, rotulo: 'Bom', Icone: Smile },
-  { valor: 5, rotulo: 'Ótimo', Icone: Laugh },
+const SENSACOES: { valor: Sensacao; Icone: LucideIcon }[] = [
+  { valor: 1, Icone: Angry },
+  { valor: 2, Icone: Frown },
+  { valor: 3, Icone: Meh },
+  { valor: 4, Icone: Smile },
+  { valor: 5, Icone: Laugh },
 ]
 
 function textoDoRecorde(r: Serie & { linha?: string }, perfil: Perfil | null | undefined): string {
@@ -328,7 +329,7 @@ export default function ResumoSessao() {
             role="radiogroup"
             aria-labelledby="titulo-sensacao"
           >
-            {SENSACOES.map(({ valor, rotulo, Icone }) => {
+            {SENSACOES.map(({ valor, Icone }) => {
               const ativo = sessao.sensacao === valor
               return (
                 <motion.button
@@ -336,7 +337,7 @@ export default function ResumoSessao() {
                   type="button"
                   role="radio"
                   aria-checked={ativo}
-                  aria-label={rotulo}
+                  aria-label={NOME_SENSACAO[valor]}
                   whileTap={{ scale: 0.92 }}
                   transition={mola}
                   onClick={() =>
@@ -348,7 +349,7 @@ export default function ResumoSessao() {
                   )}
                 >
                   <Icone className="size-7" strokeWidth={ativo ? 2.25 : 1.75} aria-hidden />
-                  {rotulo}
+                  {NOME_SENSACAO[valor]}
                 </motion.button>
               )
             })}

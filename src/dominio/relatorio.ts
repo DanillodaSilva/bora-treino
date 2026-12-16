@@ -349,6 +349,7 @@ function evolucaoDasCargas(
     return grupos
   }
   const antes = agrupar(anterior.inicio, anterior.fim)
+  const jaFeitos = agrupar('', anterior.fim)
   const recordes = recordesEntre(e.sessoes, e.series, periodo.inicio, periodo.fim)
   const parados = new Set(
     [null, ...academiasVisiveis(perfil).map((a) => a.id)].flatMap((academiaId) =>
@@ -383,7 +384,11 @@ function evolucaoDasCargas(
           nome: nomeNaLinha(perfil, daFicha[posicao(linha)]?.nome ?? atual.nomeExercicio, linha),
           anterior: passada && escrever(passada),
           atual: escrever(atual),
-          diferenca: passada ? diferencaEntre(passada, atual, formato, em1rm) : 'primeira vez',
+          diferenca: passada
+            ? diferencaEntre(passada, atual, formato, em1rm)
+            : jaFeitos.has(id)
+              ? 'sem comparação'
+              : 'primeira vez',
           umRm,
           recorde: recordes.some(
             (r) =>
