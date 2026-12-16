@@ -5,6 +5,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { atualizarAmigos, useAmigos } from '@/app/useAmigos'
+import { useJuntos } from '@/app/useJuntos'
+import { SecaoDesafios } from '@/components/amigos/Desafios'
 import { EntradaAmigos } from '@/components/amigos/EntradaAmigos'
 import { FolhaAjustes, FolhaConvidar, FolhaPedido } from '@/components/amigos/FolhasAmigos'
 import { CapiParada, PontosSemana, SeloHoje, Sequencia } from '@/components/amigos/PecasAmigo'
@@ -24,6 +26,7 @@ import { mensagemAmigos, nuvemAmigos } from '@/nuvem/amigos'
 export default function Amigos() {
   const perfil = usePerfil()
   const { guardado, erro, atualizar } = useAmigos()
+  const juntos = useJuntos()
   const instante = useAgora(30_000)
   const [params, setParams] = useSearchParams()
   const [folha, setFolha] = useState<'convidar' | 'ajustes' | null>(null)
@@ -85,6 +88,7 @@ export default function Amigos() {
 
       {cartao && (
         <div className="flex flex-col gap-3">
+          {juntos && <SecaoDesafios dados={juntos} />}
           {recebidos.length > 0 && (
             <section className="cartao p-4" aria-labelledby="titulo-pedidos">
               <h2 id="titulo-pedidos" className="text-heading">

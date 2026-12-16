@@ -1,8 +1,10 @@
-import { Ban, Flag, UserMinus } from 'lucide-react'
+import { Ban, Flag, Handshake, UserMinus } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { atualizarAmigos, useAmigos } from '@/app/useAmigos'
+import { useJuntos } from '@/app/useJuntos'
+import { FolhaDesafiar } from '@/components/amigos/Desafios'
 import { PontosSemana, SeloHoje, Sequencia } from '@/components/amigos/PecasAmigo'
 import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
@@ -12,6 +14,7 @@ import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { type Motivo, MOTIVOS, textoSemana } from '@/dominio/amigos'
+import { faseDoDesafio } from '@/dominio/juntos'
 import { NOMES_ESTAGIO } from '@/dominio/mascote'
 import { cn } from '@/lib/utils'
 import { mensagemAmigos, nuvemAmigos } from '@/nuvem/amigos'
@@ -20,7 +23,10 @@ export default function PaginaAmigo() {
   const { uid } = useParams()
   const navigate = useNavigate()
   const { guardado } = useAmigos()
-  const [aberto, setAberto] = useState<'remover' | 'bloquear' | 'denunciar' | null>(null)
+  const juntos = useJuntos()
+  const [aberto, setAberto] = useState<'remover' | 'bloquear' | 'denunciar' | 'desafiar' | null>(
+    null,
+  )
   const [ocupado, setOcupado] = useState(false)
   const amigo = guardado?.lista.find((a) => a.uid === uid && a.situacao === 'amigo')
 
@@ -29,6 +35,10 @@ export default function PaginaAmigo() {
   const { uid: alvo, apelido, estagio } = amigo
   const fechar = () => setAberto(null)
   const { cenario } = amigo.visual
+  const desafiado = juntos?.desafios.some(
+    ({ item }) =>
+      item.uid === alvo && !['terminado', 'vencido'].includes(faseDoDesafio(item, juntos.hoje)),
+  )
   const capi = (
     <Capi
       estagio={estagio}
@@ -94,6 +104,20 @@ export default function PaginaAmigo() {
         <Sequencia amigo={amigo} />
       </section>
 
+      {juntos && (
+        <div className="mt-3 flex flex-col gap-2">
+          {desafiado ? (
+            <Button variant="secondary" size="lg" onClick={() => navigate('/amigos')}>
+              <Handshake aria-hidden /> Ver desafio
+            </Button>
+          ) : (
+            <Button variant="secondary" size="lg" onClick={() => setAberto('desafiar')}>
+              <Handshake aria-hidden /> Desafiar
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="mt-6 flex flex-col gap-1">
         <Button variant="ghost" onClick={() => setAberto('remover')}>
           <UserMinus aria-hidden /> Remover dos amigos
@@ -106,6 +130,14 @@ export default function PaginaAmigo() {
         </Button>
       </div>
 
+      {juntos && (
+        <FolhaDesafiar
+          aberta={aberto === 'desafiar'}
+          aoFechar={fechar}
+          amigo={amigo}
+          minhaMeta={juntos.perfil.diasPorSemana}
+        />
+      )}
       <Confirmar
         aberto={aberto === 'remover'}
         aoFechar={fechar}
