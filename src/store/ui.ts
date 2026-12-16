@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { Consulta } from '@/dominio/atualizacao'
 import type { ModoRegistroRapido } from '@/dominio/registroRapido'
 import { HORA_PADRAO } from '@/dominio/lembretes'
+import type { SecoesDoRelatorio, TipoPeriodo } from '@/dominio/relatorio'
 import type { PartesDaImagem } from '@/resumo/imagemTreino'
 import type { DataISO, DiaSemana, Humor } from '@/tipos'
 
@@ -55,6 +56,8 @@ interface EstadoUi {
   atualizacaoAvisadaEm: DataISO | null
   retomarAtualizacao: boolean
   conviteAcademiaFechado: boolean
+  relatorioTipo: TipoPeriodo
+  relatorioSecoes: SecoesDoRelatorio
 }
 
 export const useUi = create<EstadoUi>()(
@@ -100,6 +103,8 @@ export const useUi = create<EstadoUi>()(
       atualizacaoAvisadaEm: null,
       retomarAtualizacao: false,
       conviteAcademiaFechado: false,
+      relatorioTipo: 'semana',
+      relatorioSecoes: { evolucao: true, musculos: true, faltas: true, peso: true },
     }),
     {
       name: 'bora-ui',
@@ -127,6 +132,8 @@ export const useUi = create<EstadoUi>()(
         atualizacaoAvisadaEm: s.atualizacaoAvisadaEm,
         retomarAtualizacao: s.retomarAtualizacao,
         conviteAcademiaFechado: s.conviteAcademiaFechado,
+        relatorioTipo: s.relatorioTipo,
+        relatorioSecoes: s.relatorioSecoes,
       }),
     },
   ),

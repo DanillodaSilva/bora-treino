@@ -16,6 +16,7 @@ import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { db, novoId } from './banco'
 import { apagarTudo } from './backup'
+import { demonstrarRelatorio } from './demonstracaoRelatorio'
 
 export type CenarioDemo =
   | 'treino'
@@ -33,6 +34,7 @@ export type CenarioDemo =
   | 'meta'
   | 'parado'
   | 'academias'
+  | 'relatorio'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -374,6 +376,10 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
   }
 
   const formatos = cenario === 'formatos' ? demonstrarFormatos() : null
+  const relatorio =
+    cenario === 'relatorio'
+      ? demonstrarRelatorio({ ficha, treinos, exercicios, academias: ACADEMIAS_DEMO })
+      : null
 
   const checkin: Sessao = {
     id: novoId(),
@@ -423,17 +429,18 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
           academiaAtual: ACADEMIAS_DEMO[0].id,
         }),
         ...(formatos && { unidades: formatos.unidades }),
+        ...relatorio?.perfil,
       })
-      const dados = formatos ?? { ficha, treinos, exercicios, blocos }
+      const dados = formatos ?? relatorio ?? { ficha, treinos, exercicios, blocos }
       await db.fichas.add(dados.ficha)
       await db.treinos.bulkAdd(dados.treinos)
       await db.exercicios.bulkAdd(dados.exercicios)
       await db.sessoes.bulkAdd([
         ...dados.blocos.map((x) => x.sessao),
-        ...(formatos ? [] : [checkin]),
+        ...(formatos || relatorio ? [] : [checkin]),
       ])
       await db.series.bulkAdd(dados.blocos.flatMap((x) => x.series))
-      await db.pesagens.bulkAdd(pesagens)
+      await db.pesagens.bulkAdd(relatorio?.pesagens ?? pesagens)
     },
   )
 }
