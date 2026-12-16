@@ -1,6 +1,7 @@
 package app.bora.treino;
 
 import android.os.Bundle;
+import app.bora.treino.atualizacao.AtualizacaoPlugin;
 import app.bora.treino.descanso.DescansoPlugin;
 import app.bora.treino.registro.RegistroRapidoPlugin;
 import app.bora.treino.saude.SaudePlugin;
@@ -17,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         registerPlugin(SaudePlugin.class);
         registerPlugin(TelaPlugin.class);
+        registerPlugin(AtualizacaoPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
