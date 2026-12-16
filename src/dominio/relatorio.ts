@@ -4,6 +4,7 @@ import type {
   ExercicioPlano,
   Ficha,
   Id,
+  MetaSeries,
   Objetivo,
   Perfil,
   Pesagem,
@@ -12,9 +13,11 @@ import type {
   Treino,
 } from '@/tipos'
 import { academiaDoTreino, academiasVisiveis } from './academias'
+import { umaCasa, variacaoTotal } from './corpo'
 import {
   deISO,
   diaDoMes,
+  diferencaDias,
   fimMes,
   hojeISO,
   inicioMes,
@@ -24,15 +27,26 @@ import {
   somarDias,
   somarMeses,
 } from './datas'
+import { exerciciosParados } from './estagnacao'
 import { diasTreinados, minutosDoTreino } from './estatisticas'
-import { formatoDaSerie } from './formatoSerie'
-import { linhaDe } from './linhaDeCarga'
-import { criarAgenda, tituloDoTreino } from './plano'
-import { volume } from './progressao'
+import { caixaDeFrase, fmtCarga, fmtPlacas, fmtTempo, numeroCarga } from './formatos'
+import { ajusteDaSerie, formatoDaSerie, type FormatoSerie } from './formatoSerie'
+import { linhaDe, linhaDeCarga, nomeNaLinha, partesDaLinha } from './linhaDeCarga'
+import {
+  linhasDaSemana,
+  mediaPorSemana,
+  metaDeSeries,
+  seriesPorGrupo,
+  situacaoNaMeta,
+  type GrupoMusculo,
+  type Situacao,
+} from './musculos'
+import { criarAgenda, tituloDoTreino, treinosQueSairam } from './plano'
+import { e1rm, melhorSerie, volume } from './progressao'
 import { unidadeDaSerie, valorDaQueda } from './quedas'
 import { recordesEntre } from './resumoMes'
 import { partesDaSerie } from './textoSerie'
-import { configDaChave, fmtNaUnidade, KG } from './unidades'
+import { configDaChave, fmtNaUnidade, KG, naUnidade } from './unidades'
 
 export type TipoPeriodo = 'semana' | 'mes'
 
@@ -44,6 +58,8 @@ export interface Periodo {
 }
 
 type SerieDoRelatorio = Serie & { linha?: string }
+
+const MAX_PESAGENS = 8
 
 export interface EntradaRelatorio {
   periodo: Periodo
@@ -74,8 +90,34 @@ export interface TreinoDoRelatorio {
   exercicios: ExercicioDoRelatorio[]
 }
 
+export interface LinhaDaEvolucao {
+  linha: string
+  nome: string
+  anterior: string | null
+  atual: string
+  diferenca: string
+  umRm: number | null
+  recorde: boolean
+  parado: boolean
+}
+
+export interface AnotacaoDoRelatorio {
+  data: DataISO
+  treino: string
+  sensacao: Sessao['sensacao']
+  texto: string | null
+}
+
+export interface SecoesDoRelatorio {
+  evolucao: boolean
+  musculos: boolean
+  faltas: boolean
+  peso: boolean
+}
+
 export interface Relatorio {
   periodo: Periodo
+  ate: DataISO
   anterior: { inicio: DataISO; fim: DataISO }
   aluno: { nome: string; objetivo: Objetivo; diasPorSemana: number; ficha: string | null }
   totais: {
@@ -88,6 +130,20 @@ export interface Relatorio {
     cardioMin: number
   }
   treinos: TreinoDoRelatorio[]
+  evolucao: LinhaDaEvolucao[]
+  meta: MetaSeries
+  musculos: { grupo: GrupoMusculo; series: number; situacao: Situacao }[]
+  faltasDesde: DataISO | null
+  faltas: { data: DataISO; treino: string }[]
+  mudancas: { treino: string; de: DataISO; para: DataISO }[]
+  trocas: { data: DataISO; de: string; para: string }[]
+  peso: {
+    primeiro: number
+    ultimo: number
+    variacao: number
+    pesagens: { data: DataISO; kg: number }[]
+  } | null
+  anotacoes: AnotacaoDoRelatorio[]
 }
 
 export function periodoDe(tipo: TipoPeriodo, data: DataISO, hoje: DataISO): Periodo {
@@ -231,6 +287,167 @@ function datasEntre(inicio: DataISO, fim: DataISO): DataISO[] {
   return datas
 }
 
+type Formato = FormatoSerie | 'placa'
+
+function formatoDaLinha(s: SerieDoRelatorio): Formato {
+  const formato = formatoDaSerie(s)
+  return formato === 'carga' && s.placas !== null && s.placas !== undefined ? 'placa' : formato
+}
+
+const comSinal = (n: number, texto: string) => `${n > 0 ? '+' : '−'}${texto}`
+
+function diferencaEntre(
+  antes: SerieDoRelatorio,
+  agora: SerieDoRelatorio,
+  formato: Formato,
+  em1rm: boolean,
+): string {
+  const de = em1rm ? e1rm(antes.cargaKg, antes.reps) : null
+  const para = em1rm ? e1rm(agora.cargaKg, agora.reps) : null
+  if (de !== null && para !== null) {
+    const kg = umaCasa(para - de)
+    const pct = umaCasa(((para - de) / de) * 100)
+    if (!kg) return 'igual'
+    return `${comSinal(kg, fmtCarga(Math.abs(kg)))} (${comSinal(pct, `${numeroCarga(Math.abs(pct))}%`)})`
+  }
+  const carga = (s: SerieDoRelatorio) =>
+    (formato === 'corpo' ? ajusteDaSerie(s) : formato === 'placa' ? s.placas : s.cargaKg) ?? 0
+  const cargas = carga(agora) - carga(antes)
+  if (cargas) {
+    const valor = Math.abs(cargas)
+    return comSinal(cargas, formato === 'placa' ? fmtPlacas(valor) : fmtCarga(valor))
+  }
+  if (formato === 'tempo') {
+    const segundos = (agora.segundos ?? 0) - (antes.segundos ?? 0)
+    return segundos ? comSinal(segundos, fmtTempo(Math.abs(segundos))) : 'igual'
+  }
+  const reps = (agora.reps ?? 0) - (antes.reps ?? 0)
+  if (!reps) return 'igual'
+  return comSinal(reps, `${Math.abs(reps)} ${Math.abs(reps) === 1 ? 'rep' : 'reps'}`)
+}
+
+function evolucaoDasCargas(
+  e: EntradaRelatorio,
+  daFicha: ExercicioPlano[],
+  anterior: Relatorio['anterior'],
+): LinhaDaEvolucao[] {
+  const { periodo, perfil, hoje } = e
+  const ate = periodo.fim < hoje ? periodo.fim : hoje
+  const datas = new Map(
+    e.sessoes.filter((s) => s.status === 'concluida').map((s) => [s.id, s.data]),
+  )
+  const agrupar = (inicio: DataISO, fim: DataISO) => {
+    const grupos = new Map<string, SerieDoRelatorio[]>()
+    for (const s of e.series) {
+      const data = datas.get(s.sessaoId)
+      if (!s.feita || s.leve || !data || data < inicio || data > fim) continue
+      const id = `${formatoDaLinha(s)}|${linhaDe(s)}`
+      const lista = grupos.get(id)
+      if (lista) lista.push(s)
+      else grupos.set(id, [s])
+    }
+    return grupos
+  }
+  const antes = agrupar(anterior.inicio, anterior.fim)
+  const recordes = recordesEntre(e.sessoes, e.series, periodo.inicio, periodo.fim)
+  const parados = new Set(
+    [null, ...academiasVisiveis(perfil).map((a) => a.id)].flatMap((academiaId) =>
+      exerciciosParados(daFicha, e, perfil, ate, academiaId).map(({ plano }) =>
+        linhaDeCarga(perfil, plano.chave, academiaId),
+      ),
+    ),
+  )
+  const ordem = new Map(daFicha.map((x, i) => [x.chave, i] as const).reverse())
+  const posicao = (linha: string) => ordem.get(partesDaLinha(linha).chave) ?? daFicha.length
+  return [...agrupar(periodo.inicio, periodo.fim)]
+    .flatMap(([id, doPeriodo]) => {
+      const passadas = antes.get(id) ?? []
+      const formato = formatoDaLinha(doPeriodo[0])
+      const semKg =
+        formato === 'placa' && [...doPeriodo, ...passadas].some((s) => s.cargaKg === null)
+      const melhorDe = (series: SerieDoRelatorio[]) =>
+        melhorSerie(semKg ? naUnidade(series, 'placa') : series)
+      const atual = melhorDe(doPeriodo)
+      if (!atual) return []
+      const passada = melhorDe(passadas)
+      const linha = linhaDe(atual)
+      const daLinha = configDaChave(perfil, linha)
+      const config = formato === 'placa' ? { ...daLinha, unidade: formato } : daLinha
+      const em1rm = !semKg && (formato === 'carga' || formato === 'placa')
+      const umRm = em1rm ? e1rm(atual.cargaKg, atual.reps) : null
+      const escrever = (s: SerieDoRelatorio) =>
+        textoDaSerieFeita({ ...s, quedas: undefined }, config)
+      return [
+        {
+          linha,
+          nome: nomeNaLinha(perfil, daFicha[posicao(linha)]?.nome ?? atual.nomeExercicio, linha),
+          anterior: passada && escrever(passada),
+          atual: escrever(atual),
+          diferenca: passada ? diferencaEntre(passada, atual, formato, em1rm) : 'primeira vez',
+          umRm,
+          recorde: recordes.some(
+            (r) =>
+              r.chave === linha &&
+              r.formato === formatoDaSerie(atual) &&
+              (r.formato !== 'carga' || (umRm ?? 0) >= (e1rm(r.cargaKg, r.reps) ?? Infinity)),
+          ),
+          parado: em1rm && parados.has(linha),
+        },
+      ]
+    })
+    .sort((a, b) => posicao(a.linha) - posicao(b.linha) || a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+function musculosDoPeriodo(
+  { periodo, perfil, hoje, series, sessoes }: EntradaRelatorio,
+  daFicha: ExercicioPlano[],
+): Relatorio['musculos'] {
+  const { tipo, inicio, fim } = periodo
+  const total = seriesPorGrupo(series, sessoes, inicio, fim)
+  const dias = diferencaDias(fim < hoje ? fim : hoje, inicio) + 1
+  const meta = metaDeSeries(perfil)
+  return linhasDaSemana(
+    total,
+    daFicha.map((x) => x.grupo),
+  ).map(({ grupo, series: n }) => {
+    const doPeriodo = tipo === 'mes' ? mediaPorSemana(n, Math.max(7, dias)) : n
+    return { grupo, series: doPeriodo, situacao: situacaoNaMeta(doPeriodo, meta) }
+  })
+}
+
+function trocasDeExercicio(e: EntradaRelatorio, sessoes: Sessao[]): Relatorio['trocas'] {
+  const nomes = new Map([
+    ...e.series.map((s) => [s.chave, s.nomeExercicio] as const),
+    ...e.exercicios.map((x) => [x.chave, x.nome] as const),
+  ])
+  return sessoes.flatMap((sessao) => {
+    const vistas = new Set<string>()
+    return e.series
+      .filter((s) => s.sessaoId === sessao.id && s.trocadoDe)
+      .sort((a, b) => a.ordemExercicio - b.ordemExercicio)
+      .flatMap((s) => {
+        const id = `${s.trocadoDe}|${s.chave}`
+        if (vistas.has(id)) return []
+        vistas.add(id)
+        const de = nomes.get(s.trocadoDe!) ?? caixaDeFrase(s.trocadoDe!)
+        return [{ data: sessao.data, de, para: s.nomeExercicio }]
+      })
+  })
+}
+
+function pesoDoPeriodo(pesagens: Pesagem[], { inicio, fim }: Periodo): Relatorio['peso'] {
+  const lista = pesagens
+    .filter((p) => p.data >= inicio && p.data <= fim)
+    .sort((a, b) => a.data.localeCompare(b.data))
+  if (!lista.length) return null
+  return {
+    primeiro: lista[0].pesoKg,
+    ultimo: lista.at(-1)!.pesoKg,
+    variacao: variacaoTotal(lista) ?? 0,
+    pesagens: lista.slice(-MAX_PESAGENS).map((p) => ({ data: p.data, kg: p.pesoKg })),
+  }
+}
+
 export function montarRelatorio(e: EntradaRelatorio): Relatorio {
   const { periodo, perfil, ficha, hoje } = e
   const { inicio, fim } = periodo
@@ -240,15 +457,21 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
     .sort((a, b) => a.data.localeCompare(b.data) || (a.inicio ?? '').localeCompare(b.inicio ?? ''))
   const ids = new Set(sessoes.map((s) => s.id))
   const series = e.series.filter((s) => ids.has(s.sessaoId))
-  const agenda = criarAgenda(
-    e.treinos.filter((t) => t.fichaId === ficha?.id),
-    perfil.trocasDeDia,
+  const daFicha = e.treinos.filter((t) => t.fichaId === ficha?.id).sort((a, b) => a.ordem - b.ordem)
+  const planos = daFicha.flatMap((t) =>
+    e.exercicios.filter((x) => x.treinoId === t.id).sort((a, b) => a.ordem - b.ordem),
   )
+  const agenda = criarAgenda(daFicha, perfil.trocasDeDia)
+  const treinados = diasTreinados(sessoes)
+  const titulo = (t: Treino) => tituloDoTreino(t.nome, t.letra)
   const desde = ficha && hojeISO(new Date(ficha.criadaEm))
-  const anterior = moverPeriodo(periodo, -1, hoje)
+  const passado = moverPeriodo(periodo, -1, hoje)
+  const anterior = { inicio: passado.inicio, fim: passado.fim }
+  const treinos = treinosFeitos(e, sessoes)
   return {
     periodo,
-    anterior: { inicio: anterior.inicio, fim: anterior.fim },
+    ate,
+    anterior,
     aluno: {
       nome: perfil.nome,
       objetivo: perfil.objetivo,
@@ -256,7 +479,7 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
       ficha: ficha?.nome ?? null,
     },
     totais: {
-      feitos: diasTreinados(sessoes).size,
+      feitos: treinados.size,
       planejados:
         desde && desde <= inicio
           ? datasEntre(inicio, ate).filter((d) => agenda(d).length > 0).length
@@ -267,6 +490,27 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
       recordes: recordesEntre(e.sessoes, e.series, inicio, fim).length,
       cardioMin: sessoes.reduce((soma, s) => soma + (s.cardioMin ?? 0), 0),
     },
-    treinos: treinosFeitos(e, sessoes),
+    treinos,
+    evolucao: evolucaoDasCargas(e, planos, anterior),
+    meta: metaDeSeries(perfil),
+    musculos: musculosDoPeriodo(e, planos),
+    faltasDesde: desde && desde > inicio ? desde : null,
+    faltas: desde
+      ? datasEntre(desde > inicio ? desde : inicio, ate)
+          .filter((d) => d < hoje && !treinados.has(d))
+          .flatMap((data) => agenda(data).map(({ treino }) => ({ data, treino: titulo(treino) })))
+      : [],
+    mudancas: datasEntre(inicioSemana(inicio), fim).flatMap((de) =>
+      treinosQueSairam(daFicha, perfil.trocasDeDia, de)
+        .filter(({ para }) => de >= inicio || para >= inicio)
+        .map(({ treino, para }) => ({ treino: `Treino ${treino.letra}`, de, para })),
+    ),
+    trocas: trocasDeExercicio(e, sessoes),
+    peso: pesoDoPeriodo(e.pesagens, periodo),
+    anotacoes: sessoes.flatMap((s, i) => {
+      const texto = s.notas?.trim() || null
+      if (!texto && !s.sensacao) return []
+      return [{ data: s.data, treino: treinos[i].titulo, sensacao: s.sensacao, texto }]
+    }),
   }
 }
