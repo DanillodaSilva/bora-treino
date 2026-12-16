@@ -1,9 +1,10 @@
-import { Ban, Flag, Handshake, UserMinus } from 'lucide-react'
+import { Ban, CalendarPlus, Flag, Handshake, UserMinus } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { atualizarAmigos, useAmigos } from '@/app/useAmigos'
 import { useJuntos } from '@/app/useJuntos'
+import { FolhaCombinar } from '@/components/amigos/Combinados'
 import { FolhaDesafiar } from '@/components/amigos/Desafios'
 import { PontosSemana, SeloHoje, Sequencia } from '@/components/amigos/PecasAmigo'
 import { Capi } from '@/components/capi/Capi'
@@ -24,9 +25,9 @@ export default function PaginaAmigo() {
   const navigate = useNavigate()
   const { guardado } = useAmigos()
   const juntos = useJuntos()
-  const [aberto, setAberto] = useState<'remover' | 'bloquear' | 'denunciar' | 'desafiar' | null>(
-    null,
-  )
+  const [aberto, setAberto] = useState<
+    'remover' | 'bloquear' | 'denunciar' | 'desafiar' | 'combinar' | null
+  >(null)
   const [ocupado, setOcupado] = useState(false)
   const amigo = guardado?.lista.find((a) => a.uid === uid && a.situacao === 'amigo')
 
@@ -115,6 +116,9 @@ export default function PaginaAmigo() {
               <Handshake aria-hidden /> Desafiar
             </Button>
           )}
+          <Button variant="secondary" size="lg" onClick={() => setAberto('combinar')}>
+            <CalendarPlus aria-hidden /> Combinar treino
+          </Button>
         </div>
       )}
 
@@ -136,6 +140,14 @@ export default function PaginaAmigo() {
           aoFechar={fechar}
           amigo={amigo}
           minhaMeta={juntos.perfil.diasPorSemana}
+        />
+      )}
+      {juntos && (
+        <FolhaCombinar
+          aberta={aberto === 'combinar'}
+          aoFechar={fechar}
+          amigo={amigo}
+          dados={juntos}
         />
       )}
       <Confirmar

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
 import { atualizarAmigos, useAmigos } from '@/app/useAmigos'
 import { useJuntos } from '@/app/useJuntos'
+import { SecaoCombinados } from '@/components/amigos/Combinados'
 import { SecaoDesafios } from '@/components/amigos/Desafios'
 import { EntradaAmigos } from '@/components/amigos/EntradaAmigos'
 import { FolhaAjustes, FolhaConvidar, FolhaPedido } from '@/components/amigos/FolhasAmigos'
@@ -89,6 +90,7 @@ export default function Amigos() {
       {cartao && (
         <div className="flex flex-col gap-3">
           {juntos && <SecaoDesafios dados={juntos} />}
+          {juntos && <SecaoCombinados dados={juntos} />}
           {recebidos.length > 0 && (
             <section className="cartao p-4" aria-labelledby="titulo-pedidos">
               <h2 id="titulo-pedidos" className="text-heading">

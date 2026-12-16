@@ -62,7 +62,7 @@ const DO_COMBINADO: Partial<Record<CodigoErro, string>> = {
   limite: 'São até 5 treinos combinados por pessoa.',
   inexistente: 'Esse treino não está mais de pé.',
   repetido: 'Vocês já combinaram nesse dia.',
-  tarde: 'Esse dia já passou.',
+  tarde: 'Esse horário já passou.',
 }
 
 export function mensagemJuntos(erro: unknown, sobre: 'desafio' | 'combinado'): string {
