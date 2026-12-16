@@ -100,6 +100,8 @@ describe('cartão público', () => {
     expect(visualConhecido({ cabeca: 'coroa', mao: 'espada-9', corpo: 'coroa' })).toEqual({
       cabeca: 'coroa',
     })
+    expect(visualConhecido({ cenario: 'cenario-lago' })).toEqual({ cenario: 'cenario-lago' })
+    expect(visualConhecido({ cenario: 'cenario-vulcao' })).toEqual({})
     expect(visualConhecido('lixo')).toEqual({})
   })
 })

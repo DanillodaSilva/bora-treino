@@ -32,7 +32,7 @@ const LISTA: Amigo[] = [
     'Juliana',
     'Pipoca',
     6,
-    { cabeca: 'bone-vermelho', corpo: 'camiseta-azul' },
+    { cabeca: 'bone-vermelho', corpo: 'camiseta-azul', cenario: 'cenario-praia' },
     {
       dias: 3,
       treinouHoje: true,

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { atualizarAmigos, useAmigos } from '@/app/useAmigos'
 import { PontosSemana, SeloHoje, Sequencia } from '@/components/amigos/PecasAmigo'
 import { Capi } from '@/components/capi/Capi'
+import { Cena, temCenario } from '@/components/capi/cenarios'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { Folha } from '@/components/shared/Folha'
 import { TopoPilha } from '@/components/shared/TopoPilha'
@@ -27,6 +28,17 @@ export default function PaginaAmigo() {
   if (!amigo) return <Navigate to="/amigos" replace />
   const { uid: alvo, apelido, estagio } = amigo
   const fechar = () => setAberto(null)
+  const { cenario } = amigo.visual
+  const capi = (
+    <Capi
+      estagio={estagio}
+      humor={amigo.treinouHoje ? 'orgulhosa' : 'feliz'}
+      tamanho={temCenario(cenario) ? 168 : 190}
+      nome={amigo.capi}
+      itens={amigo.visual}
+      className="relative"
+    />
+  )
 
   async function fazer(acao: () => Promise<void>, pronto: string) {
     setOcupado(true)
@@ -56,14 +68,14 @@ export default function PaginaAmigo() {
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-[max(20px,env(safe-area-inset-bottom))]">
       <TopoPilha titulo={apelido} aoVoltar={() => navigate(-1)} />
 
-      <section className="cartao flex flex-col items-center gap-1 p-4 text-center">
-        <Capi
-          estagio={estagio}
-          humor={amigo.treinouHoje ? 'orgulhosa' : 'feliz'}
-          tamanho={190}
-          nome={amigo.capi}
-          itens={amigo.visual}
-        />
+      <section className="cartao flex flex-col items-center gap-1 overflow-hidden p-4 text-center">
+        {temCenario(cenario) ? (
+          <Cena id={cenario} className="-mx-4 -mt-4 mb-2 h-[200px] w-[calc(100%+32px)]">
+            {capi}
+          </Cena>
+        ) : (
+          capi
+        )}
         <h2 className="max-w-full truncate text-title">{amigo.capi}</h2>
         <p className="text-label text-muted-foreground">
           {NOMES_ESTAGIO[Math.min(estagio, NOMES_ESTAGIO.length - 1)]}
