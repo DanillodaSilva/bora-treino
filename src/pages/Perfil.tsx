@@ -35,6 +35,7 @@ import { MedalhaIcone } from '@/components/motivacao/MedalhaIcone'
 import { MEDALHAS } from '@/dominio/medalhas'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
+import { Cena, temCenario } from '@/components/capi/cenarios'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { FolhaMandarFicha } from '@/components/fichas/FolhaMandarFicha'
 import { CartaoConta } from '@/components/shared/CartaoConta'
@@ -116,22 +117,35 @@ export default function Perfil() {
     missoes?.recompensas,
   )
 
+  const visual = visualValido(perfil.visual, perfil.compras)
+  const capi = (
+    <Capi
+      estagio={mascote.estagio}
+      humor={mascote.humor}
+      estreia={estreia}
+      tamanho={temCenario(visual.cenario) ? 168 : 96}
+      nome={perfil.nomeMascote}
+      itens={visual}
+      className={temCenario(visual.cenario) ? 'relative' : '-my-2 shrink-0'}
+    />
+  )
+
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pt-[max(20px,env(safe-area-inset-top))] pb-28">
       <h1 className="mb-3 text-title">Perfil</h1>
       <CartaoConta />
 
-      <section className="cartao flex flex-col gap-3 p-4" aria-labelledby="titulo-mascote">
+      <section
+        className="cartao mt-3 flex flex-col gap-3 overflow-hidden p-4"
+        aria-labelledby="titulo-mascote"
+      >
+        {temCenario(visual.cenario) && (
+          <Cena id={visual.cenario} className="-mx-4 -mt-4 h-[200px]">
+            {capi}
+          </Cena>
+        )}
         <div className="flex items-center gap-3">
-          <Capi
-            estagio={mascote.estagio}
-            humor={mascote.humor}
-            estreia={estreia}
-            tamanho={96}
-            nome={perfil.nomeMascote}
-            itens={visualValido(perfil.visual, perfil.compras)}
-            className="-my-2 shrink-0"
-          />
+          {!temCenario(visual.cenario) && capi}
           <div className="min-w-0 flex-1">
             <h2 id="titulo-mascote" className="truncate text-heading">
               {perfil.nomeMascote}

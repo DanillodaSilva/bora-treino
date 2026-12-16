@@ -110,6 +110,11 @@ export function diaDoMes(data: DataISO): number {
   return deISO(data).getDate()
 }
 
+export function diaEMes(data: DataISO): string {
+  const dia = diaDoMes(data)
+  return `${dia === 1 ? '1º' : dia} de ${nomeDoMes(data)}`
+}
+
 export const NOMES_DIAS: Record<DiaSemana, { curto: string; longo: string }> = {
   1: { curto: 'Seg', longo: 'Segunda' },
   2: { curto: 'Ter', longo: 'Terça' },
