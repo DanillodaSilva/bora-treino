@@ -21,7 +21,7 @@ function config(): ConfigRegistroRapido {
 
 async function seriesEmAndamento() {
   const sessao = await sessaoEmAndamento()
-  return sessao ? db.series.where('sessaoId').equals(sessao.id).toArray() : []
+  return sessao ? [sessao, ...(await db.series.where('sessaoId').equals(sessao.id).toArray())] : []
 }
 
 let fila: Promise<unknown> = Promise.resolve()

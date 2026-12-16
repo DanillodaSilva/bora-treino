@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { db, type GuardaAmigos } from '@/db/banco'
 import { recompensasDoBanco } from '@/db/missoes'
 import { montarCartao, type CartaoPublico } from '@/dominio/amigos'
+import { comLinhas } from '@/dominio/linhaDeCarga'
 import { agora, hojeISO } from '@/dominio/datas'
 import { calcularMascote } from '@/dominio/mascote'
 import { mensagemAmigos, nuvemAmigos } from '@/nuvem/amigos'
@@ -45,7 +46,13 @@ async function cartaoDoBanco(): Promise<CartaoPublico | null> {
     recompensasDoBanco(),
   ])
   const base = { sessoes, diasPorSemana: perfil.diasPorSemana }
-  const { estagio } = calcularMascote({ ...base, series, treinos: [], agora: agora(), missoes })
+  const { estagio } = calcularMascote({
+    ...base,
+    series: comLinhas(sessoes, series, perfil),
+    treinos: [],
+    agora: agora(),
+    missoes,
+  })
   return montarCartao({
     ...base,
     capi: perfil.nomeMascote,

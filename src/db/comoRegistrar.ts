@@ -3,6 +3,7 @@ import { alvoDeTempo, formatoDaSerie, SEGUNDOS_MAX, SEGUNDOS_MIN } from '@/domin
 import { saldoDaLoja } from '@/dominio/loja'
 import { ganhosPorDia } from '@/dominio/mascote'
 import { seriesConvertidas, type EscolhaRegistro, type Mudanca } from '@/dominio/comoRegistrar'
+import { comLinhas, partesDaLinha } from '@/dominio/linhaDeCarga'
 import { volumeDaSerie } from '@/dominio/progressao'
 import { formatoDoRegistro } from '@/dominio/unidades'
 import { SEM_FORMATO, valoresDasSeries } from '@/dominio/valoresSerie'
@@ -15,7 +16,7 @@ import {
   pesoDaData,
   salvarPesagem,
   sessaoEmAndamento,
-  ultimasSeriesDaChave,
+  ultimasSeriesDaLinha,
 } from './repositorios'
 
 export async function seriesFeitasDaChave(chave: string): Promise<Serie[]> {
@@ -49,7 +50,12 @@ async function totais(series: Serie[]) {
     recompensasDoBanco(series),
   ])
   const diasPorSemana = perfil?.diasPorSemana ?? 3
-  const xp = ganhosPorDia({ sessoes, series, diasPorSemana, missoes })
+  const xp = ganhosPorDia({
+    sessoes,
+    series: comLinhas(sessoes, series, perfil),
+    diasPorSemana,
+    missoes,
+  })
   return {
     volumeKg: series.reduce((soma, s) => soma + (s.feita ? volumeDaSerie(s) : 0), 0),
     xp: xp.reduce((soma, g) => soma + g.total, 0),
@@ -81,7 +87,8 @@ function faixaEmSegundos(e: ExercicioPlano, repsEramSegundos: boolean): Partial<
   return { ...faixa, segMin: limitar(e.repsMin ?? e.repsMax), segMax: limitar(e.repsMax) }
 }
 
-export async function salvarComoRegistrar(chave: string, escolha: EscolhaRegistro): Promise<void> {
+export async function salvarComoRegistrar(linha: string, escolha: EscolhaRegistro): Promise<void> {
+  const { chave } = partesDaLinha(linha)
   const tabelas = [db.perfil, db.series, db.sessoes, db.pesagens, db.exercicios]
   await db.transaction('rw', tabelas, async () => {
     if (escolha.pesoHojeKg) {
@@ -104,12 +111,14 @@ export async function salvarComoRegistrar(chave: string, escolha: EscolhaRegistr
         escolha.tempo ? faixaEmSegundos(e, escolha.repsEramSegundos) : faixaDoTipo(false),
       )
     }
-    await definirUnidade(chave, escolha.config, escolha.antigas === 'lastro')
-    await refazerPendentes(chave, escolha)
+    const destino = escolha.config.unidade === 'corpo' ? chave : linha
+    await definirUnidade(destino, escolha.config, escolha.antigas === 'lastro')
+    await refazerPendentes(linha, escolha)
   })
 }
 
-async function refazerPendentes(chave: string, { tempo, config }: EscolhaRegistro): Promise<void> {
+async function refazerPendentes(linha: string, { tempo, config }: EscolhaRegistro): Promise<void> {
+  const { chave } = partesDaLinha(linha)
   const sessao = await sessaoEmAndamento()
   if (!sessao) return
   const pendentes = (await db.series.where('sessaoId').equals(sessao.id).toArray())
@@ -127,7 +136,7 @@ async function refazerPendentes(chave: string, { tempo, config }: EscolhaRegistr
   }
   const valores = valoresDasSeries(
     { ...base, tipo: tempo ? 'tempo' : 'reps', segMax: alvoDeTempo(plano) },
-    await ultimasSeriesDaChave(chave, sessao.id, formatoDoRegistro(config.unidade, tempo)),
+    await ultimasSeriesDaLinha(linha, sessao.id, formatoDoRegistro(config.unidade, tempo)),
     config,
     { quantidade: pendentes.length, pesoKg: await pesoDaData(sessao.data) },
   )

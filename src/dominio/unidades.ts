@@ -2,6 +2,7 @@ import type { ConfigUnidade, Perfil, Serie, Unidade } from '@/tipos'
 import { cargaDoCorpo } from './corpoNaSerie'
 import { fmtAjuste, fmtCarga, fmtPlacas } from './formatos'
 import { ajusteDaSerie, formatoDaSerie, type FormatoSerie } from './formatoSerie'
+import { partesDaLinha } from './linhaDeCarga'
 import type { PlanoBase } from './progressao'
 
 export const KG: ConfigUnidade = { unidade: 'kg', kgPorPlaca: null }
@@ -43,9 +44,13 @@ export function unidadeDaCarga(config: ConfigUnidade, tempo: boolean): ConfigUni
 
 export function configDaChave(
   perfil: Pick<Perfil, 'unidades'> | null | undefined,
-  chave: string,
+  linha: string,
 ): ConfigUnidade {
-  return perfil?.unidades?.[chave] ?? KG
+  const { chave, academiaId } = partesDaLinha(linha)
+  const propria = perfil?.unidades?.[linha]
+  const herdada = perfil?.unidades?.[chave] ?? KG
+  if (propria || !academiaId) return propria ?? herdada
+  return herdada.unidade === 'placa' ? { ...herdada, kgPorPlaca: null } : herdada
 }
 
 export function valorNaUnidade(serie: ComCarga, unidade: Unidade): number | null {

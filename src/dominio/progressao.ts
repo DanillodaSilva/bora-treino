@@ -1,5 +1,6 @@
 import { somarDias, somarMeses } from './datas'
 import { fmtAjuste, fmtCarga, fmtTempo, numeroCarga } from './formatos'
+import { linhaDe } from './linhaDeCarga'
 import {
   ajusteDaSerie,
   formatoDaSerie,
@@ -261,6 +262,7 @@ export interface SerieHistorico extends SerieFeita {
   leve?: boolean
   sessaoId: string
   chave: string
+  linha?: string
   ordem: number
 }
 
@@ -328,16 +330,16 @@ function calcularHistorico(
     .sort((a, b) => a.data.localeCompare(b.data) || (a.inicio ?? '').localeCompare(b.inicio ?? ''))
   const formatoPorChave = new Map<string, FormatoSerie>()
   for (const sessao of ordenadas) {
-    for (const s of porSessao.get(sessao.id)!) formatoPorChave.set(s.chave, formatoDaSerie(s))
+    for (const s of porSessao.get(sessao.id)!) formatoPorChave.set(linhaDe(s), formatoDaSerie(s))
   }
   const maximos = new Map<string, Maximos>()
   const resultado = new Map<string, PontoExercicio[]>()
   for (const sessao of ordenadas) {
     const porChave = new Map<string, SerieHistorico[]>()
     for (const s of porSessao.get(sessao.id)!) {
-      const lista = porChave.get(s.chave) ?? []
+      const lista = porChave.get(linhaDe(s)) ?? []
       lista.push(s)
-      porChave.set(s.chave, lista)
+      porChave.set(linhaDe(s), lista)
     }
     for (const [chave, lista] of porChave) {
       const formato = formatoPorChave.get(chave)!

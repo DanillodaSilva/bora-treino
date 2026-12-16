@@ -1,4 +1,5 @@
 import { hojeISO } from '@/dominio/datas'
+import { comLinhas } from '@/dominio/linhaDeCarga'
 import { estadoMissoes, sementeMissoes, type RecompensaMissao } from '@/dominio/missoes'
 import { useConta } from '@/nuvem/conta'
 import type { Serie } from '@/tipos'
@@ -18,7 +19,7 @@ export async function recompensasDoBanco(outrasSeries?: Serie[]): Promise<Recomp
   const uid = useConta.getState().usuario?.uid
   return estadoMissoes(sementeMissoes(uid, perfil.criadoEm), perfil.missoesDesde, hojeISO(), {
     sessoes,
-    series,
+    series: comLinhas(sessoes, series, perfil),
     pesagens,
     treinos,
     trocas: perfil.trocasDeDia,

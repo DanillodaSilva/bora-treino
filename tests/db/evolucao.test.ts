@@ -19,7 +19,7 @@ import {
   marcarSerie,
   pegarItem,
   seriesDaSessao,
-  ultimasSeriesDaChave,
+  ultimasSeriesDaLinha,
 } from '@/db/repositorios'
 import { definirRelogio, hojeISO, somarDias } from '@/dominio/datas'
 import { metasAtivas } from '@/dominio/metas'
@@ -141,7 +141,7 @@ describe('semana leve e recomeço', () => {
     const leve = await abrir()
     for (const s of await doSupino(leve)) await marcarSerie(s.id, true)
     await concluirSessao(leve.id)
-    expect((await ultimasSeriesDaChave(SUPINO))[0].cargaKg).toBe(57.5)
+    expect((await ultimasSeriesDaLinha(SUPINO))[0].cargaKg).toBe(57.5)
     definirRelogio(`${somarDias(HOJE, 7)}T18:40:00`)
     const normal = await doSupino(await abrir())
     expect(normal.map((s) => s.cargaKg)).toEqual([57.5, 57.5, 57.5, 57.5])

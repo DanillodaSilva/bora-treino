@@ -13,7 +13,13 @@ import type {
 } from '@/tipos'
 import { db } from './banco'
 import { empacotar, lerPacote } from './pacotes'
-import { fichaAtiva, seriesAnterioresDaChave, ultimasSeriesDaChave } from './repositorios'
+import { comLinhas } from '@/dominio/linhaDeCarga'
+import {
+  fichaAtiva,
+  seriesAnterioresDaLinha,
+  textoDaPrimeiraVez,
+  ultimasSeriesDaLinha,
+} from './repositorios'
 
 export function useEstadoSync() {
   return useLiveQuery(async () => (await db.sync.get('estado')) ?? null, [])
@@ -58,7 +64,7 @@ export function useFichaAtiva(): FichaCompleta | null | undefined {
 
 export interface Historico {
   sessoes: Sessao[]
-  series: Serie[]
+  series: (Serie & { linha?: string })[]
 }
 
 let ultimoHistorico: { assinatura: string; valor: Historico } | null = null
@@ -76,7 +82,13 @@ async function lerHistorico(): Promise<Historico> {
   const paraEmpacotar = faltam.filter((id) => concluidas.has(id))
   if (paraEmpacotar.length) setTimeout(() => void empacotar(paraEmpacotar), 0)
 
+  const perfil = await db.perfil.get('perfil')
+  const linhas = perfil?.academias?.length
+    ? JSON.stringify([perfil.academias, perfil.cargaPorAcademia, perfil.unidades])
+    : ''
+
   const assinatura = [
+    linhas,
     JSON.stringify(sessoes),
     pacotes.map((p) => p?.versao ?? '').join(','),
     JSON.stringify(cruas),
@@ -90,7 +102,8 @@ async function lerHistorico(): Promise<Historico> {
     if (lista) lista.push(s)
     else porSessao.set(s.sessaoId, [s])
   }
-  const series = ids.flatMap((id) => porSessao.get(id) ?? [])
+  const todas: Historico['series'] = ids.flatMap((id) => porSessao.get(id) ?? [])
+  const series = comLinhas(sessoes, todas, perfil)
   ultimoHistorico = { assinatura, valor: { sessoes, series } }
   return ultimoHistorico.valor
 }
@@ -169,6 +182,7 @@ export function useTemSeries(chave: string): boolean | undefined {
 export interface HistoricoChave {
   ultima: Serie[]
   anteriores: Serie[]
+  primeiraVez: string | null
 }
 
 async function lerHistoricoChaves(
@@ -176,10 +190,12 @@ async function lerHistoricoChaves(
   lista: string,
 ): Promise<Record<string, HistoricoChave>> {
   const resultado: Record<string, HistoricoChave> = {}
-  for (const chave of lista ? lista.split('|') : []) {
-    resultado[chave] = {
-      ultima: await ultimasSeriesDaChave(chave, sessaoId),
-      anteriores: await seriesAnterioresDaChave(chave, sessaoId),
+  for (const linha of lista ? lista.split('|') : []) {
+    const anteriores = await seriesAnterioresDaLinha(linha, sessaoId)
+    resultado[linha] = {
+      ultima: await ultimasSeriesDaLinha(linha, sessaoId),
+      anteriores,
+      primeiraVez: anteriores.length ? null : await textoDaPrimeiraVez(linha, sessaoId),
     }
   }
   return resultado
@@ -187,10 +203,10 @@ async function lerHistoricoChaves(
 
 export function useHistoricoChaves(
   sessaoId: string | undefined,
-  chaves: string[],
+  linhas: string[],
   versao = 0,
 ): Record<string, HistoricoChave> | undefined {
-  const lista = [...new Set(chaves)].sort().join('|')
+  const lista = [...new Set(linhas)].sort().join('|')
   const [lido, setLido] = useState<{
     sessaoId: string
     lista: string

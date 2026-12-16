@@ -1,3 +1,4 @@
+import { academiaDoTreino, academiasVisiveis } from '@/dominio/academias'
 import { pctDoCorpo, pesoNaData } from '@/dominio/corpoNaSerie'
 import { agora as relogio, diferencaDias, hojeISO } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
@@ -5,6 +6,7 @@ import { formatoDaSerie, limitarSegundos } from '@/dominio/formatoSerie'
 import { noCatalogo } from '@/dominio/equivalentes'
 import { grupoAutomatico } from '@/dominio/grupos'
 import { semanaLeveEm } from '@/dominio/estagnacao'
+import { linhaDeCarga, planoNaLinha } from '@/dominio/linhaDeCarga'
 import {
   chavesDoRetrato,
   chaveUltimas,
@@ -19,9 +21,10 @@ import { cargaDaSerie, configDaChave, type CargaGravada } from '@/dominio/unidad
 import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import { registroRapido, type EntradaRapida } from '@/nativo/registroRapido'
 import type { ConfigUnidade, ExercicioPlano, Serie, Sessao, Treino } from '@/tipos'
+import { academiaParaTreinar } from './academias'
 import { db } from './banco'
 import {
-  contextoDaChave,
+  contextoDaLinha,
   copiarParaPendentes,
   fichaAtiva,
   montarSeriesDoPlano,
@@ -55,6 +58,11 @@ export async function carregarEstadoRetrato(
   const seriesSessao = sessao ? await db.series.where('sessaoId').equals(sessao.id).toArray() : []
   const sessoesHoje = await db.sessoes.where('data').equals(hojeISO(agora)).toArray()
   const perfil = await db.perfil.get('perfil')
+  const academia = sessao
+    ? academiaDoTreino(perfil, sessao.academiaId)
+    : await academiaParaTreinar()
+  const linhaDa = (chave: string) => linhaDeCarga(perfil, chave, academia?.id)
+  const chaves = new Set([...exercicios, ...seriesSessao].map((e) => e.chave))
   const base = {
     ...config,
     sessao,
@@ -62,15 +70,24 @@ export async function carregarEstadoRetrato(
     sessoesHoje,
     treinos,
     trocas: perfil?.trocasDeDia,
-    exercicios,
-    unidades: perfil?.unidades,
+    exercicios: exercicios.map((e) => planoNaLinha(perfil, e, linhaDa(e.chave))),
+    unidades: Object.fromEntries(
+      [...chaves].map((chave) => [chave, configDaChave(perfil, linhaDa(chave))]),
+    ),
     semanasLeves: perfil?.semanasLeves,
+    academia: academia && { id: academia.id, nome: academia.nome },
+    academias: academiasVisiveis(perfil).length,
   }
   const contextos = new Map<string, ContextoDaChave>()
   for (const { chave, formato } of chavesDoRetrato(base)) {
     contextos.set(
       chaveUltimas(chave, formato),
-      await contextoDaChave(chave, configDaChave(perfil, chave), formato, sessao?.id),
+      await contextoDaLinha(
+        linhaDa(chave),
+        configDaChave(perfil, linhaDa(chave)),
+        formato,
+        sessao?.id,
+      ),
     )
   }
   return { ...base, contextos }
@@ -143,12 +160,17 @@ export async function aplicarPendentes(
   }
   const validas = ordenadas.filter((e) => valida(e, hoje))
   const perfil = await db.perfil.get('perfil')
+  const daqui = (await academiaParaTreinar())?.id ?? null
+  const academiaDa = (e: EntradaRapida) => e.iniciarSessao?.academiaId ?? daqui
   const planejadas = new Map<string, Serie[]>()
   for (const e of validas) {
     const treinoId = e.iniciarSessao?.treinoId
     if (!treinoId || planejadas.has(e.sessaoId) || (await db.sessoes.get(e.sessaoId))) continue
     const planos = await db.exercicios.where('treinoId').equals(treinoId).toArray()
-    planejadas.set(e.sessaoId, await montarSeriesDoPlano(e.sessaoId, planos, e.data))
+    planejadas.set(
+      e.sessaoId,
+      await montarSeriesDoPlano(e.sessaoId, planos, e.data, false, academiaDa(e)),
+    )
   }
   const pesagens = await db.pesagens.toArray()
   const aplicadas: string[] = []
@@ -175,6 +197,7 @@ export async function aplicarPendentes(
             fim: null,
             sensacao: null,
             notas: null,
+            ...(academiaDa(e) && { academiaId: academiaDa(e) }),
           }
           await db.sessoes.add(sessao)
           const linhas = planejadas.get(e.sessaoId) ?? []
@@ -185,8 +208,10 @@ export async function aplicarPendentes(
       const nome = e.nomeExercicio.trim().slice(0, NOME_MAXIMO_FILA)
       const chave = normalizarNome(e.chave) || normalizarNome(nome)
       const tempo = typeof e.segundos === 'number'
+      const { academiaId } = (await db.sessoes.get(sessaoId))!
+      const config = configDaChave(perfil, linhaDeCarga(perfil, chave, academiaId))
       const valores = {
-        ...cargaDaEntrada(e, configDaChave(perfil, chave), pesoNaData(pesagens, e.data)),
+        ...cargaDaEntrada(e, config, pesoNaData(pesagens, e.data)),
         reps: tempo ? null : limitarReps(e.reps),
         ...(tempo && { segundos: limitarSegundos(e.segundos!) }),
         ...(tempo && !e.cargaKg && { cargaKg: null, placas: null }),

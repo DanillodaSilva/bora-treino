@@ -1,6 +1,7 @@
-import type { ConfigUnidade, DataISO, ExercicioPlano, Perfil, SemanaLeve } from '@/tipos'
+import type { ConfigUnidade, DataISO, ExercicioPlano, Id, Perfil, SemanaLeve } from '@/tipos'
 import { diferencaDias, somarDias } from './datas'
 import { ehComposto } from './equivalentes'
+import { linhaDeCarga, planoNaLinha, type PerfilDasLinhas } from './linhaDeCarga'
 import { melhor1rm, pontosFirmes, type HistoricoDaMeta } from './metas'
 import { historicoPorChave, type PontoExercicio } from './progressao'
 
@@ -51,23 +52,28 @@ export interface ExercicioParado {
 export function exerciciosParados(
   planos: ExercicioPlano[],
   { sessoes, series }: HistoricoDaMeta,
-  perfil: Pick<Perfil, 'estagnacaoIgnorada' | 'semanasLeves'> | null | undefined,
+  perfil:
+    | (Pick<Perfil, 'estagnacaoIgnorada' | 'semanasLeves'> & Partial<NonNullable<PerfilDasLinhas>>)
+    | null
+    | undefined,
   hoje: DataISO,
+  academiaId?: Id | null,
 ): ExercicioParado[] {
   const historico = historicoPorChave(sessoes, series)
   const porChave = new Map<string, ExercicioPlano[]>()
   for (const p of planos) porChave.set(p.chave, [...(porChave.get(p.chave) ?? []), p])
   return [...porChave]
     .flatMap(([chave, iguais]) => {
-      const pontos = historico.get(chave) ?? []
+      const linha = linhaDeCarga(perfil, chave, academiaId)
+      const pontos = historico.get(linha) ?? []
       if (iguais[0].tipo === 'tempo' || pontos.at(-1)?.formato) return []
       const parado = exercicioParado({
         pontos,
         hoje,
-        ignoradaEm: perfil?.estagnacaoIgnorada?.[chave],
+        ignoradaEm: perfil?.estagnacaoIgnorada?.[linha],
         semanaLeve: !!semanaLeveEm(perfil?.semanasLeves, chave, hoje),
         mudouEm: iguais
-          .map((p) => p.recomecarCom?.desde ?? '')
+          .map((p) => planoNaLinha(perfil, p, linha).recomecarCom?.desde ?? '')
           .sort()
           .at(-1),
       })

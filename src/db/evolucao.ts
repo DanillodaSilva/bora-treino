@@ -3,8 +3,9 @@ import { noCatalogo } from '@/dominio/equivalentes'
 import { DIAS_SEMANA_LEVE, type Faixa } from '@/dominio/estagnacao'
 import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
+import { metaDaAcademia } from '@/dominio/linhaDeCarga'
 import { MAX_METAS, metasAtivas } from '@/dominio/metas'
-import type { DataISO, ExercicioPlano, MetaCarga, Perfil } from '@/tipos'
+import type { DataISO, ExercicioPlano, Id, MetaCarga, Perfil } from '@/tipos'
 import { db, novoId } from './banco'
 import { chaveEhTempo, faixaDoTipo, fichaAtiva, ligarPesoDoCorpo } from './repositorios'
 
@@ -20,14 +21,17 @@ async function mudarPerfil(mudar: (perfil: Perfil) => Partial<Perfil> | null): P
 
 export type DadosDaMeta = Pick<
   MetaCarga,
-  'chave' | 'nome' | 'tipo' | 'alvo' | 'reps' | 'ate' | 'inicio'
+  'chave' | 'nome' | 'tipo' | 'alvo' | 'reps' | 'ate' | 'inicio' | 'academiaId'
 >
 
 export async function salvarMeta(dados: DadosDaMeta): Promise<'salva' | 'limite'> {
   const em = agora().toISOString()
-  const salvou = await mudarPerfil(({ metasCarga = [] }) => {
+  const salvou = await mudarPerfil((perfil) => {
+    const { metasCarga = [] } = perfil
     const ativas = metasAtivas(metasCarga)
-    const atual = ativas.find((m) => m.chave === dados.chave)
+    const atual = ativas.find(
+      (m) => m.chave === dados.chave && metaDaAcademia(perfil, m, dados.academiaId),
+    )
     if (!atual && ativas.length >= MAX_METAS) return null
     const inicio = atual?.tipo === dados.tipo ? Math.min(atual.inicio, dados.inicio) : dados.inicio
     const meta: MetaCarga = {
@@ -50,11 +54,11 @@ export async function marcarMetaApagada(id: string, apagada: boolean): Promise<v
   }))
 }
 
-export async function ignorarEstagnacao(chave: string, desde: DataISO | null): Promise<void> {
+export async function ignorarEstagnacao(linha: string, desde: DataISO | null): Promise<void> {
   await mudarPerfil(({ estagnacaoIgnorada }) => {
     const ignorada = { ...estagnacaoIgnorada }
-    if (desde) ignorada[chave] = desde
-    else delete ignorada[chave]
+    if (desde) ignorada[linha] = desde
+    else delete ignorada[linha]
     return { estagnacaoIgnorada: ignorada }
   })
 }
@@ -93,6 +97,7 @@ export async function mudarRepeticoes(
   plano: ExercicioPlano,
   { min, max }: Faixa,
   valor: number,
+  academiaId: Id | null = null,
 ): Promise<ExercicioPlano[]> {
   const hoje = hojeISO()
   const desde = (await treinouHoje(plano.chave, hoje)) ? somarDias(hoje, 1) : hoje
@@ -105,7 +110,7 @@ export async function mudarRepeticoes(
       repsMin: min,
       repsMax: max,
       repsTexto: null,
-      recomecarCom: { valor, desde },
+      recomecarCom: { valor, desde, ...(academiaId && { academiaId }) },
     })),
   )
   return iguais

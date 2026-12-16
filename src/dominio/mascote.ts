@@ -1,4 +1,5 @@
 import type { DataISO, EstadoMascote, Humor, Serie, Sessao, TrocaDeDia } from '@/tipos'
+import { linhaDe } from './linhaDeCarga'
 import { diferencaDias, hojeISO, inicioSemana, somarDias } from './datas'
 import { diasPlanejados, temTreinoNaData, type TreinoDaAgenda } from './plano'
 import { semanasSeguidas } from './semanas'
@@ -34,7 +35,7 @@ type SerieBaseXp = Pick<
   | 'ajusteKg'
   | 'segundos'
   | 'quedas'
->
+> & { linha?: string }
 
 export interface EntradaMascote {
   sessoes: SessaoBase[]
@@ -76,8 +77,8 @@ export function sessoesComRecorde(sessoes: SessaoBase[], series: SerieBaseXp[]):
   const concluidas = sessoes.filter((s) => s.status === 'concluida').sort(ordemSessao)
   for (const sessao of concluidas) {
     const feitas = porSessao.get(sessao.id) ?? []
-    if (feitas.some((s) => ehRecordeSobre(s, maximos.get(s.chave)))) comRecorde.add(sessao.id)
-    for (const s of feitas) maximos.set(s.chave, somarMaximos(maximos.get(s.chave), s))
+    if (feitas.some((s) => ehRecordeSobre(s, maximos.get(linhaDe(s))))) comRecorde.add(sessao.id)
+    for (const s of feitas) maximos.set(linhaDe(s), somarMaximos(maximos.get(linhaDe(s)), s))
   }
   return comRecorde
 }
@@ -254,15 +255,15 @@ export function recordesDaSessao<T extends SerieBaseXp>(
   const maximos = new Map<string, Maximos>()
   for (const s of series) {
     if (!s.feita || !anteriores.has(s.sessaoId)) continue
-    maximos.set(s.chave, somarMaximos(maximos.get(s.chave), s))
+    maximos.set(linhaDe(s), somarMaximos(maximos.get(linhaDe(s)), s))
   }
   const resultado: T[] = []
   const melhorPorChave = new Map<string, T>()
   for (const s of series) {
     if (s.sessaoId !== sessaoId || !s.feita) continue
-    if (!ehRecordeSobre(s, maximos.get(s.chave))) continue
-    const atual = melhorPorChave.get(s.chave)
-    melhorPorChave.set(s.chave, atual ? melhorDeDuas(atual, s) : s)
+    if (!ehRecordeSobre(s, maximos.get(linhaDe(s)))) continue
+    const atual = melhorPorChave.get(linhaDe(s))
+    melhorPorChave.set(linhaDe(s), atual ? melhorDeDuas(atual, s) : s)
   }
   resultado.push(...melhorPorChave.values())
   return resultado

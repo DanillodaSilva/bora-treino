@@ -24,7 +24,7 @@ import {
   valorNaUnidade,
 } from './unidades'
 import { semanaLeveEm } from './estagnacao'
-import { prepararSeries } from './prepararSeries'
+import { prepararSeries, textoPrimeiraVez, type OutraAcademia } from './prepararSeries'
 
 export type ModoRegistroRapido = 'andamento' | 'diaTodo'
 
@@ -54,6 +54,7 @@ export interface ExercicioRetrato {
   tipo?: 'tempo'
   conjunto?: string | null
   noLugarDe?: string
+  primeiraVez?: true
   ultima: string | null
   series: SerieRetrato[]
 }
@@ -69,6 +70,7 @@ export interface OutroRetrato {
   cargaKg: number | null
   reps: number | null
   segundos?: number | null
+  primeiraVez?: true
   ultima: string | null
 }
 
@@ -79,6 +81,8 @@ export interface Retrato {
   ativo: boolean
   sessao: { id: string; treinoId: string | null; nomeTreino: string; provisoria: boolean } | null
   treino: { id: string; letra: string; nome: string } | null
+  academia?: { id: string; nome: string }
+  academias?: number
   exercicios: ExercicioRetrato[]
   outros: OutroRetrato[]
 }
@@ -101,6 +105,7 @@ export interface ContextoDaChave {
   ultimas: Serie[]
   ultimaData: DataISO | null
   reserva: number | null
+  outra?: OutraAcademia | null
 }
 
 export interface EstadoRetrato {
@@ -115,6 +120,8 @@ export interface EstadoRetrato {
   contextos: Map<string, ContextoDaChave>
   semanasLeves?: SemanaLeve[]
   unidades?: Record<string, ConfigUnidade>
+  academia?: { id: string; nome: string } | null
+  academias?: number
 }
 
 function deslocamento(agora: Date): string {
@@ -161,9 +168,13 @@ function marcas({ unidade, tempo }: Registro): { unidade?: Unidade; tipo?: 'temp
   return { ...(tempo && { tipo: 'tempo' }), ...(unidade !== 'kg' && { unidade }) }
 }
 
-function ultimaDe(estado: EstadoRetrato, chave: string, r: Registro): string | null {
-  const anteriores = estado.contextos.get(chaveUltimas(chave, r.formato))?.ultimas ?? []
-  return textoUltima(naUnidade(anteriores, r.unidade), fmtNaUnidade(r.unidade))
+function ultimaDe(estado: EstadoRetrato, chave: string, r: Registro) {
+  const contexto = estado.contextos.get(chaveUltimas(chave, r.formato)) ?? SEM_CONTEXTO
+  if (contexto.outra)
+    return { primeiraVez: true as const, ultima: textoPrimeiraVez(contexto.outra) }
+  return {
+    ultima: textoUltima(naUnidade(contexto.ultimas, r.unidade), fmtNaUnidade(r.unidade)),
+  }
 }
 
 function valoresDoRetrato(s: ValoresSerie, { unidade, tempo }: Registro) {
@@ -241,7 +252,7 @@ function exerciciosDaSessao(estado: EstadoRetrato): SemVez[] {
       ...marcas(registro),
       conjunto: referencia.conjunto ?? null,
       ...(original && { noLugarDe: original }),
-      ultima: ultimaDe(estado, chave, registro),
+      ...ultimaDe(estado, chave, registro),
       series: series.map((s) => ({
         ordem: s.ordem,
         feita: s.feita,
@@ -271,7 +282,7 @@ function exerciciosDoPlano(
       incrementoKg: planoNaUnidade(ex, registro.unidade).incrementoKg,
       ...marcas(registro),
       conjunto: ex.conjunto ?? null,
-      ultima: ultimaDe(estado, ex.chave, registro),
+      ...ultimaDe(estado, ex.chave, registro),
       series: series.map((v, i) => ({
         ordem: i,
         feita: false,
@@ -316,7 +327,7 @@ export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
         incrementoKg: planoNaUnidade(ex, registro.unidade).incrementoKg,
         ...marcas(registro),
         ...sugerida,
-        ultima: ultimaDe(estado, ex.chave, registro),
+        ...ultimaDe(estado, ex.chave, registro),
       }
     }),
   )
@@ -334,6 +345,7 @@ export function montarRetrato(estado: EstadoRetrato, agora: Date): Retrato {
         }
       : null,
     treino: treino ? { id: treino.id, letra: treino.letra, nome: treino.nome } : null,
+    ...(estado.academia && { academia: estado.academia, academias: estado.academias }),
     exercicios: comVez(exercicios),
     outros,
   }

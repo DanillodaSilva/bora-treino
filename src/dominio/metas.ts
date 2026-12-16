@@ -1,4 +1,5 @@
 import type { ConfigUnidade, DataISO, MetaCarga, Serie, TipoMeta } from '@/tipos'
+import { linhaDe } from './linhaDeCarga'
 import { deISO, diferencaDias, nomeDoMes, somarDias } from './datas'
 import { fmtAjuste, fmtCarga, fmtPlacas, fmtTempo } from './formatos'
 import { ajusteDaSerie, formatoDaSerie } from './formatoSerie'
@@ -69,12 +70,14 @@ export function melhor1rm(pontos: PontoExercicio[]): number {
 
 export interface HistoricoDaMeta {
   sessoes: SessaoHistorico[]
-  series: Serie[]
+  series: (Serie & { linha?: string })[]
 }
 
-export function seriesFirmes({ sessoes, series }: HistoricoDaMeta, chave: string): Serie[] {
+export function seriesFirmes({ sessoes, series }: HistoricoDaMeta, linha: string): Serie[] {
   const concluidas = new Set(sessoes.filter((s) => s.status === 'concluida').map((s) => s.id))
-  return series.filter((s) => s.chave === chave && s.feita && !s.leve && concluidas.has(s.sessaoId))
+  return series.filter(
+    (s) => linhaDe(s) === linha && s.feita && !s.leve && concluidas.has(s.sessaoId),
+  )
 }
 
 export function marcaAtual(

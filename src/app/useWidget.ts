@@ -5,6 +5,7 @@ import { recompensasDoBanco } from '@/db/missoes'
 import { db } from '@/db/banco'
 import { fichaAtiva, treinosDaFicha } from '@/db/repositorios'
 import { agora, hojeISO } from '@/dominio/datas'
+import { comLinhas } from '@/dominio/linhaDeCarga'
 import { visualValido } from '@/dominio/loja'
 import { calcularMascote } from '@/dominio/mascote'
 import { montarDadosWidget } from '@/dominio/widget'
@@ -39,7 +40,7 @@ export async function publicarWidget(): Promise<void> {
   const missoes = await recompensasDoBanco()
   const mascote = calcularMascote({
     sessoes,
-    series,
+    series: comLinhas(sessoes, series, perfil),
     diasPorSemana,
     treinos,
     trocas: perfil?.trocasDeDia,

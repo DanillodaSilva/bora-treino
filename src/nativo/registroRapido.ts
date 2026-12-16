@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 export interface InicioSessaoRapida {
   treinoId: string | null
   nomeTreino: string
+  academiaId?: string | null
 }
 
 export interface EntradaRapida {

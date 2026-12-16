@@ -1,4 +1,5 @@
 import type { DataISO, Grupo, Serie, Sessao } from '@/tipos'
+import { linhaDe } from './linhaDeCarga'
 import { diferencaDias, fimMes, inicioMes, somarMeses } from './datas'
 import { diasTreinados } from './estatisticas'
 import { estadoDoXp, ganhosPorDia } from './mascote'
@@ -33,7 +34,8 @@ export const DIAS_DE_AVISO = 7
 type SessaoResumo = Pick<Sessao, 'id' | 'data' | 'tipo' | 'status' | 'inicio' | 'fim'> & {
   cardioMin?: number | null
 }
-type SerieResumo = SerieMusculo & Pick<Serie, 'reps' | 'corpoKg' | 'ajusteKg' | 'segundos'>
+type SerieResumo = SerieMusculo &
+  Pick<Serie, 'reps' | 'corpoKg' | 'ajusteKg' | 'segundos'> & { linha?: string }
 
 export interface EntradaResumo {
   mes: MesISO
@@ -125,7 +127,7 @@ function porChaveEFormato(series: SerieResumo[]): Map<string, SerieResumo[]> {
   for (const s of series) {
     const formato = formatoDaSerie(s)
     if (!s.feita || formato === 'carga') continue
-    const id = `${formato}|${s.chave}`
+    const id = `${formato}|${linhaDe(s)}`
     const lista = mapa.get(id)
     if (lista) lista.push(s)
     else mapa.set(id, [s])
@@ -155,7 +157,7 @@ function recordesSemCarga(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDo
       if (!melhor || !formato || formato === 'carga') return []
       return [
         {
-          chave: melhor.chave,
+          chave: linhaDe(melhor),
           nome: melhor.nomeExercicio,
           texto: textoDaMelhor(melhor),
           alta: altaDoPar(melhor, max[formato] ?? [], formato),
@@ -174,13 +176,13 @@ function recordesDeCarga(antes: SerieResumo[], doMes: SerieResumo[]): RecordeDoM
   const melhores = new Map<string, number>()
   for (const s of antes) {
     const valor = s.feita ? e1rm(s.cargaKg, s.reps) : null
-    if (valor !== null) melhores.set(s.chave, Math.max(valor, melhores.get(s.chave) ?? 0))
+    if (valor !== null) melhores.set(linhaDe(s), Math.max(valor, melhores.get(linhaDe(s)) ?? 0))
   }
   const porChave = new Map<string, SerieResumo[]>()
   for (const s of doMes) {
-    const lista = porChave.get(s.chave)
+    const lista = porChave.get(linhaDe(s))
     if (lista) lista.push(s)
-    else porChave.set(s.chave, [s])
+    else porChave.set(linhaDe(s), [s])
   }
   return [...porChave.entries()]
     .flatMap(([chave, lista]) => {
