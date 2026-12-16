@@ -37,13 +37,12 @@ import { DicaVolume } from '@/components/shared/DicaVolume'
 import { Folha } from '@/components/shared/Folha'
 import { LinhaSerie } from '@/components/shared/LinhaSerie'
 import { OpcaoMenu } from '@/components/shared/OpcaoMenu'
-import { Stepper } from '@/components/shared/Stepper'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { SaidasParado } from '@/components/estagnacao/SaidasParado'
 import { CabecalhoConjunto, RodadasConjunto } from '@/components/sessao/Conjunto'
 import { FolhaPermissaoDescanso } from '@/components/sessao/FolhaPermissaoDescanso'
+import { FolhaNome } from '@/components/sessao/FolhaNome'
 import { FolhaRegistro } from '@/components/sessao/FolhaRegistro'
 import { FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
 import { guiaDoExercicio } from '@/components/capi/treino/guias'
@@ -1056,58 +1055,6 @@ function FolhaConcluir(props: {
           Cancelar treino
         </Button>
       </div>
-    </Folha>
-  )
-}
-
-function FolhaNome(props: {
-  aberta: boolean
-  titulo: string
-  descricao: string
-  acao: string
-  comSeries?: boolean
-  aoFechar: () => void
-  aoSalvar: (nome: string, series: number) => Promise<void>
-}) {
-  const [nome, setNome] = useState('')
-  const [series, setSeries] = useState<number | null>(3)
-  const valido = nome.trim().length >= 2
-  return (
-    <Folha
-      aberta={props.aberta}
-      aoFechar={props.aoFechar}
-      titulo={props.titulo}
-      descricao={props.descricao}
-    >
-      <form
-        className="flex flex-col gap-3 pb-2"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (!valido) return
-          await props.aoSalvar(nome.trim(), series ?? 3)
-          setNome('')
-          setSeries(3)
-          props.aoFechar()
-        }}
-      >
-        <label className="flex flex-col gap-1.5">
-          <span className="text-label">Nome do exercício</span>
-          <Input
-            value={nome}
-            maxLength={60}
-            autoComplete="off"
-            placeholder="Ex.: Rosca martelo"
-            onChange={(e) => setNome(e.target.value)}
-            className="h-12 rounded-campo text-body"
-          />
-        </label>
-        {props.comSeries && (
-          <Stepper rotulo="Séries" valor={series} aoMudar={setSeries} passo={1} min={1} max={10} />
-        )}
-        <Button type="submit" disabled={!valido}>
-          {props.acao}
-        </Button>
-      </form>
     </Folha>
   )
 }

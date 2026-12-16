@@ -1,16 +1,4 @@
-import {
-  Angry,
-  Coins,
-  Frown,
-  Laugh,
-  Meh,
-  Share2,
-  Smile,
-  Sparkles,
-  Target,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react'
+import { Coins, PencilLine, Share2, Sparkles, Target, Trophy } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -21,6 +9,7 @@ import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { falaAleatoria } from '@/components/capi/falas'
 import { FolhaCompartilhar } from '@/components/resumo/FolhaCompartilhar'
+import { SeletorSensacao } from '@/components/sessao/SeletorSensacao'
 import { BarraXp } from '@/components/shared/BarraXp'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
 import { ComemoracaoNivel } from '@/components/shared/ComemoracaoNivel'
@@ -30,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consultas'
 import { atualizarSessao } from '@/db/repositorios'
 import { academiaDoTreino, academiasVisiveis } from '@/dominio/academias'
-import { agora } from '@/dominio/datas'
+import { agora, diaEMes, hojeISO } from '@/dominio/datas'
 import { minutosDoTreino } from '@/dominio/estatisticas'
 import { fmtInteiro, fmtVolume, noExercicio } from '@/dominio/formatos'
 import { formatoDaSerie } from '@/dominio/formatoSerie'
@@ -41,19 +30,9 @@ import { metasBatidas, serieBateMeta, textoDoAlvo } from '@/dominio/metas'
 import { moedasDaSessao } from '@/dominio/moedas'
 import { tituloDoTreino } from '@/dominio/plano'
 import { e1rm, volume } from '@/dominio/progressao'
-import { NOME_SENSACAO, type Sensacao } from '@/dominio/sensacao'
 import { partesDaSerie } from '@/dominio/textoSerie'
 import { configDaChave } from '@/dominio/unidades'
-import { cn } from '@/lib/utils'
 import type { Perfil, Serie } from '@/tipos'
-
-const SENSACOES: { valor: Sensacao; Icone: LucideIcon }[] = [
-  { valor: 1, Icone: Angry },
-  { valor: 2, Icone: Frown },
-  { valor: 3, Icone: Meh },
-  { valor: 4, Icone: Smile },
-  { valor: 5, Icone: Laugh },
-]
 
 function textoDoRecorde(r: Serie & { linha?: string }, perfil: Perfil | null | undefined): string {
   const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, linhaDe(r)))
@@ -148,6 +127,7 @@ export default function ResumoSessao() {
   const vol = volume(series).volumeKg
   const subiu = xp.depois.estagio > xp.antes.estagio
   const checkin = sessao.tipo === 'checkin'
+  const minutos = minutosDoTreino(sessao)
   const nomeMascote = perfil?.nomeMascote ?? 'Capi'
   const visual = visualValido(perfil?.visual, perfil?.compras)
   const metas = metasBatidas(perfil?.metasCarga).filter(
@@ -181,6 +161,11 @@ export default function ResumoSessao() {
           ) : (
             <p className="text-label text-muted-foreground">{academia.nome}</p>
           ))}
+        {sessao.corrigidaEm && (
+          <p className="text-label text-muted-foreground">
+            Corrigido em {diaEMes(hojeISO(new Date(sessao.corrigidaEm)))}
+          </p>
+        )}
       </header>
 
       <div className="flex flex-col gap-3">
@@ -190,10 +175,12 @@ export default function ResumoSessao() {
             className="cartao grid grid-cols-2 gap-2 p-3"
             aria-label="Números do treino"
           >
-            <CartaoNumero
-              rotulo="Duração"
-              valor={<NumeroContando valor={minutosDoTreino(sessao)} formatar={fmtMin} />}
-            />
+            {minutos > 0 && (
+              <CartaoNumero
+                rotulo="Duração"
+                valor={<NumeroContando valor={minutos} formatar={fmtMin} />}
+              />
+            )}
             <CartaoNumero
               rotulo="Séries"
               valor={
@@ -324,36 +311,11 @@ export default function ResumoSessao() {
             Como foi o treino?
           </h2>
           <p className="mb-3 text-label text-muted-foreground">Opcional</p>
-          <div
-            className="grid grid-cols-5 gap-1"
-            role="radiogroup"
-            aria-labelledby="titulo-sensacao"
-          >
-            {SENSACOES.map(({ valor, Icone }) => {
-              const ativo = sessao.sensacao === valor
-              return (
-                <motion.button
-                  key={valor}
-                  type="button"
-                  role="radio"
-                  aria-checked={ativo}
-                  aria-label={NOME_SENSACAO[valor]}
-                  whileTap={{ scale: 0.92 }}
-                  transition={mola}
-                  onClick={() =>
-                    void atualizarSessao(sessao.id, { sensacao: ativo ? null : valor })
-                  }
-                  className={cn(
-                    'flex min-h-16 flex-col items-center justify-center gap-1 rounded-campo text-micro transition-colors',
-                    ativo ? 'bg-primary/14 text-accent-text' : 'text-muted-foreground',
-                  )}
-                >
-                  <Icone className="size-7" strokeWidth={ativo ? 2.25 : 1.75} aria-hidden />
-                  {NOME_SENSACAO[valor]}
-                </motion.button>
-              )
-            })}
-          </div>
+          <SeletorSensacao
+            valor={sessao.sensacao}
+            tituloId="titulo-sensacao"
+            aoMudar={(sensacao) => void atualizarSessao(sessao.id, { sensacao })}
+          />
           <label className="mt-3 flex flex-col gap-1.5">
             <span className="text-label">Notas</span>
             <textarea
@@ -375,6 +337,13 @@ export default function ResumoSessao() {
           onClick={() => setCompartilhando(true)}
         >
           <Share2 aria-hidden /> Compartilhar
+        </Button>
+        <Button
+          size="lg"
+          variant="secondary"
+          onClick={() => navigate(`/sessao/${sessao.id}/editar`, { replace: true })}
+        >
+          <PencilLine aria-hidden /> Corrigir treino
         </Button>
         <Button
           size="lg"

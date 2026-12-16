@@ -179,6 +179,7 @@ export interface Sessao {
   cardioMin?: number | null
   encurtada?: { minutos: MinutosPressa; seriesOriginais: number } | null
   academiaId?: Id | null
+  corrigidaEm?: string
 }
 
 export interface Serie {

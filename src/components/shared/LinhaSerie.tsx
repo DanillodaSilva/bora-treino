@@ -48,6 +48,7 @@ interface Props {
   quedasDaUltimaVez?: Queda[]
   aoAlternar: () => void
   aoMudar: (parcial: Partial<Omit<Serie, 'id'>>) => void
+  aoMarcar?: (feita: boolean) => void
   aoMarcada?: (feita: boolean, segundos?: number) => void
   aoIniciarTempo?: () => void
   aoApagar: () => void
@@ -68,6 +69,7 @@ export function LinhaSerie({
   quedasDaUltimaVez,
   aoAlternar,
   aoMudar,
+  aoMarcar,
   aoMarcada,
   aoIniciarTempo,
   aoApagar,
@@ -85,7 +87,8 @@ export function LinhaSerie({
 
   async function marcar() {
     const feita = !serie.feita
-    await marcarSerie(serie.id, feita)
+    if (aoMarcar) aoMarcar(feita)
+    else await marcarSerie(serie.id, feita)
     if (feita) vibrar.serie()
     aoMarcada?.(feita)
   }

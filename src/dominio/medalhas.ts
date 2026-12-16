@@ -239,6 +239,7 @@ export interface EntradaMedalhas {
   hoje: DataISO
   missoes: SemanaMissoes[]
   xpPorDia: { data: DataISO; total: number }[]
+  vistas?: readonly string[]
 }
 
 interface Marca {
@@ -358,7 +359,7 @@ export function calcularMedalhas(e: EntradaMedalhas): EstadoMedalha[] {
     const marca = marcas[m.id]
     return {
       id: m.id,
-      conquistada: marca.em !== null,
+      conquistada: marca.em !== null || !!e.vistas?.includes(m.id),
       conquistadaEm: marca.em,
       atual: Math.min(marca.atual, m.alvo),
       alvo: m.alvo,

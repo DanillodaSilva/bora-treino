@@ -55,6 +55,7 @@ export function useMedalhas(): EstadoMedalha[] | undefined {
       ...base,
       pesagens,
       hoje,
+      vistas: perfil.medalhasVistas,
       missoes: missoes.historico,
       xpPorDia: ganhosPorDia({ ...base, missoes: missoes.recompensas }),
     })

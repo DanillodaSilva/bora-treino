@@ -34,6 +34,10 @@ function progresso(m: Medalha, e: EstadoMedalha): string {
   return `${fmtInteiro(e.atual)}/${fmtInteiro(e.alvo)}`
 }
 
+function conquista(e: EstadoMedalha): string {
+  return e.conquistadaEm ? `Conquistada em ${dataCompleta(e.conquistadaEm)}` : 'Conquistada'
+}
+
 export default function Medalhas() {
   const navigate = useNavigate()
   const [busca, setBusca] = useSearchParams()
@@ -91,9 +95,7 @@ export default function Medalhas() {
                       onClick={() => abrir(m.id)}
                       className="flex h-full min-h-36 w-full flex-col items-center gap-1.5 rounded-campo bg-card px-1.5 pt-3 pb-2.5 text-center"
                       aria-label={`${m.nome}, ${NOMES_NIVEL[m.nivel]}: ${
-                        e.conquistada && e.conquistadaEm
-                          ? `conquistada em ${dataCompleta(e.conquistadaEm)}`
-                          : `${progresso(m, e)}, bloqueada`
+                        e.conquistada ? conquista(e).toLowerCase() : `${progresso(m, e)}, bloqueada`
                       }`}
                     >
                       <MedalhaIcone nivel={m.nivel} conquistada={e.conquistada} tamanho={52} />
@@ -101,9 +103,11 @@ export default function Medalhas() {
                         {m.nome}
                       </span>
                       <span className="tabular mt-auto text-micro text-muted-foreground">
-                        {e.conquistada && e.conquistadaEm
+                        {e.conquistadaEm
                           ? dataCompleta(e.conquistadaEm)
-                          : progresso(m, e)}
+                          : e.conquistada
+                            ? 'Conquistada'
+                            : progresso(m, e)}
                       </span>
                     </motion.button>
                   </li>
@@ -131,9 +135,7 @@ export default function Medalhas() {
               <div className="min-w-0">
                 <p className="text-body">{aberta.condicao}</p>
                 <p className="mt-1 text-label text-muted-foreground">
-                  {estadoAberto.conquistada && estadoAberto.conquistadaEm
-                    ? `Conquistada em ${dataCompleta(estadoAberto.conquistadaEm)}`
-                    : 'Ainda não conquistada'}
+                  {estadoAberto.conquistada ? conquista(estadoAberto) : 'Ainda não conquistada'}
                 </p>
               </div>
             </div>

@@ -173,6 +173,13 @@ export function noCatalogo(nome: string): ExercicioCatalogo | null {
   return POR_CHAVE.get(chave) ?? POR_CHAVE.get(APELIDOS[chave] ?? '') ?? null
 }
 
+export function buscarNoCatalogo(texto: string, limite = 5): ExercicioCatalogo[] {
+  const busca = normalizarNome(texto)
+  if (busca.length < 2 || POR_CHAVE.has(busca)) return []
+  const palavras = busca.split(' ')
+  return CATALOGO.filter((e) => palavras.every((p) => e.chave.includes(p))).slice(0, limite)
+}
+
 export function ehComposto(nome: string): boolean {
   const padrao = noCatalogo(nome)?.padrao
   return !!padrao && /^(empurrar_|puxar_|agachar$|dobrar_quadril$)/.test(padrao)

@@ -65,6 +65,7 @@ export const router = createBrowserRouter([
           },
           { path: '/sessao/:id', element: <Sessao /> },
           { path: '/sessao/:id/resumo', lazy: pagina(() => import('@/pages/ResumoSessao')) },
+          { path: '/sessao/:id/editar', lazy: pagina(() => import('@/pages/CorrigirSessao')) },
           { path: '/ficha', lazy: pagina(() => import('@/pages/Ficha')) },
           { path: '/ficha/editar', lazy: pagina(() => import('@/pages/FichaEditar')) },
           { path: '/fichas-prontas', lazy: pagina(() => import('@/pages/FichasProntas')) },

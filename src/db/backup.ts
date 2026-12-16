@@ -196,6 +196,7 @@ const sessao = z.object({
     .nullable()
     .optional(),
   academiaId: textoNulo.optional(),
+  corrigidaEm: z.string().optional(),
 })
 
 const serie = z.object({
