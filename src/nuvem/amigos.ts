@@ -9,11 +9,21 @@ import {
   type Situacao,
   visualConhecido,
 } from '@/dominio/amigos'
+import type { Combinado, Desafio, Juntos, NovoCombinado } from '@/dominio/juntos'
 import type { DataISO } from '@/tipos'
 import { ErroDeRede } from './repositorio'
 import { supabase } from './supabase'
 
-export type CodigoErro = 'rede' | 'idade' | 'limite' | 'inexistente' | 'sem_cartao' | 'outro'
+export type CodigoErro =
+  | 'rede'
+  | 'idade'
+  | 'limite'
+  | 'inexistente'
+  | 'repetido'
+  | 'tarde'
+  | 'sem_cartao'
+  | 'sem_juntos'
+  | 'outro'
 
 export class ErroAmigos extends Error {
   readonly codigo: CodigoErro
@@ -30,12 +40,34 @@ const MENSAGENS: Record<CodigoErro, string> = {
   idade: `Amigos é para quem tem ${IDADE_MINIMA} anos ou mais.`,
   limite: 'Vocês chegaram ao limite de amigos ou pedidos.',
   inexistente: 'Esse código não existe mais. Peça um novo.',
+  repetido: 'Vocês já têm um pedido desses.',
+  tarde: 'Já passou da hora.',
   sem_cartao: 'Entre em Amigos primeiro.',
+  sem_juntos: 'Não deu agora. Tente de novo.',
   outro: 'Não deu agora. Tente de novo.',
 }
 
 export function mensagemAmigos(erro: unknown): string {
   return MENSAGENS[erro instanceof ErroAmigos ? erro.codigo : 'outro']
+}
+
+const DO_DESAFIO: Partial<Record<CodigoErro, string>> = {
+  limite: 'São até 3 desafios por pessoa.',
+  inexistente: 'Esse desafio não está mais de pé.',
+  repetido: 'Vocês já têm um desafio aberto.',
+  tarde: 'Esse desafio já ia começar. Mande outro.',
+}
+
+const DO_COMBINADO: Partial<Record<CodigoErro, string>> = {
+  limite: 'São até 5 treinos combinados por pessoa.',
+  inexistente: 'Esse treino não está mais de pé.',
+  repetido: 'Vocês já combinaram nesse dia.',
+  tarde: 'Esse dia já passou.',
+}
+
+export function mensagemJuntos(erro: unknown, sobre: 'desafio' | 'combinado'): string {
+  const textos = sobre === 'desafio' ? DO_DESAFIO : DO_COMBINADO
+  return (erro instanceof ErroAmigos && textos[erro.codigo]) || mensagemAmigos(erro)
 }
 
 export interface Bloqueado {
@@ -58,6 +90,13 @@ export interface NuvemAmigos {
   desbloquear(uid: string): Promise<void>
   bloqueados(): Promise<Bloqueado[]>
   denunciar(uid: string, motivo: Motivo): Promise<void>
+  juntos(hoje: DataISO): Promise<Juntos>
+  desafiar(uid: string, semanas: number, hoje: DataISO): Promise<void>
+  responderDesafio(id: string, aceita: boolean): Promise<void>
+  sairDoDesafio(id: string): Promise<void>
+  combinar(uid: string, novo: NovoCombinado, hoje: DataISO): Promise<void>
+  responderCombinado(id: string, aceita: boolean): Promise<void>
+  cancelarCombinado(id: string): Promise<void>
 }
 
 interface LinhaPessoa {
@@ -76,10 +115,44 @@ interface LinhaAmigo extends LinhaPessoa {
   semanas: number | null
 }
 
-const CONHECIDOS: CodigoErro[] = ['idade', 'limite', 'inexistente', 'sem_cartao']
+interface LinhaDesafio {
+  id: string
+  uid: string
+  pediu: string
+  semanas: number
+  inicio: DataISO
+  aceito: boolean
+  minha_meta: number | null
+  meta_amigo: number | null
+  meus_dias: number[] | null
+  dias_amigo: number[] | null
+}
+
+interface LinhaCombinado {
+  id: string
+  uid: string
+  pediu: string
+  data: DataISO
+  hora: string
+  onde: string | null
+  aceito: boolean
+  os_dois_treinaram: boolean
+}
+
+const CONHECIDOS: CodigoErro[] = [
+  'idade',
+  'limite',
+  'inexistente',
+  'repetido',
+  'tarde',
+  'sem_cartao',
+]
+const FUNCAO_NAO_EXISTE = 'PGRST202'
 
 function paraErro(erro: unknown): ErroAmigos {
   if (erro instanceof ErroAmigos) return erro
+  if ((erro as { code?: unknown } | null)?.code === FUNCAO_NAO_EXISTE)
+    return new ErroAmigos('sem_juntos')
   const mensagem = String((erro as { message?: unknown } | null)?.message ?? '')
   if (erro instanceof TypeError || erro instanceof ErroDeRede || /fetch|network/i.test(mensagem))
     return new ErroAmigos('rede')
@@ -93,6 +166,30 @@ const paraPessoa = (l: LinhaPessoa) => ({
   visual: visualConhecido(l.visual),
 })
 
+const paraDesafio = (l: LinhaDesafio): Desafio => ({
+  id: l.id,
+  uid: l.uid,
+  meu: l.pediu !== l.uid,
+  semanas: l.semanas,
+  inicio: l.inicio,
+  aceito: l.aceito,
+  minhaMeta: l.minha_meta,
+  metaAmigo: l.meta_amigo,
+  meusDias: l.meus_dias ?? [],
+  diasAmigo: l.dias_amigo ?? [],
+})
+
+const paraCombinado = (l: LinhaCombinado): Combinado => ({
+  id: l.id,
+  uid: l.uid,
+  meu: l.pediu !== l.uid,
+  data: l.data,
+  hora: l.hora,
+  onde: l.onde,
+  aceito: l.aceito,
+  osDoisTreinaram: l.os_dois_treinaram,
+})
+
 export class SupabaseAmigos implements NuvemAmigos {
   private readonly cliente: SupabaseClient
 
@@ -100,9 +197,13 @@ export class SupabaseAmigos implements NuvemAmigos {
     this.cliente = cliente
   }
 
-  private async chamar<T>(funcao: string, valores?: Record<string, unknown>): Promise<T> {
+  private chamar<T>(funcao: string, valores?: Record<string, unknown>): Promise<T> {
+    return this.rpc(`amigos_${funcao}`, valores)
+  }
+
+  private async rpc<T>(funcao: string, valores?: Record<string, unknown>): Promise<T> {
     try {
-      const { data, error } = await this.cliente.rpc(`amigos_${funcao}`, valores)
+      const { data, error } = await this.cliente.rpc(funcao, valores)
       if (error) throw paraErro(error)
       return data as T
     } catch (e) {
@@ -185,6 +286,47 @@ export class SupabaseAmigos implements NuvemAmigos {
 
   async denunciar(uid: string, motivo: Motivo) {
     await this.chamar('denunciar', { p_uid: uid, p_motivo: motivo })
+  }
+
+  async juntos(hoje: DataISO) {
+    const r = await this.rpc<{ desafios: LinhaDesafio[]; combinados: LinhaCombinado[] }>(
+      'juntos_lista',
+      { p_hoje: hoje },
+    )
+    return {
+      desafios: r.desafios.map(paraDesafio),
+      combinados: r.combinados.map(paraCombinado),
+    }
+  }
+
+  async desafiar(uid: string, semanas: number, hoje: DataISO) {
+    await this.rpc('juntos_desafiar', { p_uid: uid, p_semanas: semanas, p_hoje: hoje })
+  }
+
+  async responderDesafio(id: string, aceita: boolean) {
+    await this.rpc('juntos_responder_desafio', { p_id: id, p_aceita: aceita })
+  }
+
+  async sairDoDesafio(id: string) {
+    await this.rpc('juntos_sair_do_desafio', { p_id: id })
+  }
+
+  async combinar(uid: string, { data, hora, onde }: NovoCombinado, hoje: DataISO) {
+    await this.rpc('juntos_combinar', {
+      p_uid: uid,
+      p_data: data,
+      p_hora: hora,
+      p_onde: onde,
+      p_hoje: hoje,
+    })
+  }
+
+  async responderCombinado(id: string, aceita: boolean) {
+    await this.rpc('juntos_responder_combinado', { p_id: id, p_aceita: aceita })
+  }
+
+  async cancelarCombinado(id: string) {
+    await this.rpc('juntos_cancelar_combinado', { p_id: id })
   }
 }
 

@@ -4,12 +4,14 @@ import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useState } from 'react'
 import { db, type GuardaAmigos } from '@/db/banco'
+import { conferirJuntos } from '@/db/juntos'
 import { recompensasDoBanco } from '@/db/missoes'
 import { montarCartao, type CartaoPublico } from '@/dominio/amigos'
 import { comLinhas } from '@/dominio/linhaDeCarga'
 import { agora, hojeISO } from '@/dominio/datas'
+import { type Juntos, faseDoCombinado, pedidosDeJuntos } from '@/dominio/juntos'
 import { calcularMascote } from '@/dominio/mascote'
-import { mensagemAmigos, nuvemAmigos } from '@/nuvem/amigos'
+import { ErroAmigos, mensagemAmigos, nuvemAmigos } from '@/nuvem/amigos'
 import { useConta } from '@/nuvem/conta'
 import { sincronizarAgora } from '@/nuvem/motor'
 
@@ -24,17 +26,43 @@ async function guardar(uid: string | null, mudar: (g: GuardaAmigos | undefined) 
   })
 }
 
+type Busca = Juntos | 'sem_juntos' | 'como_estava'
+
+async function buscarJuntos(): Promise<Busca> {
+  const hoje = hojeISO()
+  if ((await db.amigos.get('amigos'))?.semJuntosEm === hoje) return 'como_estava'
+  try {
+    return await nuvemAmigos().juntos(hoje)
+  } catch (e) {
+    return e instanceof ErroAmigos && e.codigo === 'sem_juntos' ? 'sem_juntos' : 'como_estava'
+  }
+}
+
 export async function atualizarAmigos(): Promise<void> {
   const uid = uidAtual()
   const cartao = await nuvemAmigos().meuCartao()
-  const lista = cartao ? await nuvemAmigos().lista(hojeISO()) : []
-  await guardar(uid, (g) => ({
-    chave: 'amigos',
-    cartao,
-    lista,
-    em: agora().toISOString(),
-    publicado: cartao ? (g?.publicado ?? null) : null,
-  }))
+  const [lista, busca] = cartao
+    ? await Promise.all([nuvemAmigos().lista(hojeISO()), buscarJuntos()])
+    : [[], null]
+  let antes: Juntos | null | undefined
+  let depois: Juntos | null | undefined
+  await guardar(uid, (g) => {
+    antes = g?.juntos
+    depois = busca === 'como_estava' ? antes : busca === 'sem_juntos' ? null : busca
+    return {
+      ...g,
+      chave: 'amigos',
+      cartao,
+      lista,
+      em: agora().toISOString(),
+      publicado: cartao ? (g?.publicado ?? null) : null,
+      juntos: depois,
+      semJuntosEm:
+        busca === 'sem_juntos' ? hojeISO() : busca === 'como_estava' ? g?.semJuntosEm : null,
+    }
+  })
+  const ficaram = new Set(depois?.desafios.map((d) => d.id))
+  await conferirJuntos(antes?.desafios.filter((d) => !ficaram.has(d.id)))
 }
 
 async function cartaoDoBanco(): Promise<CartaoPublico | null> {
@@ -63,16 +91,37 @@ async function cartaoDoBanco(): Promise<CartaoPublico | null> {
   })
 }
 
-export async function publicarCartao(): Promise<void> {
+export async function publicarCartao(): Promise<boolean> {
   const uid = uidAtual()
   const guardado = await db.amigos.get('amigos')
-  if (!guardado?.cartao) return
+  if (!guardado?.cartao) return false
   const cartao = await cartaoDoBanco()
-  if (!cartao) return
+  if (!cartao) return false
   const texto = JSON.stringify(cartao)
-  if (texto === guardado.publicado) return
+  if (texto === guardado.publicado) return false
   await nuvemAmigos().publicar(cartao)
   await guardar(uid, (g) => ({ ...(g ?? guardado), publicado: texto }))
+  return true
+}
+
+async function esperaOsDois(): Promise<boolean> {
+  const hoje = hojeISO()
+  const juntos = (await db.amigos.get('amigos'))?.juntos
+  return !!juntos?.combinados.some(
+    (c) => c.aceito && c.data <= hoje && faseDoCombinado(c, hoje) !== 'feito',
+  )
+}
+
+async function aoTreinar(): Promise<void> {
+  await conferirJuntos()
+  if ((await publicarCartao()) && (await esperaOsDois())) await atualizarAmigos()
+}
+
+async function aoAbrir(): Promise<void> {
+  await conferirJuntos()
+  if (!uidAtual() || !(await db.amigos.get('amigos'))?.cartao) return
+  await publicarCartao().catch(() => undefined)
+  await atualizarAmigos()
 }
 
 export async function entrarEmAmigos(apelido: string, mostraHoje: boolean): Promise<void> {
@@ -111,34 +160,39 @@ export function usePedidosRecebidos(): number {
   return (
     useLiveQuery(async () => {
       const guardado = await db.amigos.get('amigos')
-      return guardado?.lista.filter((a) => a.situacao === 'recebido').length ?? 0
+      const amizades = guardado?.lista.filter((a) => a.situacao === 'recebido').length ?? 0
+      return amizades + pedidosDeJuntos(guardado?.juntos)
     }, []) ?? 0
   )
 }
 
 export function usePublicarCartao(): void {
+  const uid = useConta((s) => s.usuario?.uid)
   useEffect(() => {
     let espera: ReturnType<typeof setTimeout> | undefined
     const depois = () => {
       clearTimeout(espera)
-      espera = setTimeout(() => void publicarCartao().catch(() => undefined), ESPERA_PUBLICAR_MS)
+      espera = setTimeout(() => void aoTreinar().catch(() => undefined), ESPERA_PUBLICAR_MS)
     }
+    const abrir = () => void aoAbrir().catch(() => undefined)
+    const primeira = setTimeout(abrir, ESPERA_PUBLICAR_MS)
     const assinatura = liveQuery(async () => {
       const guardado = await db.amigos.get('amigos')
       if (!guardado?.cartao) return null
       return Promise.all([db.sessoes.toArray(), db.perfil.get('perfil')])
     }).subscribe({ next: (v) => v && depois(), error: () => undefined })
-    window.addEventListener('online', depois)
+    window.addEventListener('online', abrir)
     const ouvinte = Capacitor.isNativePlatform()
       ? App.addListener('appStateChange', ({ isActive }) => {
-          if (isActive) depois()
+          if (isActive) abrir()
         })
       : null
     return () => {
       clearTimeout(espera)
+      clearTimeout(primeira)
       assinatura.unsubscribe()
-      window.removeEventListener('online', depois)
+      window.removeEventListener('online', abrir)
       void ouvinte?.then((h) => h.remove())
     }
-  }, [])
+  }, [uid])
 }

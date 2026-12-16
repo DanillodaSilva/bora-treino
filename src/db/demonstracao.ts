@@ -39,6 +39,7 @@ export type CenarioDemo =
   | 'academias'
   | 'relatorio'
   | 'fotos'
+  | 'juntos'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -380,7 +381,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       sessaoDemo(a, exA, '2026-12-07', '07:05', '07:58', REPS_A),
     )
   }
-  if (cenario === 'meses') {
+  if (cenario === 'meses' || cenario === 'juntos') {
     const rodizio = [porTreino('A'), porTreino('B'), porTreino('C')]
     blocos.length = 0
     for (let dia = 0, n = 0; dia <= 68; dia++) {

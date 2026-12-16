@@ -46,7 +46,7 @@ async function prepararDesenvolvimento() {
     simularFichas(new FichasFalsas())
   }
   const amigos = url.searchParams.get('amigos')
-  if (amigos) sessionStorage.setItem('bora-amigos', amigos)
+  if (amigos || demo === 'juntos') sessionStorage.setItem('bora-amigos', amigos ?? 'juntos')
   const cenario = sessionStorage.getItem('bora-amigos')
   if (cenario) {
     const [{ AmigosFalsos }, { simularAmigos }] = await Promise.all([

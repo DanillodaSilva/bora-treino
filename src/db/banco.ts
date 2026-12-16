@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Amigo, MeuCartao } from '@/dominio/amigos'
+import type { Juntos } from '@/dominio/juntos'
 import type {
+  DataISO,
   ExercicioPlano,
   Ficha,
   Foto,
@@ -38,6 +40,10 @@ export interface GuardaAmigos {
   lista: Amigo[]
   em: string
   publicado: string | null
+  juntos?: Juntos | null
+  semJuntosEm?: DataISO | null
+  finais?: Record<string, number[]>
+  dispensados?: string[]
 }
 
 export class BancoBora extends Dexie {
