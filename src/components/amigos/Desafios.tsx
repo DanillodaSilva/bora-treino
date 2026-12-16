@@ -14,6 +14,7 @@ import {
   SEMANAS_DESAFIO,
 } from '@/dominio/juntos'
 import { ErroAmigos, nuvemAmigos } from '@/nuvem/amigos'
+import { EmAndamento, Terminado } from './DesafioEmCurso'
 import { CapiParada } from './PecasAmigo'
 
 const semanas = (n: number) => `${n} ${n === 1 ? 'semana' : 'semanas'}`
@@ -43,6 +44,8 @@ export function SecaoDesafios({ dados }: { dados: DadosJuntos }) {
               {fase === 'recebido' && <Recebido {...props} />}
               {fase === 'enviado' && <Enviado {...props} />}
               {fase === 'marcado' && <Marcado {...props} />}
+              {fase === 'andamento' && <EmAndamento {...props} dados={dados} />}
+              {fase === 'terminado' && <Terminado {...props} dados={dados} temItem={false} />}
             </li>
           )
         })}
