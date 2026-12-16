@@ -34,6 +34,7 @@ import { useMedalhas, useMissoes } from '@/app/useMissoes'
 import { MedalhaIcone } from '@/components/motivacao/MedalhaIcone'
 import { MEDALHAS } from '@/dominio/medalhas'
 import { useEstreiaHumor } from '@/components/capi/estreia'
+import { CartaoAtualizacao } from '@/components/atualizacao/CartaoAtualizacao'
 import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
 import { BarraXp } from '@/components/shared/BarraXp'
@@ -56,6 +57,7 @@ import { saldoDaLoja, visualValido } from '@/dominio/loja'
 import { calcularMascote, estadoDoXp, LIMITES, NOMES_ESTAGIO } from '@/dominio/mascote'
 import { baixarModelo, type TipoModelo } from '@/importacao/baixarModelo'
 import { abrirLink, LINKS } from '@/lib/links'
+import { VERSAO } from '@/lib/versao'
 import { esquemaPerfil, EXPERIENCIAS, OBJETIVOS } from '@/lib/perfil'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
@@ -63,8 +65,6 @@ import { salvarECompartilhar } from '@/nativo/arquivos'
 import { sincronizarAgora } from '@/nuvem/motor'
 import { useUi, type Tema } from '@/store/ui'
 import type { Ficha, OrigemFicha, Perfil as TipoPerfil } from '@/tipos'
-
-const VERSAO = '2.0.0'
 
 const ORIGENS: Record<OrigemFicha, string> = {
   modelo: 'Modelo do Bora',
@@ -217,6 +217,7 @@ export default function Perfil() {
       <CartaoSaude />
       <SecaoTema />
       <SecaoBackup />
+      <CartaoAtualizacao />
       <SecaoSobre />
 
       <footer className="mt-6 flex flex-col items-center gap-1 pb-2 text-center">
