@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useEstadoSync } from '@/db/consultas'
+import { fotosDaConta } from '@/db/fotos'
 import { useAgora } from '@/lib/useAgora'
 import { cn } from '@/lib/utils'
 import { sincronizar as aplicarFilaRapida } from '@/app/useRegistroRapido'
@@ -68,6 +69,17 @@ function Avatar({ nome, foto }: { nome: string; foto: string | null }) {
   )
 }
 
+interface AvisoDeSaida {
+  pendentes: number
+  fotos: boolean
+}
+
+function textoDosPendentes(pendentes: number): string {
+  return pendentes === 1
+    ? '1 alteração ainda não foi para a nuvem. Se sair agora, ela se perde.'
+    : `${pendentes} alterações ainda não foram para a nuvem. Se sair agora, elas se perdem.`
+}
+
 export function CartaoConta() {
   const navigate = useNavigate()
   const usuario = useConta((c) => c.usuario)
@@ -76,7 +88,7 @@ export function CartaoConta() {
   const online = useMotor((m) => m.online)
   const instante = useAgora(30_000)
   const [saindo, setSaindo] = useState(false)
-  const [aviso, setAviso] = useState<number | null>(null)
+  const [aviso, setAviso] = useState<AvisoDeSaida | null>(null)
 
   if (!usuario) return null
   const status = statusDaNuvem(estado, sincronizando, online, instante)
@@ -94,8 +106,10 @@ export function CartaoConta() {
         const preparo = await prepararSaida(() =>
           registroRapidoDisponivel() ? aplicarFilaRapida() : Promise.resolve(),
         )
-        if (!preparo.pronto) {
-          setAviso(preparo.pendentes)
+        const pendentes = preparo.pronto ? 0 : preparo.pendentes
+        const fotos = (await fotosDaConta(usuario?.uid ?? null)).length > 0
+        if (pendentes || fotos) {
+          setAviso({ pendentes, fotos })
           return
         }
       }
@@ -173,10 +187,16 @@ export function CartaoConta() {
         <DialogContent showCloseButton={false} className="max-w-sm">
           <DialogHeader className="text-left">
             <DialogTitle className="text-heading">Sair da conta?</DialogTitle>
-            <DialogDescription className="text-body">
-              {aviso === 1
-                ? '1 alteração ainda não foi para a nuvem. Se sair agora, ela se perde.'
-                : `${aviso} alterações ainda não foram para a nuvem. Se sair agora, elas se perdem.`}
+            <DialogDescription asChild className="text-body">
+              <div className="flex flex-col gap-2">
+                {!!aviso?.pendentes && <p>{textoDosPendentes(aviso.pendentes)}</p>}
+                {aviso?.fotos && (
+                  <p>
+                    Suas fotos de evolução continuam neste celular, escondidas até você entrar de
+                    novo.
+                  </p>
+                )}
+              </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-col">
@@ -184,7 +204,7 @@ export function CartaoConta() {
               Ficar
             </Button>
             <Button variant="ghost" className="text-perigo" onClick={() => void sair(true)}>
-              Sair mesmo assim
+              {aviso?.pendentes ? 'Sair mesmo assim' : 'Sair'}
             </Button>
           </DialogFooter>
         </DialogContent>

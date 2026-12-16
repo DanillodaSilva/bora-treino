@@ -54,7 +54,7 @@ export default function ExcluirConta() {
           <TriangleAlert className="size-6 shrink-0 text-perigo" aria-hidden />
           <p className="text-body">
             Seus treinos, fichas, pesagens, moedas e itens da Capi serão apagados deste celular e da
-            nuvem. Não dá para desfazer.
+            nuvem. Suas fotos de evolução serão apagadas deste celular. Não dá para desfazer.
           </p>
         </div>
         <Campo rotulo="Digite EXCLUIR para confirmar">
