@@ -32,6 +32,7 @@ export function CartaoAcademias({ perfil }: { perfil: Perfil }) {
         <Button
           variant="ghost"
           size="sm"
+          aria-label="Adicionar academia"
           className="text-accent-text"
           onClick={() => setAdicionando(true)}
         >

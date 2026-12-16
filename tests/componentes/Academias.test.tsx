@@ -65,7 +65,7 @@ describe('escolher no Hoje', () => {
     await preparar('treino')
     const user = userEvent.setup()
     abrir('/')
-    await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('button', { name: 'Adicionar academia' }))
     const folha = await screen.findByRole('dialog', { name: FOLHA })
     await user.type(within(folha).getByLabelText('Nova academia'), 'Smart Fit')
     await user.click(within(folha).getByRole('button', { name: 'Adicionar' }))
@@ -84,6 +84,7 @@ describe('escolher no Hoje', () => {
     await user.type(within(folha).getByLabelText('Nova academia'), 'bluefit')
     await user.click(within(folha).getByRole('button', { name: 'Adicionar' }))
     expect(await within(folha).findByRole('alert')).toBeInTheDocument()
+    expect(within(folha).getByLabelText('Nova academia')).toHaveFocus()
     expect(await visiveis()).toHaveLength(2)
 
     await user.click(within(folha).getByRole('radio', { name: 'Bluefit' }))
@@ -169,7 +170,9 @@ describe('evolução por academia', () => {
     await preparar('academias')
     abrir(`/progresso/exercicio/${encodeURIComponent('agachamento livre')}`)
     expect(await screen.findByRole('heading', { name: 'Agachamento livre' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Treinos' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Treinos' })).toBeInTheDocument(),
+    )
     expect(screen.queryByRole('radiogroup', { name: 'Academia' })).toBeNull()
   })
 

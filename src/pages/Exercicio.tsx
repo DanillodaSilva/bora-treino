@@ -172,7 +172,8 @@ export default function Exercicio() {
 
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/progresso'))
 
-  if (!dados || !historico) return <main className="min-h-dvh bg-background" aria-busy="true" />
+  if (!dados || !historico || perfil === undefined)
+    return <main className="min-h-dvh bg-background" aria-busy="true" />
 
   const visiveis = noPeriodo(dados.pontos, periodo, hoje)
   const recordes = dados.pontos.filter((p) => p.recorde).reverse()

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NOME_ACADEMIA } from '@/dominio/academias'
@@ -12,6 +12,7 @@ interface Props {
 
 export function CampoAcademia({ rotulo, acao, inicial = '', aoSalvar }: Props) {
   const id = useId()
+  const campo = useRef<HTMLInputElement>(null)
   const [nome, setNome] = useState(inicial)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -21,7 +22,8 @@ export function CampoAcademia({ rotulo, acao, inicial = '', aoSalvar }: Props) {
     setSalvando(true)
     const problema = await aoSalvar(nome)
     setErro(problema)
-    if (!problema) setNome(inicial)
+    if (problema) campo.current?.focus()
+    else setNome(inicial)
     setSalvando(false)
   }
 
@@ -39,6 +41,7 @@ export function CampoAcademia({ rotulo, acao, inicial = '', aoSalvar }: Props) {
       </label>
       <div className="flex gap-2">
         <Input
+          ref={campo}
           id={id}
           name="academia"
           value={nome}

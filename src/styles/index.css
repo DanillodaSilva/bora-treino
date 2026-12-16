@@ -236,6 +236,16 @@
   }
 }
 
+[data-sonner-toast] [data-button] {
+  position: relative;
+}
+
+[data-sonner-toast] [data-button]::before {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

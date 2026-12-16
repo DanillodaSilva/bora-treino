@@ -28,7 +28,12 @@ export function LinhaAcademia({ nome }: { nome: string | null }) {
       <p className="min-w-0 flex-1 text-label text-muted-foreground">
         Treina em mais de uma academia?
       </p>
-      <Button variant="link" className="h-12 px-2 text-label" onClick={abrir}>
+      <Button
+        variant="link"
+        aria-label="Adicionar academia"
+        className="h-12 px-2 text-label"
+        onClick={abrir}
+      >
         Adicionar
       </Button>
       <Button

@@ -140,7 +140,7 @@ describe('carga por academia', () => {
     expect(retrato.academias).toBe(2)
     const leg = retrato.exercicios.find((e) => e.chave === LEG)!
     expect(leg.primeiraVez).toBe(true)
-    expect(leg.ultima).toBe('Primeira vez nesta academia. Na Smart Fit: 70 kg × 11.')
+    expect(leg.ultima).toBe('Primeira vez nesta academia. Na Smart Fit: 70\u00a0kg\u00a0×\u00a011.')
     expect(leg.series[0].cargaKg).toBeNull()
   })
 

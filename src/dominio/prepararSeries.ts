@@ -30,7 +30,9 @@ export interface OutraAcademia {
 
 export function textoPrimeiraVez({ nome, unidade, ultimas }: OutraAcademia): string {
   const melhor = melhorSerie(naUnidade(ultimas, unidade))
-  const la = melhor ? ` Na ${nome}: ${textoDaMelhor(melhor, fmtNaUnidade(unidade))}.` : ''
+  const la = melhor
+    ? ` Na ${nome}: ${textoDaMelhor(melhor, fmtNaUnidade(unidade)).replaceAll(' ', '\u00a0')}.`
+    : ''
   return `Primeira vez nesta academia.${la}`
 }
 
