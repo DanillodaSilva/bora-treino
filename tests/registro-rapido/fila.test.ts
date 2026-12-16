@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apagarTudo } from '@/db/backup'
 import { db } from '@/db/banco'
-import { aplicarPendentes } from '@/db/registroRapido'
+import { aplicarPendentes, gerarRetrato } from '@/db/registroRapido'
 import type { EntradaRapida } from '@/nativo/registroRapido'
 import {
   AGORA,
@@ -241,5 +241,77 @@ describe('aplicarPendentes', () => {
     const nova = await db.series.get('longa')
     expect(nova?.nomeExercicio).toHaveLength(80)
     aviso.mockRestore()
+  })
+
+  describe('troca feita no popup', () => {
+    const crucifixo = (parcial: Partial<EntradaRapida> = {}) =>
+      entrada({
+        exercicioId: null,
+        chave: 'crucifixo maquina',
+        nomeExercicio: 'Crucifixo máquina',
+        ordemSerie: 1,
+        cargaKg: 30,
+        reps: 12,
+        trocaDe: { chave: 'supino inclinado com halteres', ordemExercicio: 1 },
+        ...parcial,
+      })
+    const doBloco = async () =>
+      (await db.series.where('sessaoId').equals(SESSAO_ID).toArray())
+        .filter((s) => s.ordemExercicio === 1)
+        .sort((a, b) => a.ordem - b.ordem)
+
+    it('as feitas ficam, as pendentes viram do exercício novo e a ficha não muda', async () => {
+      const banco = await montarFicha()
+      await montarSessaoDoFixture(banco)
+      const fichaAntes = await db.exercicios.toArray()
+      await aplicarPendentes([crucifixo()], AGORA)
+      const bloco = await doBloco()
+      expect(bloco.map((s) => [s.chave, s.feita])).toEqual([
+        ['supino inclinado com halteres', true],
+        ['crucifixo maquina', true],
+        ['crucifixo maquina', false],
+      ])
+      expect(bloco[0]).toMatchObject({ cargaKg: 16, reps: 12 })
+      expect(bloco[2]).toMatchObject({
+        nomeExercicio: 'Crucifixo máquina',
+        trocadoDe: 'supino inclinado com halteres',
+        exercicioId: null,
+        grupo: 'peito',
+        cargaKg: 30,
+        reps: 12,
+      })
+      expect(await db.exercicios.toArray()).toEqual(fichaAntes)
+      const retrato = await gerarRetrato({ ligado: true, modo: 'andamento' }, AGORA)
+      expect(retrato.exercicios[1]).toMatchObject({
+        chave: 'crucifixo maquina',
+        noLugarDe: 'Supino inclinado com halteres',
+      })
+    })
+
+    it('a mesma entrada duas vezes, e a seguinte com a mesma troca, não trocam de novo', async () => {
+      const banco = await montarFicha()
+      await montarSessaoDoFixture(banco)
+      await aplicarPendentes([crucifixo()], AGORA)
+      const antes = await doBloco()
+      await aplicarPendentes([crucifixo()], AGORA)
+      expect(await doBloco()).toEqual(antes)
+      await aplicarPendentes(
+        [crucifixo({ id: 'outra', ordemSerie: 2, criadoEm: '2026-12-07T18:44:00-03:00' })],
+        AGORA,
+      )
+      const bloco = await doBloco()
+      expect(bloco).toHaveLength(3)
+      expect(bloco.every((s) => s.feita)).toBe(true)
+    })
+  })
+
+  it('a série do popup passa os valores para as pendentes', async () => {
+    const banco = await montarFicha()
+    await montarSessaoDoFixture(banco)
+    await aplicarPendentes([entrada({ cargaKg: 20, reps: 8 })], AGORA)
+    const terceira = (await db.series.where('sessaoId').equals(SESSAO_ID).toArray()).find(
+      (s) => s.ordemExercicio === 1 && s.ordem === 2,
+    )
+    expect(terceira).toMatchObject({ cargaKg: 20, reps: 8, feita: false })
   })
 })
