@@ -20,12 +20,13 @@ import {
   type HistoricoDaMeta,
 } from '@/dominio/metas'
 import { CARGA_MAX, PLACAS_MAX } from '@/dominio/unidades'
-import type { DataISO, MetaCarga, TipoMeta } from '@/tipos'
+import type { DataISO, Id, MetaCarga, TipoMeta } from '@/tipos'
 
 interface Props {
   aberta: boolean
   aoFechar: () => void
-  exercicio: { chave: string; nome: string }
+  exercicio: { chave: string; nome: string; linha: string }
+  academiaId: Id | null
   meta: MetaCarga | null
   tipo: TipoMeta
   historico: HistoricoDaMeta
@@ -56,7 +57,8 @@ const CAMPO: Record<TipoMeta, { rotulo: string; min: number; max: number }> = {
 
 function Formulario({
   aoFechar,
-  exercicio: { chave, nome },
+  exercicio: { chave, nome, linha },
+  academiaId,
   meta,
   tipo,
   historico,
@@ -66,7 +68,7 @@ function Formulario({
 }: Props) {
   const [inicial] = useState(() => {
     if (meta?.tipo === tipo) return meta
-    const base = { chave, tipo, alvo: tipo === 'corpo' ? ajusteKg : 0, reps: 1 }
+    const base = { chave: linha, tipo, alvo: tipo === 'corpo' ? ajusteKg : 0, reps: 1 }
     return metaSugerida(tipo, marcaAtual(historico, base, hoje), incrementoKg, ajusteKg)
   })
   const [alvo, setAlvo] = useState<number | null>(inicial.alvo)
@@ -82,15 +84,16 @@ function Formulario({
   const completa = alvo !== null && (!comReps || reps !== null)
   const jaFez =
     completa &&
-    seriesFirmes(historico, chave).some((s) =>
+    seriesFirmes(historico, linha).some((s) =>
       serieBateMeta(s, { tipo, alvo, reps: comReps ? reps : null }),
     )
 
   async function salvar() {
     if (!completa || jaFez || !dataOk || salvando) return
     setSalvando(true)
-    const nova = { chave, nome, tipo, alvo, reps: comReps ? reps : null, ate: ate || null }
-    const resultado = await salvarMeta({ ...nova, inicio: marcaAtual(historico, nova, hoje) })
+    const nova = { nome, tipo, alvo, reps: comReps ? reps : null, ate: ate || null, academiaId }
+    const inicio = marcaAtual(historico, { ...nova, chave: linha }, hoje)
+    const resultado = await salvarMeta({ ...nova, chave, inicio })
     aoFechar()
     if (resultado === 'salva') toast.success('Meta salva')
     else toast(`Você já tem ${MAX_METAS} metas. Bata ou apague uma para criar outra.`)

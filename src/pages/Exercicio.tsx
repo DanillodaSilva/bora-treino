@@ -1,6 +1,8 @@
 import { CirclePlay, Lightbulb, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ChaveCargaPorAcademia } from '@/components/academias/ChaveCargaPorAcademia'
+import { SeletorAcademia } from '@/components/academias/SeletorAcademia'
 import { FolhaComoFazer } from '@/components/capi/treino/FolhaComoFazer'
 import { guiaDoExercicio } from '@/components/capi/treino/guias'
 import { Barras } from '@/components/graficos/Barras'
@@ -13,11 +15,19 @@ import { TopoPilha } from '@/components/shared/TopoPilha'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil } from '@/db/consultas'
+import { academiaDeAgora } from '@/dominio/academias'
 import { dataCurta, dataPorExtenso, hojeISO } from '@/dominio/datas'
 import { exerciciosParados, semanaLeveEm } from '@/dominio/estagnacao'
 import { fmtAjuste, fmtInteiro, fmtTempo, fmtVolume, numeroCarga } from '@/dominio/formatos'
 import type { FormatoSerie } from '@/dominio/formatoSerie'
 import { NOMES_GRUPO } from '@/dominio/grupos'
+import {
+  academiaDaLinha,
+  linhaDaMeta,
+  linhaDe,
+  linhaDeCarga,
+  partesDaLinha,
+} from '@/dominio/linhaDeCarga'
 import { alvoEm1rm, metasAtivas, situacaoDaMeta, textoDoAlvo, tipoDaMeta } from '@/dominio/metas'
 import {
   e1rm,
@@ -64,22 +74,45 @@ export default function Exercicio() {
   const hoje = hojeISO(useAgora())
   const [ensinando, setEnsinando] = useState(false)
   const [periodo, setPeriodo] = useState<Periodo>('12s')
+  const [busca, setBusca] = useSearchParams()
+  const pedida = busca.get('academia')
+
+  const { linha, academias } = useMemo(() => {
+    const linhas = new Map<string, string>()
+    for (const s of historico?.series ?? [])
+      if (s.feita && s.chave === chave) linhas.set(linhaDe(s), s.sessaoId)
+    const registradas = [...linhas.keys()]
+    const atual = linhaDeCarga(
+      perfil,
+      chave,
+      pedida ?? academiaDeAgora(perfil, historico?.sessoes)?.id,
+    )
+    const tem = !!pedida || !registradas.length || linhas.has(atual)
+    return {
+      linha: tem ? atual : registradas.at(-1)!,
+      academias: registradas
+        .flatMap((l) => academiaDaLinha(perfil, l) ?? [])
+        .sort((a, b) => a.criadaEm.localeCompare(b.criadaEm)),
+    }
+  }, [historico, perfil, chave, pedida])
+  const academia = academiaDaLinha(perfil, linha)
 
   const dados = useMemo(() => {
     if (!historico) return null
-    const config = configDaChave(perfil, chave)
+    const config = configDaChave(perfil, linha)
     const emPlacas = config.unidade === 'placa' && !config.kgPorPlaca
     const fmt = fmtNaUnidade(emPlacas ? 'placa' : 'kg')
     const doExercicio = naUnidade(
-      historico.series.filter((s) => s.chave === chave),
+      historico.series.filter((s) => linhaDe(s) === linha),
       emPlacas ? 'placa' : 'kg',
     )
-    const pontos = historicoPorChave(historico.sessoes, doExercicio).get(chave) ?? []
+    const pontos = historicoPorChave(historico.sessoes, doExercicio).get(linha) ?? []
     const plano = ficha
       ? Object.values(ficha.exercicios)
           .flat()
           .find((e) => e.chave === chave)
       : undefined
+    const anterior = historico.series.findLast((s) => s.chave === chave)
     const ultimo = pontos.at(-1)
     const formato = ultimo?.formato ?? 'carga'
     const ultimaSerie = ultimo
@@ -89,8 +122,8 @@ export default function Exercicio() {
       : []
     const tempo = plano?.tipo === 'tempo'
     return {
-      nome: plano?.nome ?? doExercicio.at(-1)?.nomeExercicio ?? chave,
-      grupo: plano?.grupo ?? doExercicio.at(-1)?.grupo ?? null,
+      nome: plano?.nome ?? anterior?.nomeExercicio ?? chave,
+      grupo: plano?.grupo ?? anterior?.grupo ?? null,
       pontos,
       formato,
       tempo,
@@ -107,19 +140,23 @@ export default function Exercicio() {
       emPlacas,
       fmt,
     }
-  }, [historico, ficha, chave, perfil])
+  }, [historico, ficha, chave, linha, perfil])
 
-  const meta = metasAtivas(perfil?.metasCarga).find((m) => m.chave === chave)
+  const meta = metasAtivas(perfil?.metasCarga).find((m) => linhaDaMeta(perfil, m) === linha)
   const tipo = tipoDaMeta(
-    configDaChave(perfil, chave),
+    configDaChave(perfil, linha),
     dados?.plano ? dados.tempo : dados?.formato === 'tempo',
   )
   const situacao = useMemo(
     () =>
       historico && meta
-        ? situacaoDaMeta(historico, meta, { tipo, hoje, naFicha: !!dados?.plano })
+        ? situacaoDaMeta(
+            historico,
+            { ...meta, chave: linha },
+            { tipo, hoje, naFicha: !!dados?.plano },
+          )
         : null,
-    [historico, meta, tipo, hoje, dados],
+    [historico, meta, linha, tipo, hoje, dados],
   )
 
   const leve = dados?.plano ? semanaLeveEm(perfil?.semanasLeves, chave, hoje) : null
@@ -128,8 +165,10 @@ export default function Exercicio() {
     const iguais = Object.values(ficha.exercicios)
       .flat()
       .filter((e) => e.chave === chave)
-    return exerciciosParados(iguais, historico, perfil, hoje)[0] ?? null
-  }, [ficha, historico, perfil, chave, hoje])
+    return (
+      exerciciosParados(iguais, historico, perfil, hoje, partesDaLinha(linha).academiaId)[0] ?? null
+    )
+  }, [ficha, historico, perfil, chave, linha, hoje])
 
   const voltar = () => (history.length > 1 ? navigate(-1) : navigate('/progresso'))
 
@@ -148,8 +187,9 @@ export default function Exercicio() {
 
   const cartaoMeta = (dados.pontos.length > 0 || meta) && (
     <CartaoMeta
-      exercicio={{ chave, nome: dados.nome }}
-      metas={perfil?.metasCarga}
+      key={linha}
+      exercicio={{ chave, nome: dados.nome, linha }}
+      perfil={perfil}
       situacao={situacao}
       tipo={tipo}
       historico={historico}
@@ -164,7 +204,11 @@ export default function Exercicio() {
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-10">
       <TopoPilha
         titulo={dados.nome}
-        subtitulo={dados.grupo ? NOMES_GRUPO[dados.grupo] : undefined}
+        subtitulo={
+          [dados.grupo && NOMES_GRUPO[dados.grupo], academias.length < 2 && academia?.nome]
+            .filter(Boolean)
+            .join(' · ') || undefined
+        }
         aoVoltar={voltar}
       />
       {guiaDoExercicio(dados.nome) && (
@@ -173,6 +217,16 @@ export default function Exercicio() {
         </Button>
       )}
       <FolhaComoFazer nome={ensinando ? dados.nome : null} aoFechar={() => setEnsinando(false)} />
+
+      {academias.length > 1 && (
+        <div className="mt-2">
+          <SeletorAcademia
+            academias={academias}
+            atual={academia?.id}
+            aoEscolher={(id) => setBusca({ academia: id }, { replace: true })}
+          />
+        </div>
+      )}
 
       {!dados.pontos.length ? (
         <div className="mt-2 flex flex-col gap-3">
@@ -186,7 +240,14 @@ export default function Exercicio() {
         </div>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
-          {parado && <SaidasParado {...parado} config={configDaChave(perfil, chave)} hoje={hoje} />}
+          {parado && (
+            <SaidasParado
+              {...parado}
+              linha={linha}
+              config={configDaChave(perfil, linha)}
+              hoje={hoje}
+            />
+          )}
           {leve && <CartaoSemanaLeve semana={leve} />}
           {cartaoMeta}
           <div
@@ -375,6 +436,9 @@ export default function Exercicio() {
           </section>
         </div>
       )}
+      <div className="mt-3">
+        <ChaveCargaPorAcademia chave={chave} />
+      </div>
     </main>
   )
 }

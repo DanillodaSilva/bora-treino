@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { dataCurta } from '@/dominio/datas'
+import { caminhoDoExercicio, linhaDaMeta, nomeNaLinha } from '@/dominio/linhaDeCarga'
 import {
   metasAtivas,
   metasBatidas,
@@ -8,16 +9,18 @@ import {
   textoDoAlvo,
   type SituacaoDaMeta,
 } from '@/dominio/metas'
-import type { MetaCarga } from '@/tipos'
+import type { MetaCarga, Perfil } from '@/tipos'
 import { ResumoMeta } from './ResumoMeta'
 
 interface Props {
-  metas: MetaCarga[] | undefined
+  perfil: Perfil
   situacaoDe: (meta: MetaCarga) => SituacaoDaMeta
 }
 
-export function MinhasMetas({ metas, situacaoDe }: Props) {
+export function MinhasMetas({ perfil, situacaoDe }: Props) {
   const navigate = useNavigate()
+  const metas = perfil.metasCarga
+  const nomeDa = (m: MetaCarga) => nomeNaLinha(perfil, m.nome, linhaDaMeta(perfil, m))
   const ativas = metasAtivas(metas).sort((a, b) => a.criadaEm.localeCompare(b.criadaEm))
   const batidas = metasBatidas(metas)
   if (!ativas.length && !batidas.length) return null
@@ -33,17 +36,17 @@ export function MinhasMetas({ metas, situacaoDe }: Props) {
             <li key={m.id} className="border-t border-border first:border-t-0">
               <button
                 type="button"
-                onClick={() => navigate(`/progresso/exercicio/${encodeURIComponent(m.chave)}`)}
+                onClick={() => navigate(caminhoDoExercicio(perfil, linhaDaMeta(perfil, m)))}
                 className="flex min-h-16 w-full items-center gap-3 rounded-campo px-2.5 py-2.5 text-left"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="line-clamp-2 text-body font-semibold">{m.nome}</span>
+                    <span className="line-clamp-2 text-body font-semibold">{nomeDa(m)}</span>
                     <span className="tabular shrink-0 text-body font-semibold">
                       {textoDaMeta(m)}
                     </span>
                   </span>
-                  <ResumoMeta situacao={situacaoDe(m)} rotulo={`Meta de ${m.nome}`} />
+                  <ResumoMeta situacao={situacaoDe(m)} rotulo={`Meta de ${nomeDa(m)}`} />
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               </button>
@@ -64,7 +67,7 @@ export function MinhasMetas({ metas, situacaoDe }: Props) {
             {batidas.map((m) => (
               <li key={m.id} className="flex items-baseline justify-between gap-3 text-label">
                 <span className="min-w-0 flex-1 break-words">
-                  {m.nome} · <span className="tabular">{textoDoAlvo(m)}</span>
+                  {nomeDa(m)} · <span className="tabular">{textoDoAlvo(m)}</span>
                 </span>
                 <span className="tabular shrink-0 text-muted-foreground">
                   {dataCurta(m.batidaEm!)}

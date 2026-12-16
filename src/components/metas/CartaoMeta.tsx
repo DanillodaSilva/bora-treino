@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { marcarMetaApagada } from '@/db/evolucao'
 import { dataCompleta, dataCurta } from '@/dominio/datas'
+import { academiaDaLinha, linhaDaMeta } from '@/dominio/linhaDeCarga'
 import {
   MAX_METAS,
   metasAtivas,
@@ -13,13 +14,13 @@ import {
   type HistoricoDaMeta,
   type SituacaoDaMeta,
 } from '@/dominio/metas'
-import type { DataISO, MetaCarga, TipoMeta } from '@/tipos'
+import type { DataISO, MetaCarga, Perfil, TipoMeta } from '@/tipos'
 import { FolhaDefinirMeta } from './FolhaDefinirMeta'
 import { ResumoMeta } from './ResumoMeta'
 
 interface Props {
-  exercicio: { chave: string; nome: string }
-  metas: MetaCarga[] | undefined
+  exercicio: { chave: string; nome: string; linha: string }
+  perfil: Perfil | null | undefined
   situacao: SituacaoDaMeta | null
   tipo: TipoMeta
   historico: HistoricoDaMeta
@@ -29,11 +30,14 @@ interface Props {
   abrirJa?: boolean
 }
 
-export function CartaoMeta({ exercicio, metas, situacao, abrirJa = false, ...resto }: Props) {
+export function CartaoMeta({ exercicio, perfil, situacao, abrirJa = false, ...resto }: Props) {
+  const metas = perfil?.metasCarga
+  const academia = academiaDaLinha(perfil, exercicio.linha)
+  const daqui = (m: MetaCarga) => linhaDaMeta(perfil, m) === exercicio.linha
   const [aberta, setAberta] = useState(abrirJa)
   const ativas = metasAtivas(metas)
-  const meta = ativas.find((m) => m.chave === exercicio.chave) ?? null
-  const batida = metasBatidas(metas).find((m) => m.chave === exercicio.chave)
+  const meta = ativas.find(daqui) ?? null
+  const batida = metasBatidas(metas).find(daqui)
   const cheio = !meta && ativas.length >= MAX_METAS
 
   async function apagar(id: string) {
@@ -51,6 +55,9 @@ export function CartaoMeta({ exercicio, metas, situacao, abrirJa = false, ...res
         <h2 id="titulo-meta" className="text-heading">
           Meta
         </h2>
+        {academia && (
+          <span className="min-w-0 truncate text-label text-muted-foreground">{academia.nome}</span>
+        )}
         {meta && (
           <div className="-my-2 -mr-2 ml-auto flex">
             <Button
@@ -112,6 +119,7 @@ export function CartaoMeta({ exercicio, metas, situacao, abrirJa = false, ...res
         aberta={aberta && !cheio}
         aoFechar={() => setAberta(false)}
         exercicio={exercicio}
+        academiaId={academia?.id ?? null}
         meta={meta}
       />
     </section>

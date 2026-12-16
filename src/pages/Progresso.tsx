@@ -17,9 +17,17 @@ import {
   type FichaCompleta,
   type Historico,
 } from '@/db/consultas'
+import { academiaDeAgora } from '@/dominio/academias'
 import { dataCurta, hojeISO } from '@/dominio/datas'
 import { destaquesCargas, frequenciaSemanal, mapaConstancia } from '@/dominio/estatisticas'
 import { exerciciosParados } from '@/dominio/estagnacao'
+import {
+  caminhoDoExercicio,
+  linhaDaMeta,
+  linhaDeCarga,
+  nomeNaLinha,
+  partesDaLinha,
+} from '@/dominio/linhaDeCarga'
 import { situacaoDaMeta, tipoDaMeta } from '@/dominio/metas'
 import { semanasSeguidas } from '@/dominio/semanas'
 import { fmtCarga, fmtInteiro, fmtVolume } from '@/dominio/formatos'
@@ -84,7 +92,7 @@ export default function Progresso() {
 }
 
 interface ItemExercicio {
-  chave: string
+  linha: string
   nome: string
   valores: number[]
   variacao: number | null
@@ -122,17 +130,21 @@ function Cargas({
 }) {
   const navigate = useNavigate()
   const planos = useMemo(() => Object.values(ficha?.exercicios ?? {}).flat(), [ficha])
+  const academiaId = academiaDeAgora(perfil, historico.sessoes)?.id
   const parados = useMemo(
-    () => exerciciosParados(planos, historico, perfil, hoje).slice(0, MAX_PARADOS),
-    [planos, historico, perfil, hoje],
+    () => exerciciosParados(planos, historico, perfil, hoje, academiaId).slice(0, MAX_PARADOS),
+    [planos, historico, perfil, hoje, academiaId],
   )
+
+  const linhaAtual = (chave: string) => linhaDeCarga(perfil, chave, academiaId)
 
   function situacaoDe(meta: MetaCarga) {
     const plano = planos.find((e) => e.chave === meta.chave)
-    const pontos = historicoPorChave(historico.sessoes, historico.series).get(meta.chave)
+    const linha = linhaDaMeta(perfil, meta)
+    const pontos = historicoPorChave(historico.sessoes, historico.series).get(linha)
     const tempo = plano ? plano.tipo === 'tempo' : pontos?.at(-1)?.formato === 'tempo'
-    const tipo = tipoDaMeta(configDaChave(perfil, meta.chave), tempo)
-    return situacaoDaMeta(historico, meta, { tipo, hoje, naFicha: !!plano })
+    const tipo = tipoDaMeta(configDaChave(perfil, linha), tempo)
+    return situacaoDaMeta(historico, { ...meta, chave: linha }, { tipo, hoje, naFicha: !!plano })
   }
 
   const { destaques, itens } = useMemo(() => {
@@ -161,18 +173,25 @@ function Cargas({
       }
     }
     const ultimaData = (c: string) => porChave.get(c)?.at(-1)?.data ?? ''
+    const linhasDe = (c: string) =>
+      [...porChave.keys()].filter((l) => partesDaLinha(l).chave === c).sort()
     const antigos = [...porChave.keys()]
-      .filter((c) => !nomes.has(c))
+      .filter((l) => !nomes.has(partesDaLinha(l).chave))
       .sort((a, b) => ultimaData(b).localeCompare(ultimaData(a)))
     for (const s of historico.series) if (!nomes.has(s.chave)) nomes.set(s.chave, s.nomeExercicio)
 
-    const itens: ItemExercicio[] = [...daFicha, ...antigos].map((chave) => {
-      const pts = porChave.get(chave) ?? []
+    const itens: ItemExercicio[] = [
+      ...daFicha.flatMap((c) => (linhasDe(c).length ? linhasDe(c) : [c])),
+      ...antigos,
+    ].map((linha) => {
+      const pts = porChave.get(linha) ?? []
+      const { chave } = partesDaLinha(linha)
+      const nome = nomes.get(chave) ?? chave
       const ultimo = pts.at(-1)
       const valores = pts.flatMap((p) => valorDoPonto(p) ?? [])
       return {
-        chave,
-        nome: nomes.get(chave) ?? chave,
+        linha,
+        nome: pts.length ? nomeNaLinha(perfil, nome, linha) : nome,
         valores: valores.slice(-12),
         variacao: ultimo?.formato ? null : variacaoPct(pts),
         ultimo: ultimo && textoDoPonto(ultimo, valores.at(-1)),
@@ -180,7 +199,7 @@ function Cargas({
       }
     })
     return { destaques, itens, daFicha: daFicha.length }
-  }, [ficha, historico, hoje])
+  }, [perfil, ficha, historico, hoje])
 
   return (
     <div className="flex flex-col gap-3">
@@ -198,7 +217,7 @@ function Cargas({
         />
       </section>
 
-      <MinhasMetas metas={perfil.metasCarga} situacaoDe={situacaoDe} />
+      <MinhasMetas perfil={perfil} situacaoDe={situacaoDe} />
 
       {parados.length > 0 && (
         <section className="cartao flex flex-col p-1.5" aria-labelledby="titulo-parados">
@@ -210,13 +229,13 @@ function Cargas({
               <li key={plano.chave} className="border-t border-border first:border-t-0">
                 <button
                   type="button"
-                  onClick={() =>
-                    navigate(`/progresso/exercicio/${encodeURIComponent(plano.chave)}`)
-                  }
+                  onClick={() => navigate(caminhoDoExercicio(perfil, linhaAtual(plano.chave)))}
                   className="flex min-h-16 w-full items-center gap-3 rounded-campo px-2.5 py-2 text-left"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-body font-semibold">{plano.nome}</span>
+                    <span className="line-clamp-2 text-body font-semibold">
+                      {nomeNaLinha(perfil, plano.nome, linhaAtual(plano.chave))}
+                    </span>
                     <span className="tabular block text-label text-muted-foreground">
                       {fmtCarga(parado.melhor)} de 1RM estimado
                     </span>
@@ -236,10 +255,10 @@ function Cargas({
         <section className="cartao flex flex-col p-1.5" aria-label="Exercícios">
           <ul className="flex flex-col">
             {itens.map((it) => (
-              <li key={it.chave} className="border-t border-border first:border-t-0">
+              <li key={it.linha} className="border-t border-border first:border-t-0">
                 <button
                   type="button"
-                  onClick={() => navigate(`/progresso/exercicio/${encodeURIComponent(it.chave)}`)}
+                  onClick={() => navigate(caminhoDoExercicio(perfil, it.linha))}
                   className="flex min-h-16 w-full items-center gap-3 rounded-campo px-2.5 py-2 text-left"
                 >
                   <span className="min-w-0 flex-1">
