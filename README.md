@@ -20,6 +20,8 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Compartilhar treino:** imagem de 1080 × 1920 com a Capi e os números do treino. Você escolhe o que aparece.
 - **Calendário:** dias treinados, planejados e perdidos; marcação retroativa até 7 dias.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
+- **Relatório para o treinador:** PDF da semana ou do mês com treinos, evolução, séries por músculo, faltas e trocas, peso e anotações. Você escolhe as partes e manda.
+- **Fotos de evolução:** opcionais e guardadas só no celular, com comparação lado a lado ou deslizando. Ficam fora da nuvem, do backup e da galeria.
 - **Capi:** 10 estágios de evolução por XP e 9 humores que reagem à sua rotina. O Perfil mostra todas as formas, com o XP que falta para cada uma.
 - **Placas ou kg:** cada exercício pode ser anotado em placas, para máquinas sem o peso marcado. Com o peso da placa informado, ele entra no volume e no 1RM.
 - **Peso do corpo:** barra fixa, flexão e parecidos contam o peso da última pesagem, com lastro ou ajuda.
@@ -92,13 +94,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.1.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.2.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-2.1.0-debug.apk
-   apksigner verify apk/Bora-2.1.0-debug.apk
+   aapt2 dump badging apk/Bora-2.2.0-debug.apk
+   apksigner verify apk/Bora-2.2.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -109,7 +111,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-2.1.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-2.2.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
