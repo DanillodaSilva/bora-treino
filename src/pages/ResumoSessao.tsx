@@ -15,6 +15,8 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { mola, molaSuave } from '@/app/movimento'
+import { FolhaAcademias } from '@/components/academias/FolhaAcademias'
+import { BotaoAcademia } from '@/components/academias/LinhaAcademia'
 import { useEstreiaHumor } from '@/components/capi/estreia'
 import { Capi } from '@/components/capi/Capi'
 import { falaAleatoria } from '@/components/capi/falas'
@@ -27,9 +29,11 @@ import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
 import { useFichaAtiva, useHistorico, usePerfil, useSessao } from '@/db/consultas'
 import { atualizarSessao } from '@/db/repositorios'
+import { academiaDoTreino, academiasVisiveis } from '@/dominio/academias'
 import { agora } from '@/dominio/datas'
 import { fmtInteiro, fmtVolume, noExercicio } from '@/dominio/formatos'
 import { formatoDaSerie } from '@/dominio/formatoSerie'
+import { caminhoDoExercicio, linhaDaMeta, linhaDe, metaDaAcademia } from '@/dominio/linhaDeCarga'
 import { visualValido } from '@/dominio/loja'
 import { humorDa, recordesDaSessao, xpDaSessao } from '@/dominio/mascote'
 import { metasBatidas, serieBateMeta, textoDoAlvo } from '@/dominio/metas'
@@ -57,8 +61,8 @@ function minutos(sessao: Sessao): number {
   )
 }
 
-function textoDoRecorde(r: Serie, perfil: Perfil | null | undefined): string {
-  const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, r.chave))
+function textoDoRecorde(r: Serie & { linha?: string }, perfil: Perfil | null | undefined): string {
+  const { carga, quantidade } = partesDaSerie(r, configDaChave(perfil, linhaDe(r)))
   return quantidade === null ? carga : `${carga} × ${quantidade}`
 }
 
@@ -78,6 +82,7 @@ export default function ResumoSessao() {
   const recemConcluida = (location.state as { concluida?: boolean } | null)?.concluida === true
   const [comemorou, setComemorou] = useState(false)
   const [compartilhando, setCompartilhando] = useState(false)
+  const [corrigindo, setCorrigindo] = useState(false)
   const [notas, setNotas] = useState<string | null>(null)
 
   const calculo = useMemo(() => {
@@ -153,8 +158,11 @@ export default function ResumoSessao() {
   const visual = visualValido(perfil?.visual, perfil?.compras)
   const metas = metasBatidas(perfil?.metasCarga).filter(
     (m) =>
-      m.batidaEm === sessao.data && series.some((s) => s.chave === m.chave && serieBateMeta(s, m)),
+      m.batidaEm === sessao.data &&
+      metaDaAcademia(perfil, m, sessao.academiaId) &&
+      series.some((s) => s.chave === m.chave && serieBateMeta(s, m)),
   )
+  const academia = checkin ? null : academiaDoTreino(perfil, sessao.academiaId)
   const textoNotas = notas ?? sessao.notas ?? ''
 
   function salvarNotas() {
@@ -173,6 +181,12 @@ export default function ResumoSessao() {
       <header className="mb-4">
         <p className="text-label text-sucesso">Treino concluído</p>
         <h1 className="text-title">{sessao.nomeTreino}</h1>
+        {academia &&
+          (academiasVisiveis(perfil).length > 1 ? (
+            <BotaoAcademia nome={academia.nome} aoAbrir={() => setCorrigindo(true)} />
+          ) : (
+            <p className="text-label text-muted-foreground">{academia.nome}</p>
+          ))}
       </header>
 
       <div className="flex flex-col gap-3">
@@ -227,7 +241,7 @@ export default function ResumoSessao() {
             <Button
               variant="secondary"
               onClick={() =>
-                navigate(`/progresso/exercicio/${encodeURIComponent(m.chave)}`, {
+                navigate(caminhoDoExercicio(perfil, linhaDaMeta(perfil, m)), {
                   state: { novaMeta: true },
                 })
               }
@@ -379,6 +393,16 @@ export default function ResumoSessao() {
           Pronto
         </Button>
       </div>
+
+      <FolhaAcademias
+        aberta={corrigindo}
+        aoFechar={() => setCorrigindo(false)}
+        perfil={perfil}
+        atual={academia?.id}
+        aoEscolher={(id) => void atualizarSessao(sessao.id, { academiaId: id })}
+        titulo="Onde foi este treino?"
+        comNova={false}
+      />
 
       {daImagem && (
         <FolhaCompartilhar

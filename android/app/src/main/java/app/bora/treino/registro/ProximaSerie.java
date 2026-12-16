@@ -50,6 +50,7 @@ public final class ProximaSerie {
         public int rodadas;
         public Original trocaDe;
         public String noLugarDe;
+        public boolean primeiraVez;
 
         public int numero() {
             return ordemSerie + 1;
@@ -128,6 +129,7 @@ public final class ProximaSerie {
         r.unidade = t.unidade;
         r.tipo = t.tipo;
         r.ultima = t.ultima;
+        r.primeiraVez = t.primeiraVez;
         valores(r, t.cargaKg, t.reps, t.segundos);
         return r;
     }
@@ -148,6 +150,7 @@ public final class ProximaSerie {
         r.unidade = o.unidade;
         r.tipo = o.tipo;
         r.ultima = o.ultima;
+        r.primeiraVez = o.primeiraVez;
         valores(r, o.cargaKg, o.reps, o.segundos);
         return r;
     }
@@ -196,6 +199,7 @@ public final class ProximaSerie {
         r.unidade = e.unidade;
         r.tipo = e.tipo;
         r.ultima = e.ultima;
+        r.primeiraVez = e.primeiraVez;
         r.noLugarDe = e.noLugarDe;
         return r;
     }

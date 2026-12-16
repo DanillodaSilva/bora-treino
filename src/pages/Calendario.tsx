@@ -144,6 +144,7 @@ export default function Calendario() {
         treinos={treinos}
         exercicios={ficha?.exercicios ?? {}}
         trocas={trocas}
+        perfil={perfil}
         aoFechar={() => setDiaAberto(null)}
       />
     </main>

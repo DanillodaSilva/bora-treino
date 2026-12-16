@@ -14,13 +14,23 @@ import { mudarDeDia } from '@/components/encaixe/acoes'
 import { ListaDias } from '@/components/encaixe/ListaDias'
 import { Button } from '@/components/ui/button'
 import { registrarCheckin } from '@/db/repositorios'
+import { academiaDoTreino } from '@/dominio/academias'
 import { dataPorExtenso, diferencaDias, inicioSemana, nomeDoDia } from '@/dominio/datas'
 import { diasLivres } from '@/dominio/encaixe'
 import { fmtVolume } from '@/dominio/formatos'
 import { criarAgenda, treinosQueSairam } from '@/dominio/plano'
 import { volume } from '@/dominio/progressao'
 import { vibrar } from '@/nativo/vibrar'
-import type { DataISO, ExercicioPlano, Id, Serie, Sessao, Treino, TrocaDeDia } from '@/tipos'
+import type {
+  DataISO,
+  ExercicioPlano,
+  Id,
+  Perfil,
+  Serie,
+  Sessao,
+  Treino,
+  TrocaDeDia,
+} from '@/tipos'
 import { Folha } from './Folha'
 
 export const DIAS_RETROATIVOS = 7
@@ -33,6 +43,7 @@ interface Props {
   treinos: Treino[]
   exercicios: Record<Id, ExercicioPlano[]>
   trocas?: TrocaDeDia[]
+  perfil?: Perfil | null
   aoFechar: () => void
 }
 
@@ -60,6 +71,7 @@ export function FolhaDia({
   treinos,
   exercicios,
   trocas,
+  perfil,
   aoFechar,
 }: Props) {
   const navigate = useNavigate()
@@ -79,6 +91,9 @@ export function FolhaDia({
     !andamento
   const atras = data ? diferencaDias(hoje, data) : 0
   const podeMarcar = data !== null && atras >= 0 && atras <= DIAS_RETROATIVOS && !concluidas.length
+
+  const academiaDe = (s: Sessao) =>
+    s.tipo === 'checkin' ? undefined : academiaDoTreino(perfil, s.academiaId)?.nome
 
   function fechar() {
     setMudando(null)
@@ -122,6 +137,11 @@ export function FolhaDia({
               <span className="tabular block truncate text-label text-muted-foreground">
                 {resumo(s, series)}
               </span>
+              {academiaDe(s) && (
+                <span className="block truncate text-label text-muted-foreground">
+                  {academiaDe(s)}
+                </span>
+              )}
             </span>
             <span className="flex shrink-0 items-center text-label text-accent-text">
               Ver detalhes <ChevronRight className="size-4" aria-hidden />

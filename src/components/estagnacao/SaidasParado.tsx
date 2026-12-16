@@ -24,12 +24,14 @@ import {
   type Estagnado,
 } from '@/dominio/estagnacao'
 import { fmtCarga } from '@/dominio/formatos'
+import { partesDaLinha } from '@/dominio/linhaDeCarga'
 import { fmtNaUnidade } from '@/dominio/unidades'
 import type { ConfigUnidade, DataISO, ExercicioPlano } from '@/tipos'
 
 interface Props {
   plano: ExercicioPlano
   parado: Estagnado
+  linha: string
   config: ConfigUnidade
   hoje: DataISO
   noTreino?: { aberta: boolean; aoFechar: () => void; aoTrocar: () => void }
@@ -40,7 +42,7 @@ type Passo = 'trocar' | 'repeticoes' | 'leve'
 const avisar = (texto: string, desfazer: () => void) =>
   toast(texto, { duration: 5000, action: { label: 'Desfazer', onClick: desfazer } })
 
-export function SaidasParado({ plano, parado, config, hoje, noTreino }: Props) {
+export function SaidasParado({ plano, parado, linha, config, hoje, noTreino }: Props) {
   const [passo, setPasso] = useState<Passo | null>(null)
   const [escolhido, setEscolhido] = useState<string | null>(null)
   const { chave, nome, repsMin, repsMax, incrementoKg } = plano
@@ -58,14 +60,14 @@ export function SaidasParado({ plano, parado, config, hoje, noTreino }: Props) {
 
   async function agoraNao() {
     fechar()
-    await ignorarEstagnacao(chave, hoje)
-    avisar('Tudo bem. Volto a avisar em 4 semanas.', () => void ignorarEstagnacao(chave, null))
+    await ignorarEstagnacao(linha, hoje)
+    avisar('Tudo bem. Volto a avisar em 4 semanas.', () => void ignorarEstagnacao(linha, null))
   }
 
   async function mudar() {
     if (!faixa || !recomeco) return
     fechar()
-    const antigos = await mudarRepeticoes(plano, faixa, recomeco)
+    const antigos = await mudarRepeticoes(plano, faixa, recomeco, partesDaLinha(linha).academiaId)
     avisar(
       `Ficha mudada: ${faixa.min} a ${faixa.max} repetições`,
       () => void desfazerNaFicha(antigos),

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
+import { ChaveCargaPorAcademia } from '@/components/academias/ChaveCargaPorAcademia'
 import { CamposUnidade, configFinal } from '@/components/shared/CamposUnidade'
 import { Folha } from '@/components/shared/Folha'
 import { Segmentado } from '@/components/shared/Segmentado'
@@ -156,6 +157,7 @@ function Formulario({ nome, chave, aoFechar, aoSalvar, ...inicial }: Props) {
           {pronta && <Diferenca chave={chave} escolha={escolha} />}
         </div>
       )}
+      <ChaveCargaPorAcademia chave={chave} />
       <p className="text-label text-muted-foreground">
         Vale para este exercício em todos os treinos. O que você já anotou não muda
         {antigas.length > 0 ? ', a não ser que você marque a caixa.' : '.'}

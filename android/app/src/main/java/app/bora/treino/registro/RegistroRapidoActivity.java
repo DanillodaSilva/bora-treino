@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -71,6 +72,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private BroadcastReceiver desbloqueio;
     private Retrato retrato;
     private Escolha escolha;
+    private Uri destino;
     private ProximaSerie.Resultado alvo;
     private boolean saindo;
     private boolean animar;
@@ -81,6 +83,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     private LinearLayout cartao;
     private View topo;
     private TextView treino;
+    private TextView academia;
     private ScrollView principal;
     private View seletor;
     private TextView nome;
@@ -185,6 +188,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         cartao = findViewById(R.id.rr_cartao);
         topo = findViewById(R.id.rr_topo);
         treino = findViewById(R.id.rr_treino);
+        academia = findViewById(R.id.rr_academia);
         principal = findViewById(R.id.rr_principal);
         seletor = findViewById(R.id.rr_seletor);
         nome = findViewById(R.id.rr_nome);
@@ -237,8 +241,18 @@ public class RegistroRapidoActivity extends AppCompatActivity {
 
     private void configurarAcoes() {
         veu.setOnClickListener(v -> fechar());
-        findViewById(R.id.rr_abrir).setOnClickListener(v -> abrirApp());
-        avisoAbrir.setOnClickListener(v -> abrirApp());
+        findViewById(R.id.rr_abrir).setOnClickListener(v -> {
+            destino = null;
+            abrirApp();
+        });
+        academia.setOnClickListener(v -> {
+            destino = Uri.parse("bora://academia/trocar");
+            abrirApp();
+        });
+        avisoAbrir.setOnClickListener(v -> {
+            destino = null;
+            abrirApp();
+        });
         seletor.setOnClickListener(v -> abrirLista());
         avisoExtra.setOnClickListener(v -> abrirLista());
         desfazer.setOnClickListener(v -> desfazerTroca());
@@ -308,7 +322,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         check.setVisibility(View.GONE);
         if (resultado.estado == ProximaSerie.Estado.COMPLETO) {
             topo.setVisibility(View.VISIBLE);
-            treino.setText(textoTreino());
+            mostrarTreino();
             aviso.setPadding(0, px(8), 0, 0);
             mostrarSelo(R.drawable.rr_ic_trofeu, px(8));
             avisoTitulo.setVisibility(View.VISIBLE);
@@ -346,7 +360,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
     }
 
     private void preencher() {
-        treino.setText(textoTreino());
+        mostrarTreino();
         SpannableStringBuilder texto = new SpannableStringBuilder(alvo.nome).append("  ");
         Drawable seta = AppCompatResources.getDrawable(this, R.drawable.rr_ic_baixo);
         if (seta != null) {
@@ -364,7 +378,7 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         desfazer.setVisibility(alvo.trocaDe == null ? View.GONE : View.VISIBLE);
         if (alvo.ultima != null && !alvo.ultima.isEmpty()) {
             ultima.setVisibility(View.VISIBLE);
-            ultima.setText(getString(R.string.rr_ultima, alvo.ultima));
+            ultima.setText(alvo.primeiraVez ? alvo.ultima : getString(R.string.rr_ultima, alvo.ultima));
         } else {
             ultima.setVisibility(View.GONE);
         }
@@ -378,6 +392,15 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         atualizarUnidade();
         reps.setText(String.valueOf(alvo.porTempo() ? alvo.segundos : alvo.reps));
         pular.setVisibility(alvo.extra ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    private void mostrarTreino() {
+        treino.setText(textoTreino());
+        boolean varias = retrato != null && retrato.academia != null && retrato.academias > 1;
+        academia.setVisibility(varias ? View.VISIBLE : View.GONE);
+        if (!varias) return;
+        academia.setText(retrato.academia.nome);
+        academia.setContentDescription(getString(R.string.rr_trocar_academia, retrato.academia.nome));
     }
 
     private String textoTreino() {
@@ -690,7 +713,8 @@ public class RegistroRapidoActivity extends AppCompatActivity {
         if (saindo) return;
         saindo = true;
         handler.removeCallbacksAndMessages(null);
-        startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Intent app = destino == null ? new Intent(this, MainActivity.class) : new Intent(Intent.ACTION_VIEW, destino, this, MainActivity.class);
+        startActivity(app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
         overridePendingTransition(0, 0);
     }

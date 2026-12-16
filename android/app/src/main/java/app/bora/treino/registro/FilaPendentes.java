@@ -17,6 +17,7 @@ public final class FilaPendentes {
     public static final class InicioSessao {
         public String treinoId;
         public String nomeTreino;
+        public String academiaId;
     }
 
     public static final class TrocaDe {
@@ -80,6 +81,7 @@ public final class FilaPendentes {
                 JSONObject ini = new JSONObject();
                 ini.put("treinoId", nuloOu(e.iniciarSessao.treinoId));
                 ini.put("nomeTreino", e.iniciarSessao.nomeTreino);
+                if (e.iniciarSessao.academiaId != null) ini.put("academiaId", e.iniciarSessao.academiaId);
                 o.put("iniciarSessao", ini);
             }
             o.put("exercicioId", nuloOu(e.exercicioId));
@@ -111,6 +113,7 @@ public final class FilaPendentes {
             e.iniciarSessao = new InicioSessao();
             e.iniciarSessao.treinoId = textoOuNulo(ini, "treinoId");
             e.iniciarSessao.nomeTreino = ini.optString("nomeTreino", "");
+            e.iniciarSessao.academiaId = textoOuNulo(ini, "academiaId");
         }
         e.exercicioId = textoOuNulo(o, "exercicioId");
         e.chave = o.getString("chave");

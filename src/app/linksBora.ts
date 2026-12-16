@@ -2,11 +2,14 @@ import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect } from 'react'
 import { extrairCodigo } from '@/dominio/amigos'
+import { sessaoEmAndamento } from '@/db/repositorios'
+import { useFolhaAcademia } from '@/store/academia'
 import { useUi } from '@/store/ui'
 
 export type DestinoLink =
   | { tipo: 'sessao'; id: string }
   | { tipo: 'treinoHoje' }
+  | { tipo: 'academia' }
   | { tipo: 'amigo'; codigo: string }
   | { tipo: 'ficha'; codigo: string }
 
@@ -25,6 +28,8 @@ export function destinoDoLink(url: string): DestinoLink | null {
     return { tipo: 'sessao', id: partes[1] }
   if (partes.length === 2 && partes[0] === 'treino' && partes[1] === 'hoje')
     return { tipo: 'treinoHoje' }
+  if (partes.length === 2 && partes[0] === 'academia' && partes[1] === 'trocar')
+    return { tipo: 'academia' }
   if (partes.length === 2 && (partes[0] === 'amigo' || partes[0] === 'ficha')) {
     const codigo = extrairCodigo(partes[1])
     if (codigo) return { tipo: partes[0], codigo }
@@ -46,6 +51,12 @@ const tratadores: Partial<Record<DestinoLink['tipo'], Tratador>> = {
       import('./treinoDeHoje'),
     ])
     await router.navigate(await abrirTreinoDeHoje())
+  },
+  academia: async () => {
+    const { router } = await import('./router')
+    const sessao = await sessaoEmAndamento()
+    await router.navigate(sessao ? `/sessao/${sessao.id}` : '/')
+    useFolhaAcademia.getState().abrir()
   },
   amigo: async (d) => {
     if (d.tipo !== 'amigo') return

@@ -34,6 +34,7 @@ import { useMedalhas, useMissoes } from '@/app/useMissoes'
 import { MedalhaIcone } from '@/components/motivacao/MedalhaIcone'
 import { MEDALHAS } from '@/dominio/medalhas'
 import { useEstreiaHumor } from '@/components/capi/estreia'
+import { CartaoAcademias } from '@/components/academias/CartaoAcademias'
 import { CartaoAtualizacao } from '@/components/atualizacao/CartaoAtualizacao'
 import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
@@ -211,6 +212,7 @@ export default function Perfil() {
       </Secao>
 
       <SecaoFicha temFicha={!!ficha} />
+      <CartaoAcademias perfil={perfil} />
       <CartaoRegistroRapido />
       <CartaoTreino />
       <CartaoLembretes />

@@ -16,11 +16,21 @@ import {
   X,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { mola, molaSuave } from '@/app/movimento'
 import { sincronizar } from '@/app/useRegistroRapido'
+import { FolhaAcademias } from '@/components/academias/FolhaAcademias'
+import { BotaoAcademia } from '@/components/academias/LinhaAcademia'
 import { Confirmar } from '@/components/shared/Confirmar'
 import { CronometroDescanso } from '@/components/shared/CronometroDescanso'
 import { DicaVolume } from '@/components/shared/DicaVolume'
@@ -59,15 +69,20 @@ import {
   ignorarPesoDoCorpo,
   pularExercicio,
   restaurarSeries,
+  desfazerAcademia,
   desfazerTroca,
+  obterPerfil,
+  trocarAcademiaDaSessao,
   trocarExercicio,
 } from '@/db/repositorios'
+import { academiaDoTreino } from '@/dominio/academias'
 import { agora, hojeISO } from '@/dominio/datas'
 import { pctDoCorpo, usaPesoDoCorpo } from '@/dominio/corpoNaSerie'
 import { exerciciosParados } from '@/dominio/estagnacao'
 import { alvoDeTempo, formatoDaSerie } from '@/dominio/formatoSerie'
 import { fmtFaixa } from '@/dominio/formatos'
 import { NOMES_GRUPO } from '@/dominio/grupos'
+import { linhaDeCarga, metaDaAcademia } from '@/dominio/linhaDeCarga'
 import { metasAtivas, serieBateMeta } from '@/dominio/metas'
 import { moedasCardio, OPCOES_CARDIO } from '@/dominio/moedas'
 import {
@@ -93,6 +108,7 @@ import { registroRapidoDisponivel, simulandoRegistroRapido } from '@/nativo/regi
 import { useInterceptarVoltar } from '@/nativo/voltar'
 import { vibrar } from '@/nativo/vibrar'
 import { sincronizarAgora } from '@/nuvem/motor'
+import { useFolhaAcademia } from '@/store/academia'
 import { lerCronometro, useCronometroSerie } from '@/store/cronometroSerie'
 import { useDescanso } from '@/store/descanso'
 import { MS_SELO_VOLUME, useRegistroRapido } from '@/store/registroRapido'
@@ -137,10 +153,14 @@ function alvo(bloco: Bloco, curto: boolean): string {
   return `${series} · ${p?.descansoSeg ?? DESCANSO_PADRAO} s`
 }
 
-function recordesPorBloco(blocos: Bloco[], historico: Record<string, HistoricoChave>): Set<string> {
+function recordesPorBloco(
+  blocos: Bloco[],
+  historico: Record<string, HistoricoChave>,
+  linhaDa: (chave: string) => string,
+): Set<string> {
   const ids = new Set<string>()
   for (const b of blocos) {
-    const anteriores = historico[b.chave]?.anteriores ?? []
+    const anteriores = historico[linhaDa(b.chave)]?.anteriores ?? []
     let melhor: Serie | null = null
     for (const s of b.series) {
       if (!s.feita || !ehRecorde(s, anteriores)) continue
@@ -168,9 +188,14 @@ export default function Sessao() {
   const perfil = usePerfil()
   const series = useMemo(() => dados?.series ?? [], [dados])
   const [versaoHistorico, setVersaoHistorico] = useState(0)
+  const academiaId = dados?.sessao.academiaId
+  const linhaDa = useCallback(
+    (chave: string) => linhaDeCarga(perfil, chave, academiaId),
+    [perfil, academiaId],
+  )
   const historico = useHistoricoChaves(
     id,
-    series.map((s) => s.chave),
+    series.map((s) => linhaDa(s.chave)),
     versaoHistorico,
   )
   const iniciarDescanso = useDescanso((s) => s.iniciar)
@@ -208,6 +233,7 @@ export default function Sessao() {
   const [adicionando, setAdicionando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [saindo, setSaindo] = useState(false)
+  const folhaAcademia = useFolhaAcademia()
   const [cancelando, setCancelando] = useState(false)
   const [cancelou, setCancelou] = useState(false)
   useInterceptarVoltar(() => {
@@ -266,8 +292,8 @@ export default function Sessao() {
   }, [rolarPara, reduzido])
 
   const recordes = useMemo(
-    () => (historico ? recordesPorBloco(blocos, historico) : new Set<string>()),
-    [blocos, historico],
+    () => (historico ? recordesPorBloco(blocos, historico, linhaDa) : new Set<string>()),
+    [blocos, historico, linhaDa],
   )
 
   const historicoInteiro = useHistoricoAoAbrir()
@@ -275,15 +301,22 @@ export default function Sessao() {
     () =>
       new Map(
         historicoInteiro && perfil
-          ? exerciciosParados(dados?.exercicios ?? [], historicoInteiro, perfil, hojeISO()).map(
-              (p) => [p.plano.chave, p] as const,
-            )
+          ? exerciciosParados(
+              dados?.exercicios ?? [],
+              historicoInteiro,
+              perfil,
+              hojeISO(),
+              dados?.sessao.academiaId,
+            ).map((p) => [p.plano.chave, p] as const)
           : [],
       ),
     [historicoInteiro, perfil, dados],
   )
 
-  const metas = useMemo(() => metasAtivas(perfil?.metasCarga), [perfil])
+  const metas = useMemo(
+    () => metasAtivas(perfil?.metasCarga).filter((m) => metaDaAcademia(perfil, m, academiaId)),
+    [perfil, academiaId],
+  )
   const bateramMeta = useMemo(
     () =>
       new Set(
@@ -319,6 +352,7 @@ export default function Sessao() {
   }
 
   const { sessao } = dados
+  const academia = academiaDoTreino(perfil, sessao.academiaId)
   const atual = grupos.find((g) => g.feitas < g.total)?.ordem ?? null
   const total = series.length
   const feitas = series.filter((s) => s.feita).length
@@ -360,7 +394,7 @@ export default function Sessao() {
 
   function aoMarcada(g: Grupo, b: Bloco, serie: Serie, feita: boolean) {
     if (!feita) return
-    const anteriores = historico?.[b.chave]?.anteriores ?? []
+    const anteriores = historico?.[linhaDa(b.chave)]?.anteriores ?? []
     const outras = b.series.filter((s) => s.feita && s.id !== serie.id)
     const bateu = metas.some(
       (m) =>
@@ -413,6 +447,17 @@ export default function Sessao() {
     })
   }
 
+  async function trocarAcademia(escolhida: string) {
+    if (escolhida === academia?.id) return
+    const troca = await trocarAcademiaDaSessao(sessao.id, escolhida)
+    if (!troca) return
+    const nome = academiaDoTreino(await obterPerfil(), escolhida)?.nome
+    toast(`Academia: ${nome}`, {
+      duration: 5000,
+      action: { label: 'Desfazer', onClick: () => void desfazerAcademia(troca) },
+    })
+  }
+
   async function trocar(ordem: number, nome: string, naFicha: boolean) {
     const troca = await trocarExercicio(sessao.id, ordem, nome, naFicha)
     toast(`Trocado por ${nome}`, {
@@ -422,8 +467,8 @@ export default function Sessao() {
   }
 
   function dadosDoBloco(b: Bloco) {
-    const hist = historico?.[b.chave]
-    const config = configDaChave(perfil, b.chave)
+    const hist = historico?.[linhaDa(b.chave)]
+    const config = configDaChave(perfil, linhaDa(b.chave))
     const { unidade } = unidadeDaCarga(config, b.tempo)
     const fmt = fmtNaUnidade(unidade)
     const formato = formatoDoRegistro(unidade, b.tempo)
@@ -443,14 +488,15 @@ export default function Sessao() {
       !perfil.unidades?.[b.chave] &&
       !perfil.corpoIgnorados?.includes(b.chave) &&
       usaPesoDoCorpo(b.nome)
-    return { config, ultimaNaUnidade, ultima, sugestao, contarPeso }
+    const primeiraVez = hist?.primeiraVez ?? null
+    return { config, ultimaNaUnidade, ultima, primeiraVez, sugestao, contarPeso }
   }
 
   function antesDasSeries(b: Bloco): ReactNode {
-    const { ultima, sugestao: proxima, contarPeso } = dadosDoBloco(b)
+    const { ultima, primeiraVez, sugestao: proxima, contarPeso } = dadosDoBloco(b)
     const leve = b.series.some((s) => s.leve)
     const parado = !!b.plano && parados.has(b.chave) && !leve
-    const sugestao = leve ? null : proxima
+    const sugestao = leve || primeiraVez ? null : proxima
     return (
       <>
         {contarPeso && (
@@ -460,10 +506,12 @@ export default function Sessao() {
             aoIgnorar={() => void ignorarPesoDoCorpo(b.chave)}
           />
         )}
-        {(ultima || sugestao || parado) && (
+        {(ultima || primeiraVez || sugestao || parado) && (
           <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
-            {ultima && (
-              <span className="tabular text-label text-muted-foreground">Última: {ultima}</span>
+            {(primeiraVez || ultima) && (
+              <span className="tabular text-label text-muted-foreground">
+                {primeiraVez ?? `Última: ${ultima}`}
+              </span>
             )}
             {parado && (
               <button
@@ -566,6 +614,12 @@ export default function Sessao() {
         </Button>
       </header>
 
+      {academia && (
+        <div className="flex px-3">
+          <BotaoAcademia nome={academia.nome} aoAbrir={folhaAcademia.abrir} />
+        </div>
+      )}
+
       {sessao.encurtada && (
         <p className="tabular mx-1 mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary/14 px-3 py-1 text-micro text-accent-text">
           <Timer className="size-3.5" aria-hidden />
@@ -574,6 +628,14 @@ export default function Sessao() {
       )}
 
       <DicaVolume />
+
+      <FolhaAcademias
+        aberta={folhaAcademia.aberta}
+        aoFechar={folhaAcademia.fechar}
+        perfil={perfil}
+        atual={academia?.id}
+        aoEscolher={(escolhida) => void trocarAcademia(escolhida)}
+      />
 
       <ol className="mt-2 flex flex-col gap-3">
         {grupos.map((g, i) => {
@@ -748,7 +810,8 @@ export default function Sessao() {
       {paradoAberto && (
         <SaidasParado
           {...paradoAberto}
-          config={configDaChave(perfil, paradoAberto.plano.chave)}
+          linha={linhaDa(paradoAberto.plano.chave)}
+          config={configDaChave(perfil, linhaDa(paradoAberto.plano.chave))}
           hoje={hojeISO()}
           noTreino={{
             aberta: vendoParado !== null,
@@ -800,12 +863,12 @@ export default function Sessao() {
                 kgPorPlaca: null,
                 pctCorpo: pctDoCorpo(blocoRegistro?.nome ?? ''),
               }
-            : configDaChave(perfil, blocoRegistro?.chave ?? '')
+            : configDaChave(perfil, linhaDa(blocoRegistro?.chave ?? ''))
         }
         aoFechar={() => setRegistrando(null)}
         aoSalvar={async (escolha) => {
           if (!blocoRegistro) return
-          await salvarComoRegistrar(blocoRegistro.chave, escolha)
+          await salvarComoRegistrar(linhaDa(blocoRegistro.chave), escolha)
           setVersaoHistorico((v) => v + 1)
         }}
       />

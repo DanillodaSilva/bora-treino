@@ -1,6 +1,7 @@
 import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
 import type {
+  Academia,
   ExercicioPlano,
   Ficha,
   MetaCarga,
@@ -31,6 +32,7 @@ export type CenarioDemo =
   | 'perdeu'
   | 'meta'
   | 'parado'
+  | 'academias'
 
 type RepsPorChave = Record<string, number[]>
 
@@ -196,6 +198,42 @@ function dezSemanas(
   })
 }
 
+const ACADEMIAS_DEMO: Academia[] = [
+  ['5a000000-0000-4000-8000-000000000001', 'Smart Fit', '2026-11-12T08:00:00.000Z'],
+  ['5a000000-0000-4000-8000-000000000002', 'Bluefit', '2026-11-20T08:00:00.000Z'],
+].map(([id, nome, em], i) => ({ id, nome, principal: !i, criadaEm: em, atualizadaEm: em }))
+
+function blocosDasAcademias(treino: Treino, exercicios: ExercicioPlano[]) {
+  const [smart, bluefit] = ACADEMIAS_DEMO
+  return (
+    [
+      ['2026-11-11', smart.id, 60],
+      ['2026-11-18', smart.id, 65],
+      ['2026-11-21', bluefit.id, 120],
+      ['2026-11-25', smart.id, 70],
+      ['2026-11-28', bluefit.id, 125],
+      ['2026-12-02', smart.id, 70],
+      ['2026-12-05', bluefit.id, 130],
+    ] as const
+  ).map(([data, academiaId, carga]) => {
+    const naBluefit = academiaId === bluefit.id
+    const aqui = naBluefit ? exercicios.filter((e) => e.chave !== 'mesa flexora') : exercicios
+    const bloco = sessaoDemo(
+      treino,
+      aqui,
+      data,
+      '07:00',
+      '07:56',
+      { 'leg press 45': [10, 10, 10, 10] },
+      {
+        'leg press 45': carga,
+        'cadeira extensora': naBluefit ? 50 : 35,
+      },
+    )
+    return { ...bloco, sessao: { ...bloco.sessao, academiaId } }
+  })
+}
+
 const METAS_DEMO: MetaCarga[] = [
   {
     id: 'meta-demo-supino',
@@ -327,6 +365,10 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
           })),
     )
   }
+  if (cenario === 'academias') {
+    blocos.length = 0
+    blocos.push(...blocosDasAcademias(c, exC))
+  }
   if (cenario === 'andamento' || cenario === 'nivel') {
     blocos.push(sessaoDemo(a, exA, '2026-12-07', '09:16', null, REPS_A, {}, 2))
   }
@@ -376,6 +418,10 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
         criadoEm: cenario === 'meses' ? '2026-10-01T08:00:00' : '2026-11-12T08:00:00',
         missoesDesde: '2026-12-07',
         ...(cenario === 'meta' && { metasCarga: METAS_DEMO }),
+        ...(cenario === 'academias' && {
+          academias: ACADEMIAS_DEMO,
+          academiaAtual: ACADEMIAS_DEMO[0].id,
+        }),
         ...(formatos && { unidades: formatos.unidades }),
       })
       const dados = formatos ?? { ficha, treinos, exercicios, blocos }

@@ -42,6 +42,17 @@
                 android:layout_width="0dp"
                 android:layout_weight="1" />
 
+            <Button
+                android:id="@+id/rr_academia"
+                style="@style/Bora.Popup.BotaoTexto"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:maxWidth="160dp"
+                android:maxLines="1"
+                android:textColor="@color/rr_destaque"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <ImageButton
                 android:id="@+id/rr_abrir"
                 android:layout_width="48dp"

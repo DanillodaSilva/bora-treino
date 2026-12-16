@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import app.bora.treino.registro.ProximaSerie.Estado;
 import app.bora.treino.registro.ProximaSerie.Resultado;
 import java.util.List;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -251,6 +253,29 @@ public class EscolhaTest {
         int antes = retrato().exercicios.size();
         assertNull(salvar(extra, 40, 10, "19:31:00").trocaDe);
         assertEquals(antes + 1, retrato().exercicios.size());
+    }
+
+    @Test
+    public void aAcademiaVaiNaFilaAoCriarASessao() throws JSONException {
+        JSONObject o = new JSONObject(Fixture.json());
+        o.put("sessao", JSONObject.NULL);
+        o.put("academia", new JSONObject().put("id", "bluefit").put("nome", "Bluefit"));
+        o.put("academias", 2);
+        JSONObject inclinado = o.getJSONArray("exercicios").getJSONObject(1);
+        inclinado.put("primeiraVez", true).put("ultima", "Primeira vez nesta academia. Na Smart Fit: 70 kg × 10.");
+        inclinado.getJSONArray("series").getJSONObject(1).put("cargaKg", JSONObject.NULL);
+        inclinado.getJSONArray("series").getJSONObject(0).put("feita", false).put("cargaKg", JSONObject.NULL).put("feitaEm", JSONObject.NULL);
+        Retrato.publicar(prefs, o.toString());
+        assertEquals("Bluefit", retrato().academia.nome);
+        assertEquals(2, retrato().academias);
+        assertEquals(retrato().paraJson(), Retrato.deJson(retrato().paraJson()).paraJson());
+        Resultado r = abrir();
+        assertEquals(INCLINADO, r.chave);
+        assertTrue(r.primeiraVez);
+        assertEquals(0, r.cargaKg, 0);
+        salvar(r, 24, 10, "18:42:00");
+        assertEquals("bluefit", FilaPendentes.ler(prefs).get(0).iniciarSessao.academiaId);
+        assertEquals(24, abrir().cargaKg, 0);
     }
 
     @Test

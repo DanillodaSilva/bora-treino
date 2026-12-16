@@ -5,6 +5,8 @@ import { useAgora } from '@/lib/useAgora'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { molaSuave } from '@/app/movimento'
+import { FolhaAcademias } from '@/components/academias/FolhaAcademias'
+import { LinhaAcademia } from '@/components/academias/LinhaAcademia'
 import { Capi } from '@/components/capi/Capi'
 import { Cena, temCenario } from '@/components/capi/cenarios'
 import { useMissoes } from '@/app/useMissoes'
@@ -26,6 +28,7 @@ import { FolhaDia } from '@/components/shared/FolhaDia'
 import { FolhaPesagem } from '@/components/shared/FolhaPesagem'
 import { Vazio } from '@/components/shared/Vazio'
 import { Button } from '@/components/ui/button'
+import { escolherAcademia } from '@/db/academias'
 import {
   useFichaAtiva,
   useHistorico,
@@ -47,6 +50,7 @@ import {
   NOMES_DIAS,
   somarDias,
 } from '@/dominio/datas'
+import { academiaDeAgora } from '@/dominio/academias'
 import { treinoPerdido } from '@/dominio/encaixe'
 import { diasTreinados } from '@/dominio/estatisticas'
 import { fmtVolume } from '@/dominio/formatos'
@@ -57,6 +61,7 @@ import { duracaoEstimadaMin, agendaDaData } from '@/dominio/plano'
 import { jaCabe, OPCOES_PRESSA } from '@/dominio/pressa'
 import { volume } from '@/dominio/progressao'
 import { cn } from '@/lib/utils'
+import { useFolhaAcademia } from '@/store/academia'
 import type { DataISO, ItensEquipados, Serie, Sessao, Treino } from '@/tipos'
 
 function primeiroNome(nome: string): string {
@@ -90,6 +95,7 @@ export default function Hoje() {
   const [diaAberto, setDiaAberto] = useState<DataISO | null>(null)
   const [pesando, setPesando] = useState(false)
   const [comPressa, setComPressa] = useState(false)
+  const folhaAcademia = useFolhaAcademia()
 
   const treinos = useMemo(() => ficha?.treinos ?? [], [ficha])
   const sessoes = useMemo(() => historico?.sessoes ?? [], [historico])
@@ -136,6 +142,7 @@ export default function Hoje() {
     return <main className="min-h-dvh bg-background" aria-busy="true" />
   }
 
+  const academia = academiaDeAgora(perfil, sessoes)
   const doDia = agendaDaData(treinos, trocas, hoje)
   const treinoHoje = treinos.find((t) => t.id === treinoEscolhido) ?? doDia[0] ?? null
   const emAndamento = sessoes.find((s) => s.status === 'em_andamento') ?? null
@@ -242,6 +249,7 @@ export default function Hoje() {
                 <EstadoTreino
                   treino={treinoHoje}
                   ficha={ficha!}
+                  academia={academia?.nome ?? null}
                   temOutros={treinos.length > 1}
                   onComecar={() => comecar(treinoHoje)}
                   onPressa={() => setComPressa(true)}
@@ -344,6 +352,14 @@ export default function Hoje() {
         </ul>
       </Folha>
 
+      <FolhaAcademias
+        aberta={folhaAcademia.aberta}
+        aoFechar={folhaAcademia.fechar}
+        perfil={perfil}
+        atual={academia?.id}
+        aoEscolher={(id) => void escolherAcademia(id)}
+      />
+
       <FolhaDia
         data={diaAberto}
         hoje={hoje}
@@ -352,6 +368,7 @@ export default function Hoje() {
         treinos={treinos}
         exercicios={ficha?.exercicios ?? {}}
         trocas={trocas}
+        perfil={perfil}
         aoFechar={() => setDiaAberto(null)}
       />
 
@@ -473,6 +490,7 @@ function CartaoCapi(props: {
 function EstadoTreino(props: {
   treino: Treino
   ficha: FichaCompleta
+  academia: string | null
   temOutros: boolean
   onComecar: () => void
   onPressa: () => void
@@ -493,6 +511,7 @@ function EstadoTreino(props: {
           </p>
         </div>
       </div>
+      <LinhaAcademia nome={props.academia} />
       <Button size="lg" onClick={props.onComecar}>
         <Dumbbell aria-hidden /> Começar treino
       </Button>

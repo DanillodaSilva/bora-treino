@@ -54,6 +54,7 @@ interface EstadoUi {
   consultaAtualizacao: Consulta | null
   atualizacaoAvisadaEm: DataISO | null
   retomarAtualizacao: boolean
+  conviteAcademiaFechado: boolean
 }
 
 export const useUi = create<EstadoUi>()(
@@ -98,6 +99,7 @@ export const useUi = create<EstadoUi>()(
       consultaAtualizacao: null,
       atualizacaoAvisadaEm: null,
       retomarAtualizacao: false,
+      conviteAcademiaFechado: false,
     }),
     {
       name: 'bora-ui',
@@ -124,6 +126,7 @@ export const useUi = create<EstadoUi>()(
         consultaAtualizacao: s.consultaAtualizacao,
         atualizacaoAvisadaEm: s.atualizacaoAvisadaEm,
         retomarAtualizacao: s.retomarAtualizacao,
+        conviteAcademiaFechado: s.conviteAcademiaFechado,
       }),
     },
   ),

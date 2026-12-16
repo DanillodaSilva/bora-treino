@@ -19,6 +19,7 @@ public final class Escolha {
         public Double cargaKg;
         public Integer reps;
         public Integer segundos;
+        public boolean primeiraVez;
         public String ultima;
     }
 
@@ -55,6 +56,7 @@ public final class Escolha {
         t.cargaKg = para.cargaKg;
         t.reps = para.porTempo() ? null : para.reps;
         t.segundos = para.porTempo() ? para.segundos : null;
+        t.primeiraVez = para.primeiraVez;
         t.ultima = para.ultima;
         e.troca = t;
         return e;
@@ -90,6 +92,7 @@ public final class Escolha {
                 e.troca.cargaKg = t.isNull("cargaKg") ? null : t.getDouble("cargaKg");
                 e.troca.reps = Retrato.inteiroOuNulo(t, "reps");
                 e.troca.segundos = Retrato.inteiroOuNulo(t, "segundos");
+                e.troca.primeiraVez = t.optBoolean("primeiraVez", false);
                 e.troca.ultima = FilaPendentes.textoOuNulo(t, "ultima");
             }
             return e;
@@ -119,6 +122,7 @@ public final class Escolha {
                 t.put("cargaKg", troca.cargaKg == null ? JSONObject.NULL : troca.cargaKg);
                 t.put("reps", troca.reps == null ? JSONObject.NULL : troca.reps);
                 t.put("segundos", troca.segundos == null ? JSONObject.NULL : troca.segundos);
+                t.put("primeiraVez", troca.primeiraVez);
                 t.put("ultima", FilaPendentes.nuloOu(troca.ultima));
                 o.put("troca", t);
             }

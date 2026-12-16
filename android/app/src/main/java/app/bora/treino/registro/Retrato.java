@@ -68,6 +68,7 @@ public final class Retrato {
         public String tipo;
         public String conjunto;
         public String noLugarDe;
+        public boolean primeiraVez;
         public String ultima;
         public List<Serie> series = new ArrayList<>();
     }
@@ -83,7 +84,13 @@ public final class Retrato {
         public Integer reps;
         public Integer segundos;
         public String tipo;
+        public boolean primeiraVez;
         public String ultima;
+    }
+
+    public static final class Academia {
+        public String id;
+        public String nome;
     }
 
     public int versao = 1;
@@ -92,6 +99,8 @@ public final class Retrato {
     public boolean ativo;
     public Sessao sessao;
     public Treino treino;
+    public Academia academia;
+    public int academias;
     public List<Exercicio> exercicios = new ArrayList<>();
     public List<Outro> outros = new ArrayList<>();
 
@@ -214,11 +223,13 @@ public final class Retrato {
             alvo.tipo = entrada.segundos == null ? null : TEMPO;
             alvo.incrementoKg = PLACA.equals(entrada.unidade) ? 1 : INCREMENTO_PADRAO;
             alvo.ultima = null;
+            alvo.primeiraVez = false;
             Outro outro = outroPorChave(entrada.chave);
             if (outro != null) {
                 alvo.incrementoKg = outro.incrementoKg;
                 alvo.unidade = outro.unidade;
                 alvo.ultima = outro.ultima;
+                alvo.primeiraVez = outro.primeiraVez;
             }
         }
         Serie serie = null;
@@ -274,6 +285,7 @@ public final class Retrato {
             e.iniciarSessao = new FilaPendentes.InicioSessao();
             e.iniciarSessao.treinoId = sessao.treinoId;
             e.iniciarSessao.nomeTreino = sessao.nomeTreino;
+            e.iniciarSessao.academiaId = academia == null ? null : academia.id;
         }
         e.exercicioId = alvo.exercicioId;
         e.chave = alvo.chave;
@@ -342,6 +354,13 @@ public final class Retrato {
                 r.treino.letra = t.optString("letra", "");
                 r.treino.nome = t.optString("nome", "");
             }
+            JSONObject a = o.optJSONObject("academia");
+            if (a != null) {
+                r.academia = new Academia();
+                r.academia.id = a.getString("id");
+                r.academia.nome = a.getString("nome");
+                r.academias = o.optInt("academias", 1);
+            }
             JSONArray exs = o.optJSONArray("exercicios");
             for (int i = 0; exs != null && i < exs.length(); i++) {
                 JSONObject x = exs.getJSONObject(i);
@@ -356,6 +375,7 @@ public final class Retrato {
                 e.tipo = tipoDe(x);
                 e.conjunto = FilaPendentes.textoOuNulo(x, "conjunto");
                 e.noLugarDe = FilaPendentes.textoOuNulo(x, "noLugarDe");
+                e.primeiraVez = x.optBoolean("primeiraVez", false);
                 e.ultima = FilaPendentes.textoOuNulo(x, "ultima");
                 JSONArray ss = x.optJSONArray("series");
                 for (int j = 0; ss != null && j < ss.length(); j++) {
@@ -389,6 +409,7 @@ public final class Retrato {
                 u.cargaKg = x.isNull("cargaKg") ? null : x.getDouble("cargaKg");
                 u.reps = inteiroOuNulo(x, "reps");
                 u.segundos = inteiroOuNulo(x, "segundos");
+                u.primeiraVez = x.optBoolean("primeiraVez", false);
                 u.ultima = FilaPendentes.textoOuNulo(x, "ultima");
                 r.outros.add(u);
             }
@@ -422,6 +443,10 @@ public final class Retrato {
                 t.put("nome", treino.nome);
                 o.put("treino", t);
             }
+            if (academia != null) {
+                o.put("academia", new JSONObject().put("id", academia.id).put("nome", academia.nome));
+                o.put("academias", academias);
+            }
             JSONArray exs = new JSONArray();
             for (Exercicio e : exercicios) {
                 JSONObject x = new JSONObject();
@@ -435,6 +460,7 @@ public final class Retrato {
                 if (e.tipo != null) x.put("tipo", e.tipo);
                 if (e.conjunto != null) x.put("conjunto", e.conjunto);
                 if (e.noLugarDe != null) x.put("noLugarDe", e.noLugarDe);
+                if (e.primeiraVez) x.put("primeiraVez", true);
                 x.put("ultima", FilaPendentes.nuloOu(e.ultima));
                 JSONArray ss = new JSONArray();
                 for (Serie s : e.series) {
@@ -467,6 +493,7 @@ public final class Retrato {
                 x.put("cargaKg", u.cargaKg == null ? JSONObject.NULL : u.cargaKg);
                 x.put("reps", u.reps == null ? JSONObject.NULL : u.reps);
                 if (u.segundos != null) x.put("segundos", u.segundos);
+                if (u.primeiraVez) x.put("primeiraVez", true);
                 x.put("ultima", FilaPendentes.nuloOu(u.ultima));
                 os.put(x);
             }
