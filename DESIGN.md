@@ -202,7 +202,7 @@ A entrada de cada humor toca uma vez por dia (`exibicoesHumor`). Com movimento r
 
 ### Itens de medalha
 
-A loja tem 16 itens à venda (50 a 400 moedas) e 6 exclusivos de medalha, sem preço:
+A loja tem 16 itens à venda (50 a 400 moedas), 8 de temporada, 8 cenários e 6 roupas exclusivas de medalha, sem preço:
 
 | Item            | Encaixe | Medalha                  |
 | --------------- | ------- | ------------------------ |
@@ -489,3 +489,44 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **Movimento reduzido:** as duas poses paradas, lado a lado, com "Começo" e "Fim". Fora da tela, pausa.
 - **Folha "Como fazer":** nome, "Trabalha: Peito · também tríceps e ombros", a Capi, 3 dicas numeradas, o erro comum em `--card-2` e "Guia rápido. Peça para um professor conferir a sua execução."
 - **Onde abre:** menu ••• do exercício na Sessão, ícone na linha da Ficha e botão no topo da página do exercício. Só aparece quando há guia. Na Sessão, o descanso e o cronômetro continuam.
+
+## Meta de carga
+
+- **Cartão:** na página do exercício, com o ícone de alvo. Vazio, só "Definir meta". Com meta: "100 kg × 1" em `text-title`, a barra do XP e "Hoje: cerca de 84 kg", com mudar e apagar (sempre com "Desfazer").
+- **Previsão honesta:** com menos de 4 treinos em 21 dias, o app diz que ainda não sabe. Fala em mês, nunca em dia, e sempre com "É uma estimativa pelos seus últimos treinos."
+- **Gráfico:** linha tracejada neutra em "Meta: 100 kg" no 1RM estimado. Só aparece em meta de carga.
+- **Na série:** o selo "Meta!" em `--recorde`. Ele vale mais que o "Recorde!", e nunca aparecem os dois.
+- **Progresso → Cargas:** "Minhas metas" com as ativas, e as batidas recolhidas embaixo.
+
+## Estagnação
+
+- **Tom:** "Isso é normal". O selo "parado" é neutro, com contorno, sem vermelho nem ícone de alerta.
+- **Onde:** cartão na página do exercício, lista "Parados há 4 semanas" no Progresso e selo na Sessão, que abre a folha.
+- **Três saídas:** trocar por um parecido, mudar as repetições e semana leve, mais "Agora não". Cada uma mostra "Hoje" e "Depois" lado a lado antes do botão que confirma.
+- **Semana leve:** selo em `--primary` a 14% no exercício e cartão com "Voltar ao normal agora".
+
+## Imagem do treino
+
+- **Arquivo:** PNG de 1080 × 1920 em canvas, sobre a mesma base do resumo do mês (`src/resumo/base.ts`).
+- **De cima para baixo:** nome do treino e data, a Capi num círculo, até 4 blocos em grade e o endereço do site. Com 3 blocos, o último ocupa a linha toda. Sem nenhum, "Treino feito".
+- **Cenário:** preenche o círculo, e a Capi desce 32 px para pisar no chão. Usa sempre a versão clara.
+- **Nome longo:** diminui até 24 px e depois termina com reticências.
+- **Escolha:** duração, séries, volume e recordes com carga. Peso do corpo, notas, sensação e horário nunca entram.
+
+## Cenários
+
+- **Desenho:** `cenarios.tsx`, `viewBox` 0 0 360 200, cortado pelos lados (`xMidYMax slice`). Formas chapadas e arredondadas, até 40, sem gradiente, contorno, texto ou movimento.
+- **Duas paletas:** a clara é dia, a escura é fim de tarde ou noite. Cidade e Espaço são sempre de noite, com o claro mais suave.
+- **Lugar da Capi:** chão de y = 160 a 200, sombra em y = 189 e nada de muito contraste entre x = 110 e 250.
+- **Texto nunca em cima:** nome, XP e moedas ficam abaixo do desenho.
+- **Onde:** Hoje, Perfil, Loja, perfil do amigo (200 px de altura) e imagem do treino. Lista de amigos, widget, notificação, guias e resumo do mês não usam.
+- **Loja:** seção própria. O toque abre a prévia em 240 px com o preço, e "Sem cenário" volta ao fundo comum. O Estádio vem com a medalha "Meio ano firme".
+
+## Temporadas
+
+- **Datas:** Carnaval (móvel), São João, Halloween e Natal, calculadas em `temporadas.ts`. Cada uma tem um item de treino e um de moedas.
+- **Na janela:** seção no topo da Loja, "Natal · até 6 de janeiro". O item de treino mostra "5 de 8 dias" e depois "Pegar".
+- **Fora dela:** "Próxima temporada", com os dois itens em silhueta. Item ganho e não pego fica em "Você ganhou treinando".
+- **O que é seu não some:** depois da temporada, o item passa para a lista comum e pode ser usado o ano todo.
+- **Aviso no Hoje:** um cartão com "Ver" e ×, só no primeiro dia de cada edição.
+- **Cores novas:** roxo, roxo escuro, palha e palha escura, só em `itens.tsx`.
