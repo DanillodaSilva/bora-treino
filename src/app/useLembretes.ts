@@ -3,7 +3,7 @@ import { liveQuery } from 'dexie'
 import { useEffect } from 'react'
 import { db } from '@/db/banco'
 import { notificacoesNativas } from '@/nativo/notificacoes'
-import { reagendarLembretes } from '@/nativo/lembretes'
+import { reagendarCombinados, reagendarLembretes } from '@/nativo/lembretes'
 import { useUi } from '@/store/ui'
 
 export const ESPERA_LEMBRETES_MS = 1000
@@ -27,6 +27,11 @@ export function useLembretes(): void {
         db.perfil.get('perfil'),
       ]),
     ).subscribe({ next: reagendar, error: () => undefined })
+    const combinados = () => void reagendarCombinados().catch(() => undefined)
+    const daDupla = liveQuery(() => db.amigos.get('amigos')).subscribe({
+      next: combinados,
+      error: () => undefined,
+    })
     const desligarUi = useUi.subscribe((s, antes) => {
       if (
         s.lembreteLigado !== antes.lembreteLigado ||
@@ -37,7 +42,9 @@ export function useLembretes(): void {
     })
     const ouvintes = [
       App.addListener('appStateChange', ({ isActive }) => {
-        if (isActive) reagendar()
+        if (!isActive) return
+        reagendar()
+        combinados()
       }),
       import('@capacitor/local-notifications').then(({ LocalNotifications }) =>
         LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
@@ -49,6 +56,7 @@ export function useLembretes(): void {
     return () => {
       clearTimeout(espera)
       assinatura.unsubscribe()
+      daDupla.unsubscribe()
       desligarUi()
       for (const o of ouvintes) void o.then((h) => h.remove())
     }

@@ -2,7 +2,7 @@ import { apagarTudo } from '@/db/backup'
 import { db } from '@/db/banco'
 import { HORA_PADRAO } from '@/dominio/lembretes'
 import { descansoNativo } from '@/nativo/descanso'
-import { cancelarLembretes } from '@/nativo/lembretes'
+import { cancelarCombinados, cancelarLembretes } from '@/nativo/lembretes'
 import { registroRapido } from '@/nativo/registroRapido'
 import { widgetNativo } from '@/nativo/widget'
 import { useCronometroSerie } from '@/store/cronometroSerie'
@@ -60,6 +60,7 @@ export async function limparLocal(): Promise<void> {
     .limpar()
     .catch(() => undefined)
   await cancelarLembretes().catch(() => undefined)
+  await cancelarCombinados().catch(() => undefined)
   useDescanso.persist.clearStorage()
   useUi.setState(UI_INICIAL)
   useUi.persist.clearStorage()

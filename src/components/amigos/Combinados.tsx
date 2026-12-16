@@ -24,6 +24,7 @@ import {
   ONDE_MAX,
   ondeSugerido,
 } from '@/dominio/juntos'
+import { reagendarCombinados } from '@/nativo/lembretes'
 import {
   notificacoesNativas,
   pedirPermissaoDeNotificar,
@@ -96,7 +97,8 @@ function LigarLembretes() {
       onClick={() =>
         void pedirPermissaoDeNotificar().then((deu) => {
           setFalta(!deu)
-          if (!deu) toast.error('Permita as notificações nas configurações do Android.')
+          if (deu) void reagendarCombinados().catch(() => undefined)
+          else toast.error('Permita as notificações nas configurações do Android.')
         })
       }
     >

@@ -1,7 +1,8 @@
 import { db } from '@/db/banco'
 import { fichaAtiva, treinosDaFicha } from '@/db/repositorios'
 import { agora } from '@/dominio/datas'
-import { agendaDeLembretes, diasDaFicha, IDS_LEMBRETES } from '@/dominio/lembretes'
+import { IDS_COMBINADOS, lembretesDosCombinados } from '@/dominio/juntos'
+import { agendaDeLembretes, diasDaFicha, IDS_LEMBRETES, type Lembrete } from '@/dominio/lembretes'
 import { useUi } from '@/store/ui'
 import { notificacoesNativas, temPermissaoDeNotificar } from './notificacoes'
 
@@ -23,10 +24,38 @@ async function plugin() {
   return LocalNotifications
 }
 
-export async function cancelarLembretes(): Promise<void> {
+async function cancelar(ids: number[]): Promise<void> {
   if (!notificacoesNativas()) return
   const ln = await plugin()
-  await ln.cancel({ notifications: IDS_LEMBRETES.map((id) => ({ id })) })
+  await ln.cancel({ notifications: ids.map((id) => ({ id })) })
+}
+
+export const cancelarLembretes = () => cancelar(IDS_LEMBRETES)
+export const cancelarCombinados = () => cancelar(IDS_COMBINADOS)
+
+async function agendar(lista: Lembrete[]): Promise<void> {
+  if (!lista.length) return
+  const ln = await plugin()
+  await ln.schedule({
+    notifications: lista.map((l) => ({
+      id: l.id,
+      title: l.titulo,
+      body: l.corpo,
+      channelId: CANAL_LEMBRETES,
+      smallIcon: 'rr_ic_notificacao',
+      iconColor: '#F97316',
+      schedule: { at: l.em, allowWhileIdle: true },
+      extra: { destino: 'hoje' },
+    })),
+  })
+}
+
+export async function reagendarCombinados(): Promise<void> {
+  if (!notificacoesNativas()) return
+  await cancelarCombinados()
+  const guardado = await db.amigos.get('amigos')
+  if (!guardado?.juntos || !(await temPermissaoDeNotificar())) return
+  await agendar(lembretesDosCombinados(guardado.juntos.combinados, guardado.lista, agora()))
 }
 
 export async function diasMarcados(): Promise<number[]> {
@@ -58,18 +87,5 @@ export async function reagendarLembretes(): Promise<void> {
     nomeCapi: perfil?.nomeMascote ?? '',
     agora: agora(),
   })
-  if (!lista.length) return
-  const ln = await plugin()
-  await ln.schedule({
-    notifications: lista.map((l) => ({
-      id: l.id,
-      title: l.titulo,
-      body: l.corpo,
-      channelId: CANAL_LEMBRETES,
-      smallIcon: 'rr_ic_notificacao',
-      iconColor: '#F97316',
-      schedule: { at: l.em, allowWhileIdle: true },
-      extra: { destino: 'hoje' },
-    })),
-  })
+  await agendar(lista)
 }
