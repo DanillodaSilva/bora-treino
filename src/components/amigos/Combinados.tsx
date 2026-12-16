@@ -31,7 +31,7 @@ import {
   temPermissaoDeNotificar,
 } from '@/nativo/notificacoes'
 import { ErroAmigos, nuvemAmigos } from '@/nuvem/amigos'
-import { Campo, CampoTexto } from '@/pages/entrada/componentes'
+import { Campo } from '@/pages/entrada/componentes'
 import { useUi } from '@/store/ui'
 import { CapiParada } from './PecasAmigo'
 
@@ -222,14 +222,15 @@ export function TreinaramJuntos({
   const bonus = bonusQueValem(dados.perfil.bonusJuntos).find((b) => b.id === combinado.id)
   return (
     <div className="flex items-start gap-3">
-      <div className="flex shrink-0 items-end -space-x-3">
+      <div className="flex shrink-0 items-end -space-x-5">
         <CapiParada pessoa={{ apelido: 'Você', capi: nome, estagio, visual: itens }} tamanho={64} />
         <CapiParada pessoa={amigo} tamanho={64} />
       </div>
       <div className="min-w-0 flex-1 self-center">
         <p className="text-label text-muted-foreground">Com {amigo.apelido}</p>
         <p className="text-body font-semibold text-balance">
-          Vocês dois treinaram!{bonus && ` +${bonus.moedas} moedas`}
+          Vocês dois treinaram!{' '}
+          {bonus && <span className="whitespace-nowrap">+{bonus.moedas} moedas</span>}
         </p>
       </div>
       <Button
@@ -318,7 +319,8 @@ function NovoCombinado({ amigo, dados, aoFechar }: PropsFolha) {
         </select>
       </Campo>
       <Campo rotulo="Onde (opcional)" erro={erro ?? undefined}>
-        <CampoTexto
+        <input
+          className={SELETOR}
           name="onde"
           value={onde}
           onChange={(e) => setOnde(e.target.value)}

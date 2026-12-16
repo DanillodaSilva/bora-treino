@@ -3,6 +3,7 @@ import {
   avaliarCompra,
   CENARIOS,
   ITENS_COMPRAVEIS,
+  ITENS_DA_DUPLA,
   ITENS_DE_MEDALHA,
   ITENS_LOJA,
   itemDaMedalha,
@@ -14,11 +15,12 @@ import {
 const concluida = (id: string, data: string) => ({ id, data, status: 'concluida' as const })
 
 describe('loja', () => {
-  it('tem 16 itens à venda de 50 a 400 moedas, 7 de medalha, 8 de temporada, 8 cenários e ids únicos', () => {
+  it('tem 16 itens à venda de 50 a 400 moedas, 7 de medalha, 8 de temporada, 3 da dupla, 8 cenários e ids únicos', () => {
     expect(ITENS_COMPRAVEIS).toHaveLength(16)
     expect(ITENS_DE_MEDALHA).toHaveLength(7)
     expect(CENARIOS).toHaveLength(8)
-    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(38)
+    expect(ITENS_DA_DUPLA.map((i) => i.desafios)).toEqual([1, 3, 5])
+    expect(new Set(ITENS_LOJA.map((i) => i.id)).size).toBe(41)
     const precos = ITENS_COMPRAVEIS.map((i) => i.preco)
     expect(Math.min(...precos)).toBe(50)
     expect(Math.max(...precos)).toBe(400)

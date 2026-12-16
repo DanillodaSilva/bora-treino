@@ -6,7 +6,13 @@ import { useVisualCapi } from '@/app/useMissoes'
 import { Button } from '@/components/ui/button'
 import { dispensarJuntos } from '@/db/juntos'
 import type { Amigo } from '@/dominio/amigos'
-import { type Desafio, faseDoDesafio, semanaDoDesafio, textoResultado } from '@/dominio/juntos'
+import {
+  cumpriDesafio,
+  type Desafio,
+  faseDoDesafio,
+  semanaDoDesafio,
+  textoResultado,
+} from '@/dominio/juntos'
 import { FolhaDesafiar, SairDoDesafio } from './Desafios'
 import { CapiParada, PontosSemana } from './PecasAmigo'
 
@@ -19,7 +25,7 @@ interface Props {
 function AsDuas({ amigo, tamanho }: { amigo: Amigo; tamanho: number }) {
   const { nome, estagio, itens } = useVisualCapi()
   return (
-    <div className="flex shrink-0 items-end -space-x-3">
+    <div className="flex shrink-0 items-end -space-x-5">
       <CapiParada
         pessoa={{ apelido: 'Você', capi: nome, estagio, visual: itens }}
         tamanho={tamanho}
@@ -74,6 +80,7 @@ export function EmAndamento({ desafio, amigo, dados }: Props) {
 export function Terminado({ desafio, amigo, dados, temItem }: Props & { temItem: boolean }) {
   const navigate = useNavigate()
   const [desafiando, setDesafiando] = useState(false)
+  const meusDias = dados.meusDias(desafio)
   const temOutro = dados.desafios.some(
     ({ item }) =>
       item.uid === amigo.uid && !['terminado', 'vencido'].includes(faseDoDesafio(item, dados.hoje)),
@@ -84,8 +91,11 @@ export function Terminado({ desafio, amigo, dados, temItem }: Props & { temItem:
         <AsDuas amigo={amigo} tamanho={64} />
         <div className="min-w-0 flex-1 self-center">
           <p className="text-label text-muted-foreground">Desafio com {amigo.apelido}</p>
-          <p className="text-body font-semibold text-pretty">
-            {textoResultado(desafio, dados.meusDias(desafio), amigo.apelido)}
+          <p className="text-body font-semibold text-balance">
+            {textoResultado(desafio, meusDias, amigo.apelido).replace(
+              /(\d) (?=semana)/g,
+              '$1\u00a0',
+            )}
           </p>
         </div>
         <Button
@@ -98,7 +108,7 @@ export function Terminado({ desafio, amigo, dados, temItem }: Props & { temItem:
           <X aria-hidden />
         </Button>
       </div>
-      {temItem && (
+      {temItem && cumpriDesafio(desafio, meusDias) && (
         <Button onClick={() => navigate('/loja')}>
           <Gift aria-hidden /> Pegar item
         </Button>
