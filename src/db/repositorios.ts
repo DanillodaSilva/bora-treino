@@ -570,7 +570,7 @@ export async function gravarTroca(troca: Omit<TrocaDeDia, 'em'>): Promise<void> 
   })
 }
 
-async function trazerTrocaParaODia(treinoId: Id | null, data: DataISO): Promise<void> {
+export async function trazerTrocaParaODia(treinoId: Id | null, data: DataISO): Promise<void> {
   if (!treinoId) return
   const trocas = (await db.perfil.get('perfil'))?.trocasDeDia
   const nova = anteciparTroca(trocas, treinoId, data, agora().toISOString())

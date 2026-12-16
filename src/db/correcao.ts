@@ -1,12 +1,16 @@
-import { db } from '@/db/banco'
+import { academiaParaTreinar } from '@/db/academias'
+import { db, novoId } from '@/db/banco'
 import {
   exerciciosDoTreino,
   ligarPesoDoCorpo,
+  montarSeriesDoPlano,
   obterPerfil,
   refazerPendentes,
   seriesDaSessao,
   sessaoEmAndamento,
+  trazerTrocaParaODia,
 } from '@/db/repositorios'
+import { HORA_ESQUECIDO } from '@/dominio/correcao'
 import { agora } from '@/dominio/datas'
 import { formatoDaSerie } from '@/dominio/formatoSerie'
 import type { DataISO, ExercicioPlano, Id, Serie, Sessao } from '@/tipos'
@@ -30,6 +34,45 @@ export async function abrirCorrecao(
   }
 }
 
+export async function prepararEsquecido(
+  data: DataISO,
+  treinoId: Id | null,
+): Promise<(TreinoSalvo & { exercicios: ExercicioPlano[] }) | null> {
+  const treino = treinoId ? await db.treinos.get(treinoId) : null
+  if (treino === undefined) return null
+  const exercicios = treino ? await exerciciosDoTreino(treino.id) : []
+  const inicio = new Date(`${data}T${HORA_ESQUECIDO}`).toISOString()
+  const academiaId = (await academiaParaTreinar())?.id
+  const sessao: Sessao = {
+    id: novoId(),
+    data,
+    treinoId: treino?.id ?? null,
+    nomeTreino: treino?.nome ?? 'Treino livre',
+    tipo: 'completa',
+    status: 'concluida',
+    inicio,
+    fim: inicio,
+    sensacao: null,
+    notas: null,
+    ...(academiaId && { academiaId }),
+  }
+  return { sessao, series: await seriesPreparadas(sessao, exercicios), exercicios }
+}
+
+export async function seriesPreparadas(
+  sessao: Sessao,
+  exercicios: ExercicioPlano[],
+): Promise<Serie[]> {
+  return montarSeriesDoPlano(
+    sessao.id,
+    exercicios,
+    sessao.data,
+    false,
+    sessao.academiaId ?? null,
+    sessao,
+  )
+}
+
 export async function temOutroTreino(data: DataISO, exceto: Id): Promise<boolean> {
   const outros = await db.sessoes
     .where('data')
@@ -39,7 +82,7 @@ export async function temOutroTreino(data: DataISO, exceto: Id): Promise<boolean
   return outros > 0
 }
 
-export async function salvarCorrecao(treino: TreinoSalvo): Promise<void> {
+export async function salvarCorrecao(treino: TreinoSalvo, esquecido = false): Promise<void> {
   await db.transaction('rw', TABELAS(), async () => {
     const { id } = treino.sessao
     const antes = await seriesDaSessao(id)
@@ -57,8 +100,9 @@ export async function salvarCorrecao(treino: TreinoSalvo): Promise<void> {
     await db.sessoes.put({
       ...treino.sessao,
       tipo: series.some((s) => s.feita) ? 'completa' : 'checkin',
-      corrigidaEm: agora().toISOString(),
+      ...(!esquecido && { corrigidaEm: agora().toISOString() }),
     })
+    if (esquecido) await trazerTrocaParaODia(treino.sessao.treinoId, treino.sessao.data)
     await db.series.bulkDelete(antes.filter((s) => !ficam.has(s.id)).map((s) => s.id))
     await db.series.bulkPut(
       series.filter((s) => JSON.stringify(s) !== JSON.stringify(guardadas.get(s.id))),

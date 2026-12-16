@@ -4,6 +4,7 @@ import {
   CalendarHeart,
   Check,
   ChevronRight,
+  ClipboardPen,
   Play,
   Undo2,
 } from 'lucide-react'
@@ -15,6 +16,7 @@ import { ListaDias } from '@/components/encaixe/ListaDias'
 import { Button } from '@/components/ui/button'
 import { registrarCheckin } from '@/db/repositorios'
 import { academiaDoTreino } from '@/dominio/academias'
+import { caminhoDoEsquecido, DIAS_RETROATIVOS, podeLancar } from '@/dominio/correcao'
 import { dataPorExtenso, diferencaDias, inicioSemana, nomeDoDia } from '@/dominio/datas'
 import { diasLivres } from '@/dominio/encaixe'
 import { minutosDoTreino } from '@/dominio/estatisticas'
@@ -33,8 +35,7 @@ import type {
   TrocaDeDia,
 } from '@/tipos'
 import { Folha } from './Folha'
-
-export const DIAS_RETROATIVOS = 7
+import { OpcaoRadio } from './OpcaoRadio'
 
 interface Props {
   data: DataISO | null
@@ -73,6 +74,7 @@ export function FolhaDia({
   const navigate = useNavigate()
   const [marcando, setMarcando] = useState(false)
   const [mudando, setMudando] = useState<DataISO | null>(null)
+  const [escolhendo, setEscolhendo] = useState<DataISO | null>(null)
   const doDia = data ? sessoes.filter((s) => s.data === data) : []
   const concluidas = doDia.filter((s) => s.status === 'concluida')
   const andamento = doDia.find((s) => s.status === 'em_andamento')
@@ -86,13 +88,14 @@ export function FolhaDia({
     !concluidas.length &&
     !andamento
   const atras = data ? diferencaDias(hoje, data) : 0
-  const podeMarcar = data !== null && atras >= 0 && atras <= DIAS_RETROATIVOS && !concluidas.length
+  const podeMarcar = data !== null && podeLancar(data, hoje) && !concluidas.length && !andamento
 
   const academiaDe = (s: Sessao) =>
     s.tipo === 'checkin' ? undefined : academiaDoTreino(perfil, s.academiaId)?.nome
 
   function fechar() {
     setMudando(null)
+    setEscolhendo(null)
     aoFechar()
   }
 
@@ -179,11 +182,33 @@ export function FolhaDia({
           </p>
         ))}
 
-        {podeMarcar && !andamento && (
+        {podeMarcar && atras === 0 && (
           <Button onClick={() => void marcar()} disabled={marcando}>
             <CalendarCheck aria-hidden /> Marcar como treinado
           </Button>
         )}
+
+        {podeMarcar &&
+          atras > 0 &&
+          (escolhendo === data ? (
+            <EscolherTreino
+              treinos={treinos}
+              planejado={planejado}
+              aoEscolher={(treinoId) => {
+                fechar()
+                navigate(caminhoDoEsquecido(data, treinoId))
+              }}
+            />
+          ) : (
+            <>
+              <Button onClick={() => setEscolhendo(data)}>
+                <ClipboardPen aria-hidden /> Registrar treino
+              </Button>
+              <Button variant="secondary" onClick={() => void marcar()} disabled={marcando}>
+                <CalendarCheck aria-hidden /> Só marcar presença
+              </Button>
+            </>
+          ))}
 
         {podeMudar &&
           planejado &&
@@ -221,5 +246,44 @@ export function FolhaDia({
         )}
       </div>
     </Folha>
+  )
+}
+
+function EscolherTreino({
+  treinos,
+  planejado,
+  aoEscolher,
+}: {
+  treinos: Treino[]
+  planejado: Treino | null
+  aoEscolher: (treinoId: Id | null) => void
+}) {
+  const [escolhido, setEscolhido] = useState<Id | null>(planejado?.id ?? treinos[0]?.id ?? null)
+  const opcoes: { id: Id | null; nome: string }[] = [
+    ...treinos.map((t) => ({ id: t.id, nome: `Treino ${t.letra} · ${t.nome}` })),
+    { id: null, nome: 'Treino livre' },
+  ]
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 id="titulo-qual-treino" className="px-1 pt-1 text-label text-muted-foreground">
+        Qual treino você fez?
+      </h3>
+      <div role="radiogroup" aria-labelledby="titulo-qual-treino" className="flex flex-col gap-2">
+        {opcoes.map((o) => (
+          <OpcaoRadio
+            key={o.id ?? 'livre'}
+            ativo={o.id === escolhido}
+            onClick={() => setEscolhido(o.id)}
+            className="flex min-h-14 items-center gap-3 bg-card-2 px-4 py-2"
+          >
+            <span className="min-w-0 flex-1 text-body font-semibold break-words">{o.nome}</span>
+            {o.id === escolhido && (
+              <Check className="size-5 shrink-0 text-accent-text" strokeWidth={3} aria-hidden />
+            )}
+          </OpcaoRadio>
+        ))}
+      </div>
+      <Button onClick={() => aoEscolher(escolhido)}>Continuar</Button>
+    </div>
   )
 }

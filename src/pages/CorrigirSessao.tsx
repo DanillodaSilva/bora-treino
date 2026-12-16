@@ -1,6 +1,6 @@
-import { Ellipsis, Plus, Repeat2, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { CheckCheck, Ellipsis, Plus, Repeat2, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FolhaAcademias } from '@/components/academias/FolhaAcademias'
 import { BotaoAcademia } from '@/components/academias/LinhaAcademia'
@@ -20,8 +20,10 @@ import { usePerfil } from '@/db/consultas'
 import {
   abrirCorrecao,
   apagarTreino,
+  prepararEsquecido,
   restaurarTreino,
   salvarCorrecao,
+  seriesPreparadas,
   temOutroTreino,
 } from '@/db/correcao'
 import { serieSeguinte, seriesDoExercicio, seriesTrocadas } from '@/db/repositorios'
@@ -30,17 +32,20 @@ import {
   blocosDoRascunho,
   dataMaisAntiga,
   dataVale,
+  DIAS_RETROATIVOS,
   DURACAO_MAX,
   horarioVale,
   mudarSerie,
   mudouRascunho,
+  NOVA,
+  podeLancar,
   rascunhoDe,
   semSeries,
   sessaoDoRascunho,
   type BlocoCorrecao,
   type Rascunho,
 } from '@/dominio/correcao'
-import { agora, diaEMes, hojeISO } from '@/dominio/datas'
+import { agora, diaEMes, hojeISO, somarDias } from '@/dominio/datas'
 import { NOMES_GRUPO } from '@/dominio/grupos'
 import { linhaDeCarga } from '@/dominio/linhaDeCarga'
 import { configDaChave } from '@/dominio/unidades'
@@ -53,23 +58,40 @@ type Pergunta = 'sair' | 'vazio' | 'repetido' | 'apagar'
 interface Aberto {
   rascunho: Rascunho
   exercicios: ExercicioPlano[]
+  esquecido: boolean
 }
 
 export default function CorrigirSessao() {
   const { id = '' } = useParams()
+  const [busca] = useSearchParams()
+  const esquecido = id === NOVA
+  const data = busca.get('data') ?? ''
+  const treinoId = busca.get('treino')
   const navigate = useNavigate()
   const [aberto, setAberto] = useState<Aberto | null>()
 
   useEffect(() => {
     let vivo = true
-    void abrirCorrecao(id).then((r) => {
+    async function carregar() {
+      if (!esquecido) return abrirCorrecao(id)
+      return dataVale(data, hojeISO(), '') && podeLancar(data, hojeISO())
+        ? prepararEsquecido(data, treinoId)
+        : null
+    }
+    void carregar().then((r) => {
       if (!vivo) return
-      setAberto(r && { rascunho: rascunhoDe(r.sessao, r.series), exercicios: r.exercicios })
+      setAberto(
+        r && {
+          rascunho: rascunhoDe(r.sessao, r.series),
+          exercicios: r.exercicios,
+          esquecido,
+        },
+      )
     })
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, esquecido, data, treinoId])
 
   if (aberto === undefined) return <main className="min-h-dvh bg-background" aria-busy="true" />
   if (aberto === null) {
@@ -84,7 +106,7 @@ export default function CorrigirSessao() {
   return <Editor {...aberto} />
 }
 
-function Editor({ rascunho: inicial, exercicios }: Aberto) {
+function Editor({ rascunho: inicial, exercicios, esquecido }: Aberto) {
   const navigate = useNavigate()
   const perfil = usePerfil()
   const hoje = hojeISO()
@@ -96,12 +118,14 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
   const [escolhendoAcademia, setEscolhendoAcademia] = useState(false)
   const [pergunta, setPergunta] = useState<Pergunta | null>(null)
   const [gravando, setGravando] = useState(false)
+  const preparadas = useRef(inicial.series)
 
   const { sessao } = r
   const blocos = blocosDoRascunho(r.series, exercicios)
   const blocoMenu = blocos.find((b) => b.ordem === menu)
   const academia = academiaDoTreino(perfil, sessao.academiaId)
-  const dataOk = dataVale(r.data, hoje, inicial.data)
+  const minima = esquecido ? somarDias(hoje, -DIAS_RETROATIVOS) : dataMaisAntiga(hoje, inicial.data)
+  const dataOk = dataVale(r.data, hoje, minima)
   const horaOk = !dataOk || horarioVale(r, agora())
 
   const mudar = (parcial: Partial<Rascunho>) => setR((atual) => ({ ...atual, ...parcial }))
@@ -109,6 +133,12 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
     setR((atual) => ({ ...atual, sessao: { ...atual.sessao, ...parcial } }))
 
   function sair() {
+    if (!esquecido) return abrirResumo()
+    if (history.length > 1) navigate(-1)
+    else navigate('/calendario', { replace: true })
+  }
+
+  function abrirResumo() {
     navigate(`/sessao/${sessao.id}/resumo`, { replace: true })
   }
 
@@ -124,23 +154,23 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
   async function salvar(aceitou: { vazio?: boolean; repetido?: boolean } = {}) {
     if (gravando) return
     if (!dataOk || !horaOk) return void toast.error('Confira a data e a hora do treino')
-    if (!mudouRascunho(inicial, r)) return sair()
+    if (!esquecido && !mudouRascunho(inicial, r)) return sair()
     if (!aceitou.vazio && sessao.tipo === 'completa' && semSeries(r)) return setPergunta('vazio')
     setGravando(true)
-    const mudouODia = r.data !== inicial.data
+    const mudouODia = esquecido || r.data !== inicial.data
     if (!aceitou.repetido && mudouODia && (await temOutroTreino(r.data, sessao.id))) {
       setGravando(false)
       return setPergunta('repetido')
     }
     try {
-      await salvarCorrecao({ sessao: sessaoDoRascunho(r), series: r.series })
+      await salvarCorrecao({ sessao: sessaoDoRascunho(r), series: r.series }, esquecido)
     } catch {
       setGravando(false)
       return void toast.error('Não deu para salvar. Nada foi mudado.')
     }
     void sincronizarAgora()
-    toast.success('Treino corrigido')
-    sair()
+    toast.success(esquecido ? 'Treino registrado' : 'Treino corrigido')
+    abrirResumo()
   }
 
   async function apagar() {
@@ -177,10 +207,25 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
     setR((atual) => ({ ...atual, series: atual.series.map((s) => novas.get(s.id) ?? s) }))
   }
 
+  function refazer(mudanca: Partial<Rascunho>) {
+    const novo = { ...r, ...mudanca }
+    setR(novo)
+    if (!esquecido || r.series !== preparadas.current || !dataVale(novo.data, hoje, minima)) return
+    void seriesPreparadas(sessaoDoRascunho(novo), exercicios).then((series) =>
+      setR((atual) => {
+        if (atual.series !== preparadas.current || atual.data !== novo.data) return atual
+        preparadas.current = series
+        return { ...atual, series }
+      }),
+    )
+  }
+
   const sessaoDaConta = () => (dataOk && horaOk ? sessaoDoRascunho(r) : sessao)
 
   const apagarSeries = (ids: string[]) =>
     setR((atual) => ({ ...atual, series: atual.series.filter((s) => !ids.includes(s.id)) }))
+
+  const marcarTodas = () => mudar({ series: r.series.map((s) => ({ ...s, feita: true })) })
 
   function maisUma(b: BlocoCorrecao) {
     const nova = serieSeguinte(b.series, b.series[b.series.length - 1])
@@ -191,7 +236,7 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-background px-4 pb-[max(32px,env(safe-area-inset-bottom))]">
       <TopoPilha
-        titulo="Corrigir treino"
+        titulo={esquecido ? 'Registrar treino' : 'Corrigir treino'}
         subtitulo={sessao.nomeTreino}
         aoVoltar={voltar}
         acao={
@@ -212,11 +257,11 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
               <Input
                 type="date"
                 value={r.data}
-                min={dataMaisAntiga(hoje, inicial.data)}
+                min={minima}
                 max={hoje}
                 aria-invalid={!dataOk}
                 aria-describedby={dataOk ? undefined : 'erro-data'}
-                onChange={(e) => mudar({ data: e.target.value })}
+                onChange={(e) => refazer({ data: e.target.value })}
                 className="h-12 rounded-campo text-body"
               />
             </label>
@@ -234,7 +279,9 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
           </div>
           {!dataOk && (
             <p id="erro-data" role="alert" className="text-label text-perigo">
-              Use uma data de até 2 anos atrás, sem passar de hoje.
+              {esquecido
+                ? `Use uma data dos últimos ${DIAS_RETROATIVOS} dias.`
+                : 'Use uma data de até 2 anos atrás, sem passar de hoje.'}
             </p>
           )}
           {!horaOk && (
@@ -258,6 +305,12 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
               <p className="text-label text-muted-foreground">{academia.nome}</p>
             ))}
         </section>
+
+        {esquecido && r.series.some((s) => !s.feita) && (
+          <Button variant="secondary" className="w-full" onClick={marcarTodas}>
+            <CheckCheck aria-hidden /> Marcar todas como feitas
+          </Button>
+        )}
 
         {blocos.map((b) => (
           <section key={b.ordem} className="cartao overflow-hidden" aria-label={b.nome}>
@@ -330,9 +383,11 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
           </label>
         </section>
 
-        <Button variant="ghost" className="text-perigo" onClick={() => setPergunta('apagar')}>
-          <Trash2 aria-hidden /> Apagar treino
-        </Button>
+        {!esquecido && (
+          <Button variant="ghost" className="text-perigo" onClick={() => setPergunta('apagar')}>
+            <Trash2 aria-hidden /> Apagar treino
+          </Button>
+        )}
       </div>
 
       <Folha aberta={!!blocoMenu} aoFechar={() => setMenu(null)} titulo={blocoMenu?.nome ?? ''}>
@@ -384,7 +439,7 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
         aoFechar={() => setEscolhendoAcademia(false)}
         perfil={perfil}
         atual={academia?.id}
-        aoEscolher={(academiaId) => mudarSessao({ academiaId })}
+        aoEscolher={(academiaId) => refazer({ sessao: { ...sessao, academiaId } })}
         titulo="Onde foi este treino?"
         comNova={false}
       />
@@ -396,7 +451,7 @@ function Editor({ rascunho: inicial, exercicios }: Aberto) {
         titulo="Descartar as mudanças?"
         descricao="O que você mudou neste treino não será salvo."
         confirmar="Descartar"
-        cancelar="Continuar corrigindo"
+        cancelar="Continuar editando"
         perigo
       />
       <Confirmar

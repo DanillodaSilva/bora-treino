@@ -1,9 +1,16 @@
 import type { DataISO, ExercicioPlano, Serie, Sessao } from '@/tipos'
-import { somarMeses } from './datas'
+import { diferencaDias, somarMeses } from './datas'
 import { minutosDoTreino } from './estatisticas'
 
 export const ANOS_PARA_TRAS = 2
 export const DURACAO_MAX = 600
+export const DIAS_RETROATIVOS = 30
+export const HORA_ESQUECIDO = '12:00'
+export const NOVA = 'nova'
+
+export function caminhoDoEsquecido(data: DataISO, treinoId: string | null): string {
+  return `/sessao/${NOVA}/editar?data=${data}${treinoId ? `&treino=${treinoId}` : ''}`
+}
 
 export interface Rascunho {
   sessao: Sessao
@@ -38,8 +45,13 @@ export function dataMaisAntiga(hoje: DataISO, atual: DataISO): DataISO {
   return atual < limite ? atual : limite
 }
 
-export function dataVale(data: DataISO, hoje: DataISO, atual: DataISO): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(data) && data <= hoje && data >= dataMaisAntiga(hoje, atual)
+export function dataVale(data: DataISO, hoje: DataISO, minima: DataISO): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(data) && data <= hoje && data >= minima
+}
+
+export function podeLancar(data: DataISO, hoje: DataISO): boolean {
+  const dias = diferencaDias(hoje, data)
+  return dias >= 0 && dias <= DIAS_RETROATIVOS
 }
 
 function mexeuNoHorario({ sessao, data, hora, minutos }: Rascunho): boolean {
