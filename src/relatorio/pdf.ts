@@ -1,4 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
+import { fmtKm, NOMES_CARDIO } from '@/dominio/cardio'
 import { diaEMes, diaMes, diaSemana, nomeDoDia, NOMES_DIAS } from '@/dominio/datas'
 import {
   fmtCarga,
@@ -186,7 +187,7 @@ function cabecalho(f: Folha, { aluno, periodo, ate }: Relatorio) {
 }
 
 function resumo(f: Folha, { totais }: Relatorio) {
-  const { feitos, planejados, minutos, series, volumeKg, recordes, cardioMin } = totais
+  const { feitos, planejados, minutos, series, volumeKg, recordes, cardioMin, cardios } = totais
   const blocos: [number, string, string][] = [
     [
       feitos,
@@ -211,6 +212,14 @@ function resumo(f: Folha, { totais }: Relatorio) {
   })
   f.y -= 44
   f.risco()
+  if (!cardios.some((c) => c.tipo)) return
+  const porTipo = cardios.map(({ tipo, minutos, km }) =>
+    [tipo ? NOMES_CARDIO[tipo] : 'Sem tipo', fmtDuracao(minutos), km > 0 && `e ${fmtKm(km)}`]
+      .filter(Boolean)
+      .join(' '),
+  )
+  f.y -= 4
+  f.paragrafo(`Cardio: ${porTipo.join(' · ')}`, { tamanho: 9 })
 }
 
 function titulo(f: Folha, texto: string, conteudo = 40) {
@@ -249,9 +258,9 @@ function treino(f: Folha, t: TreinoDoRelatorio) {
     series.forEach((l, i) => f.escrever(l, MARGEM + COLUNA_NOME, f.y - 9 - i * 12, 9))
     f.y -= altura
   }
-  if (t.checkin) f.paragrafo('Presença marcada, sem séries registradas.', { tamanho: 9 })
-  if (t.cardioMin) f.paragrafo(`Cardio: ${fmtDuracao(t.cardioMin)}`, { tamanho: 9 })
-  if (t.checkin || t.cardioMin) f.y -= 4
+  if (t.semSeries) f.paragrafo('Presença marcada, sem séries registradas.', { tamanho: 9 })
+  for (const c of t.cardios) f.paragrafo(c, { tamanho: 9 })
+  if (t.semSeries || t.cardios.length) f.y -= 4
 }
 
 const COLUNAS = [0, 172, 266, 360, 447]

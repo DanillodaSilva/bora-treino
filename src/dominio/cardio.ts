@@ -75,6 +75,32 @@ export function textosDoCardio({ cardios, cardioMin }: Pick<Sessao, 'cardios' | 
   return cardioMin ? [`Cardio · ${cardioMin} min`] : []
 }
 
+export interface TotalDeCardio {
+  tipo: TipoCardio | null
+  minutos: number
+  km: number
+}
+
+export function totalDeCardio(sessoes: Pick<Sessao, 'cardios' | 'cardioMin'>[]): TotalDeCardio[] {
+  const feitos = sessoes.flatMap(({ cardios, cardioMin }): TotalDeCardio[] =>
+    cardios?.length
+      ? cardios.map(({ tipo, minutos, distanciaKm }) => ({
+          tipo,
+          minutos,
+          km: unidadeDoRitmo(tipo) ? (distanciaKm ?? 0) : 0,
+        }))
+      : cardioMin
+        ? [{ tipo: null, minutos: cardioMin, km: 0 }]
+        : [],
+  )
+  return [...TIPOS_CARDIO, null].flatMap((tipo) => {
+    const doTipo = feitos.filter((f) => f.tipo === tipo)
+    if (!doTipo.length) return []
+    const km = doTipo.reduce((soma, f) => soma + f.km, 0)
+    return [{ tipo, minutos: minutosDeCardio(doTipo), km: Math.round(km * 100) / 100 }]
+  })
+}
+
 export function distanciaEstranha(c: Feito): boolean {
   const ritmo = ritmoDe(c)
   if (ritmo === null) return false

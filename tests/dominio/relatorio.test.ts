@@ -138,7 +138,7 @@ describe('treinos feitos', () => {
       ],
     })
     expect(lista).toHaveLength(1)
-    expect(lista[0]).toMatchObject({ checkin: true, minutos: 0, exercicios: [] })
+    expect(lista[0]).toMatchObject({ semSeries: true, minutos: 0, exercicios: [] })
   })
 })
 

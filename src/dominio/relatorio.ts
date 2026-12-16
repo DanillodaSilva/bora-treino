@@ -13,7 +13,7 @@ import type {
   Treino,
 } from '@/tipos'
 import { academiaDoTreino, academiasVisiveis } from './academias'
-import { soCardio } from './cardio'
+import { soCardio, textosDoCardio, totalDeCardio, type TotalDeCardio } from './cardio'
 import { umaCasa, variacaoTotal } from './corpo'
 import {
   deISO,
@@ -86,8 +86,8 @@ export interface TreinoDoRelatorio {
   titulo: string
   academia: string | null
   minutos: number
-  cardioMin: number
-  checkin: boolean
+  cardios: string[]
+  semSeries: boolean
   exercicios: ExercicioDoRelatorio[]
 }
 
@@ -129,6 +129,7 @@ export interface Relatorio {
     volumeKg: number
     recordes: number
     cardioMin: number
+    cardios: TotalDeCardio[]
   }
   treinos: TreinoDoRelatorio[]
   evolucao: LinhaDaEvolucao[]
@@ -269,8 +270,8 @@ function treinosFeitos(e: EntradaRelatorio, sessoes: Sessao[]): TreinoDoRelatori
       titulo: tituloDoTreino(s.nomeTreino, letras.get(s.treinoId ?? '')),
       academia: academia?.nome ?? null,
       minutos: minutosDoTreino(s),
-      cardioMin: s.cardioMin ?? 0,
-      checkin,
+      cardios: textosDoCardio(s),
+      semSeries: checkin && !soCardio(s),
       exercicios: checkin
         ? []
         : exerciciosDoTreino(
@@ -496,6 +497,7 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
       volumeKg: volume(series).volumeKg,
       recordes: recordesEntre(e.sessoes, e.series, inicio, fim).length,
       cardioMin: sessoes.reduce((soma, s) => soma + (s.cardioMin ?? 0), 0),
+      cardios: totalDeCardio(sessoes),
     },
     treinos,
     evolucao: evolucaoDasCargas(e, planos, anterior),

@@ -1,8 +1,10 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { expect, it } from 'vitest'
+import { comCardios, NOME_SO_CARDIO } from '@/dominio/cardio'
 import { somarDias } from '@/dominio/datas'
 import { montarRelatorio, periodoDe, type SecoesDoRelatorio } from '@/dominio/relatorio'
 import { gerarPdf, paraWinAnsi, quebrar } from '@/relatorio/pdf'
+import type { TipoCardio } from '@/tipos'
 import { entrada, perfil, series, sessao } from '../dominio/montarRelatorio'
 import { pdfjsNode } from '../importacao/pdfs'
 
@@ -116,4 +118,36 @@ it('mês com 26 treinos fica em até 12 páginas e 2 segundos', async () => {
   const bytes = await gerarPdf(montarRelatorio(e), TUDO)
   expect(performance.now() - antes).toBeLessThan(2000)
   expect((await PDFDocument.load(bytes)).getPageCount()).toBeLessThanOrEqual(12)
+})
+
+it('o cardio sai em cada treino e somado por tipo no resumo', async () => {
+  const cardio = (id: string, tipo: TipoCardio, minutos: number, distanciaKm: number | null) => ({
+    id,
+    tipo,
+    minutos,
+    distanciaKm,
+  })
+  const esteira = cardio('1', 'esteira', 25, 4.2)
+  const e = semana()
+  e.sessoes = [
+    { ...e.sessoes[0], ...comCardios([esteira, cardio('2', 'corda', 5, null)]) },
+    sessao('s2', '2027-02-02', {
+      ...comCardios([cardio('3', 'esteira', 50, 8.1)]),
+      tipo: 'checkin',
+      treinoId: null,
+      nomeTreino: NOME_SO_CARDIO,
+    }),
+    sessao('s3', '2027-02-03', { cardioMin: 20 }),
+  ]
+  const r = montarRelatorio(e)
+  expect(r.totais.cardioMin).toBe(100)
+  const { texto } = await ler(await gerarPdf(r, TUDO))
+  for (const t of [
+    'Cardio: Esteira 1 h 15 min e 12,3 km · Corda 5 min · Sem tipo 20 min',
+    'Esteira · 25 min · 4,2 km · 5:57 min/km',
+    'Corda · 5 min',
+    'Cardio · 20 min',
+  ])
+    expect(texto).toContain(t)
+  expect(texto).not.toContain('Presença marcada')
 })
