@@ -575,3 +575,42 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **Comparar:** a mais antiga e a mais nova da mesma pose, "Lado a lado" ou "Deslizar". A linha branca segue o dedo e também as setas do teclado.
 - **Privacidade:** pasta interna do app, redesenhada em até 1.600 px, sem localização. Fora da nuvem, do backup, da galeria e da cópia do Android. Só sai por "Salvar uma cópia".
 - **Demonstração:** silhuetas desenhadas, nunca foto de pessoa.
+
+## Corrigir treino
+
+- **Onde:** "Corrigir treino" no resumo de um treino concluído. No calendário, um dia de até 30 dias atrás oferece "Registrar treino", "Só marcar presença" e "Registrar só cardio".
+- **Tela:** as mesmas linhas de série da Sessão, sem cronômetro, descanso nem comemoração. No topo, "Quando foi": data, hora, duração e academia.
+- **Salvar** fica preso no topo. Nada é gravado antes dele. Sair com mudança pergunta "Descartar as mudanças?".
+- **Erro de data ou hora:** texto embaixo do campo, em `--perigo`, e o foco vai para o campo.
+- **Treino esquecido:** vem com as séries desmarcadas e a carga do último treino anterior àquela data. "Marcar todas como feitas" resolve em um toque.
+- **Depois:** "Corrigido em 8 de dezembro" em texto secundário no resumo. Apagar confirma e deixa "Desfazer" por 10 s.
+
+## Cardio
+
+- **Campos:** minutos em grade de 3 colunas, depois o tipo (o último usado já marcado) e "Distância (opcional)". Até 5 por treino. Sem distância, são 2 toques.
+- **Ritmo:** calculado na hora, embaixo da distância. "min/km" a pé, "km/h" na bike e no elíptico, "/500 m" no remo.
+- **Distância impossível:** "Confira a distância." em texto comum. Avisa e deixa salvar.
+- **Uma linha só, igual em todo lugar:** "Esteira · 25 min · 4,2 km · 5:57 min/km". Registro antigo: "Cardio · 20 min".
+- **Só cardio:** botão de texto em Hoje, embaixo do cartão do treino. Não fecha o treino da ficha.
+- **Progresso:** na Constância, barras de minutos por semana e um cartão por tipo, com recordes e gráfico. O texto embaixo do gráfico diz se é melhor subir ou descer.
+
+## Descanso muscular
+
+Mesmo boneco do mapa do corpo, em "Séries | Descanso" na aba Músculos. O endereço `?ver=descanso` abre direto.
+
+| Estado     | Descanso    | Token                | Claro     | Escuro    |
+| ---------- | ----------- | -------------------- | --------- | --------- |
+| Descansado | 90% ou mais | `--descanso-pronto`  | `#0284C7` | `#0EA5E9` |
+| Quase      | 50% a 89%   | `--descanso-quase`   | `#C98500` | `#C98500` |
+| Cansado    | até 49%     | `--descanso-cansado` | `#B91C1C` | `#DC2626` |
+
+- **Cores para daltônicos:** azul, amarelo e vermelho, nunca verde com vermelho. O estado está sempre escrito na lista, e no leitor de tela também.
+- **É estimativa, e a tela diz isso.** Informa, nunca proíbe nem dá conselho médico.
+- **Em Hoje:** uma linha com a bateria no cartão do treino, sem cor de alerta no texto. O botão "Começar treino" não muda.
+
+## Retrospectiva
+
+- **Tela:** os stories do resumo do mês (`Stories.tsx`), com até 11 cartões. Cartão sem dado não aparece. O ano em andamento leva "até agora".
+- **Aparece** com 10 treinos no ano. O cartão em Hoje vai de 15 de dezembro a 31 de janeiro, e a lista de resumos guarda os anos.
+- **Nada de culpa:** sem faltas, meses fracos nem queda de carga. "Maior evolução" só aparece se subiu.
+- **Imagem:** "Meu 2026 no Bora", a Capi com roupa e cenário e até 4 blocos, com uma chave para cada. Peso, notas, sensação e nome completo nunca entram.
