@@ -1,4 +1,6 @@
-import type { Cardio, Sessao, TipoCardio } from '@/tipos'
+import type { Cardio, DataISO, Sessao, TipoCardio } from '@/tipos'
+import { inicioSemana } from './datas'
+import { semanasAnteriores } from './estatisticas'
 import { numeroCarga, numeroPeso } from './formatos'
 
 export const MAX_CARDIOS = 5
@@ -44,11 +46,14 @@ export function ritmoDe({ tipo, minutos, distanciaKm }: Feito): number | null {
   return (minutos * 60) / (unidade === 'min/km' ? distanciaKm : distanciaKm * 2)
 }
 
-export function fmtRitmo(valor: number, tipo: TipoCardio): string {
-  const unidade = unidadeDoRitmo(tipo)
-  if (unidade === 'km/h') return `${numeroPeso(valor)} km/h`
+export function numeroDoRitmo(valor: number, tipo: TipoCardio): string {
+  if (unidadeDoRitmo(tipo) === 'km/h') return numeroPeso(valor)
   const segundos = Math.round(valor)
-  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')} ${unidade}`
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`
+}
+
+export function fmtRitmo(valor: number, tipo: TipoCardio): string {
+  return `${numeroDoRitmo(valor, tipo)} ${unidadeDoRitmo(tipo)}`
 }
 
 export function fmtKm(km: number): string {
@@ -92,4 +97,75 @@ export type DadosSoCardio = Partial<Pick<Sessao, 'tipo' | 'treinoId' | 'nomeTrei
 
 export function soCardio(s: DadosSoCardio): boolean {
   return s.tipo === 'checkin' && s.treinoId === null && s.nomeTreino === NOME_SO_CARDIO
+}
+
+export const RITMO_MIN_KM = 1
+
+export interface Marca {
+  valor: number
+  recorde: boolean
+}
+
+export interface CardioDoTipo {
+  tipo: TipoCardio
+  ultima: { data: DataISO; texto: string }
+  distancia: Marca | null
+  tempo: Marca | null
+  ritmo: Marca | null
+  pontos: { data: DataISO; ritmo: number; km: number }[]
+}
+
+function melhorMarca(valores: (number | null)[], menorVence = false): Marca | null {
+  const validos = valores.filter((v) => v !== null)
+  if (!validos.length) return null
+  const valor = menorVence ? Math.min(...validos) : Math.max(...validos)
+  return { valor, recorde: valor !== validos[0] }
+}
+
+export function cardioPorTipo(
+  sessoes: Pick<Sessao, 'data' | 'inicio' | 'status' | 'cardios'>[],
+): CardioDoTipo[] {
+  const feitos = sessoes
+    .filter((s) => s.status === 'concluida')
+    .sort((a, b) => a.data.localeCompare(b.data) || (a.inicio ?? '').localeCompare(b.inicio ?? ''))
+    .flatMap((s) => (s.cardios ?? []).map((cardio) => ({ data: s.data, cardio })))
+  return TIPOS_CARDIO.flatMap((tipo) => {
+    const lista = feitos.filter((f) => f.cardio.tipo === tipo)
+    const ultima = lista.at(-1)
+    if (!ultima) return []
+    const longos = lista.filter((f) => (f.cardio.distanciaKm ?? 0) >= RITMO_MIN_KM)
+    return [
+      {
+        tipo,
+        ultima: { data: ultima.data, texto: textoDoCardio(ultima.cardio) },
+        distancia: melhorMarca(lista.map((f) => f.cardio.distanciaKm)),
+        tempo: melhorMarca(lista.map((f) => f.cardio.minutos)),
+        ritmo: melhorMarca(
+          longos.map((f) => ritmoDe(f.cardio)),
+          unidadeDoRitmo(tipo) !== 'km/h',
+        ),
+        pontos: lista.flatMap(({ data, cardio }) => {
+          const ritmo = ritmoDe(cardio)
+          return ritmo && cardio.distanciaKm ? [{ data, ritmo, km: cardio.distanciaKm }] : []
+        }),
+      },
+    ]
+  }).sort((a, b) => b.ultima.data.localeCompare(a.ultima.data))
+}
+
+export function cardioPorSemana(
+  sessoes: Pick<Sessao, 'data' | 'status' | 'cardioMin'>[],
+  hoje: DataISO,
+  quantidade: number,
+): { inicio: DataISO; minutos: number }[] {
+  const porSemana = new Map<DataISO, number>()
+  for (const s of sessoes) {
+    if (s.status !== 'concluida' || !s.cardioMin) continue
+    const inicio = inicioSemana(s.data)
+    porSemana.set(inicio, (porSemana.get(inicio) ?? 0) + s.cardioMin)
+  }
+  return [...semanasAnteriores(hoje, quantidade - 1), inicioSemana(hoje)].map((inicio) => ({
+    inicio,
+    minutos: porSemana.get(inicio) ?? 0,
+  }))
 }

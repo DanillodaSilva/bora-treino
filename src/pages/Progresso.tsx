@@ -5,6 +5,7 @@ import { Barras } from '@/components/graficos/Barras'
 import { MapaConstancia } from '@/components/graficos/MapaConstancia'
 import { Mini } from '@/components/graficos/Mini'
 import { COR } from '@/components/graficos/tema'
+import { PainelCardio } from '@/components/cardio/PainelCardio'
 import { MinhasMetas } from '@/components/metas/MinhasMetas'
 import { PainelMusculos } from '@/components/musculos/PainelMusculos'
 import { CartaoNumero } from '@/components/shared/CartaoNumero'
@@ -364,6 +365,8 @@ function Constancia({
         <p className="px-1 text-label text-muted-foreground">Últimas 16 semanas</p>
         <MapaConstancia dias={dados.mapa} />
       </section>
+
+      <PainelCardio sessoes={historico.sessoes} hoje={hoje} />
     </div>
   )
 }
