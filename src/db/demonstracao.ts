@@ -2,6 +2,7 @@ import { FICHA_EXEMPLO } from '@/importacao/exemplo'
 import { montarFicha } from '@/importacao/tipos'
 import type {
   Academia,
+  Cardio,
   ExercicioPlano,
   Ficha,
   MetaCarga,
@@ -11,6 +12,7 @@ import type {
   Sessao,
   Treino,
 } from '@/tipos'
+import { comCardios } from '@/dominio/cardio'
 import { diaSemana, somarDias } from '@/dominio/datas'
 import { normalizarNome } from '@/dominio/formatos'
 import { grupoAutomatico } from '@/dominio/grupos'
@@ -28,6 +30,7 @@ export type CenarioDemo =
   | 'voltou'
   | 'embalada'
   | 'meses'
+  | 'ano'
   | 'atualizacao'
   | 'formatos'
   | 'perdeu'
@@ -201,6 +204,42 @@ function dezSemanas(
   })
 }
 
+const INICIOS: Partial<Record<CenarioDemo, string>> = {
+  meses: '2026-10-01T08:00:00',
+  ano: '2026-01-05T08:00:00',
+}
+const SEMANAS_DO_ANO = 50
+const FOLGAS_DO_ANO = [7, 8, 22, 29, 30, 31, 58, 85, 103, 128]
+
+function cardioDoAno(n: number): Cardio[] {
+  if (n % 4 === 1) {
+    const km = Math.round((2.5 + n * 0.018) * 10) / 10
+    return [
+      { id: novoId(), tipo: 'corrida', minutos: Math.round(km * (7 - n * 0.008)), distanciaKm: km },
+    ]
+  }
+  if (n % 6 === 2)
+    return [{ id: novoId(), tipo: 'bike', minutos: 20, distanciaKm: 7 + Math.floor(n / 24) / 2 }]
+  return []
+}
+
+function blocosDoAno(rodizio: (readonly [Treino, ExercicioPlano[]])[]) {
+  return Array.from({ length: SEMANAS_DO_ANO * 3 }, (_, n) => n).flatMap((n) => {
+    if (FOLGAS_DO_ANO.includes(n)) return []
+    const [treino, exercicios] = rodizio[n % 3]
+    const data = somarDias('2026-01-05', Math.floor(n / 3) * 7 + (n % 3) * 2)
+    const cargas = Object.fromEntries(
+      exercicios.flatMap((e, i) =>
+        e.cargaInicialKg
+          ? [[e.chave, Math.round(e.cargaInicialKg * (1 + (n / 150) * (0.5 - i * 0.06)) * 2) / 2]]
+          : [],
+      ),
+    )
+    const bloco = sessaoDemo(treino, exercicios, data, '07:00', '07:58', {}, cargas)
+    return [{ ...bloco, sessao: { ...bloco.sessao, ...comCardios(cardioDoAno(n)) } }]
+  })
+}
+
 const ACADEMIAS_DEMO: Academia[] = [
   ['5a000000-0000-4000-8000-000000000001', 'Smart Fit', '2026-11-12T08:00:00.000Z'],
   ['5a000000-0000-4000-8000-000000000002', 'Bluefit', '2026-11-20T08:00:00.000Z'],
@@ -358,6 +397,16 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
       n++
     }
   }
+  if (cenario === 'descanso') {
+    blocos.push(
+      sessaoDemo(b, exB, '2026-12-05', '09:00', '09:50', {}),
+      sessaoDemo(a, exA, '2026-12-06', '18:00', '18:55', REPS_A),
+    )
+  }
+  if (cenario === 'ano') {
+    blocos.length = 0
+    blocos.push(...blocosDoAno([porTreino('A'), porTreino('B'), porTreino('C')]))
+  }
   if (cenario === 'meta' || cenario === 'parado') {
     blocos.length = 0
     blocos.push(
@@ -422,7 +471,7 @@ export async function carregarDemonstracao(cenario: CenarioDemo): Promise<void> 
         diasPorSemana: 3,
         experiencia: 'intermediario',
         nomeMascote: 'Capi',
-        criadoEm: cenario === 'meses' ? '2026-10-01T08:00:00' : '2026-11-12T08:00:00',
+        criadoEm: INICIOS[cenario] ?? '2026-11-12T08:00:00',
         missoesDesde: '2026-12-07',
         ...(cenario === 'meta' && { metasCarga: METAS_DEMO }),
         ...(cenario === 'academias' && {

@@ -23,7 +23,7 @@ import { Cena, temCenario } from '@/components/capi/cenarios'
 import { useMissoes } from '@/app/useMissoes'
 import { CartaoMissoes } from '@/components/motivacao/CartaoMissoes'
 import { AvisoTemporada } from '@/components/loja/AvisoTemporada'
-import { AvisoResumo } from '@/components/resumo/AvisoResumo'
+import { AvisoResumo, AvisoRetrospectiva } from '@/components/resumo/AvisoResumo'
 import { ChipSemanas, FolhaSemanas } from '@/components/motivacao/Semanas'
 import { semanasSeguidas } from '@/dominio/semanas'
 import { DURACAO_ESTREIA_MS, msDesdeEstreia, useEstreiaHumor } from '@/components/capi/estreia'
@@ -192,6 +192,7 @@ export default function Hoje() {
       </header>
 
       <div className="flex flex-col gap-3">
+        {perfil && <AvisoRetrospectiva perfil={perfil} sessoes={sessoes} hoje={hoje} />}
         {perfil && <AvisoResumo perfil={perfil} sessoes={sessoes} hoje={hoje} />}
         {perfil && <AvisoTemporada hoje={hoje} />}
         <CartaoCapi
