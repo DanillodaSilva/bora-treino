@@ -9,6 +9,7 @@ import {
   apagarPesagem,
   concluirSessao,
   iniciarSessao,
+  ajustarSerie,
   marcarSerie,
   obterPerfil,
   salvarFichaCompleta,
@@ -141,14 +142,14 @@ describe('peso do corpo na sessão', () => {
     expect((await db.series.get(a.id))?.corpoKg).toBe(80)
   })
 
-  it('o lastro da primeira série passa para as seguintes que estão em zero', async () => {
+  it('o lastro da primeira série passa para as seguintes, menos a ajustada à mão', async () => {
     await pesar('2026-12-01', 80)
     const barra = plano('Barra fixa')
     await salvarFicha([barra])
     const sessao = await iniciarSessao(treino, [barra], '2026-12-09')
     const [a, b, c] = await seriesDaSessao(sessao.id)
     await db.series.update(a.id, { ajusteKg: 10, cargaKg: 90 })
-    await db.series.update(c.id, { ajusteKg: -20, cargaKg: 60 })
+    await ajustarSerie(c.id, { ajusteKg: -20, cargaKg: 60 })
     await marcarSerie(a.id, true)
     expect(await db.series.get(b.id)).toMatchObject({ ajusteKg: 10, cargaKg: 90 })
     expect(await db.series.get(c.id)).toMatchObject({ ajusteKg: -20, cargaKg: 60 })

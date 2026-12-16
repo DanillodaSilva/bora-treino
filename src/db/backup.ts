@@ -211,6 +211,7 @@ const serie = z.object({
     )
     .optional(),
   leve: z.boolean().optional(),
+  editada: z.boolean().optional(),
 })
 
 const pesagem = z.object({

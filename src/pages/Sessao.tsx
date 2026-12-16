@@ -49,6 +49,7 @@ import {
 import {
   adicionarExercicioNaSessao,
   adicionarSerie,
+  ajustarSerie,
   apagarSerie,
   marcarSerie,
   atualizarSerie,
@@ -517,7 +518,7 @@ export default function Sessao() {
         explosao={explosoes[s.id] ?? 0}
         quedasDaUltimaVez={ultimaNaUnidade?.find((u) => u.ordem === s.ordem)?.quedas}
         aoAlternar={() => setLinhas((l) => ({ ...l, [g.ordem]: abertaAgora ? null : s.id }))}
-        aoMudar={(parcial) => void atualizarSerie(s.id, parcial)}
+        aoMudar={(parcial) => void ajustarSerie(s.id, parcial)}
         alvoSeg={b.plano?.tipo === 'tempo' ? alvoDeTempo(b.plano) : undefined}
         aoIniciarTempo={() => iniciarTempo(s)}
         aoMarcada={(feita, segundos) => aoMarcada(g, b, segundos ? { ...s, segundos } : s, feita)}

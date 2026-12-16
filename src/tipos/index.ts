@@ -190,6 +190,7 @@ export interface Serie {
   conjunto?: string | null
   quedas?: Queda[]
   leve?: boolean
+  editada?: boolean
 }
 
 export interface Pesagem {

@@ -1,0 +1,87 @@
+[
+  {
+    "nome": "peso e repetições da primeira vão para as outras",
+    "unidade": "kg",
+    "series": [
+      { "ordem": 0, "cargaKg": 30, "reps": 7 },
+      { "ordem": 1, "cargaKg": 30, "reps": 7 },
+      { "ordem": 2, "cargaKg": 30, "reps": 7 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 35, "reps": 6, "feitaEm": "2026-12-07T21:00:00.000Z" },
+    "esperado": [[35, 6, null], [35, 6, null], [35, 6, null]]
+  },
+  {
+    "nome": "a série ajustada à mão fica como está",
+    "unidade": "kg",
+    "series": [
+      { "ordem": 0, "cargaKg": 30, "reps": 7 },
+      { "ordem": 1, "cargaKg": 40, "reps": 5, "editada": true },
+      { "ordem": 2, "cargaKg": 30, "reps": 7 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 35, "reps": 6, "feitaEm": "2026-12-07T21:00:00.000Z" },
+    "esperado": [[35, 6, null], [40, 5, null], [35, 6, null]]
+  },
+  {
+    "nome": "placas",
+    "unidade": "placa",
+    "series": [
+      { "ordem": 0, "cargaKg": 8, "reps": 10 },
+      { "ordem": 1, "cargaKg": 8, "reps": 10 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 9, "reps": 8, "feitaEm": "2026-12-07T21:00:00.000Z" },
+    "esperado": [[9, 8, null], [9, 8, null]]
+  },
+  {
+    "nome": "peso do corpo com lastro",
+    "unidade": "corpo",
+    "series": [
+      { "ordem": 0, "cargaKg": 0, "reps": 8 },
+      { "ordem": 1, "cargaKg": -20, "reps": 8 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 5, "reps": 10, "feitaEm": "2026-12-07T21:00:00.000Z" },
+    "esperado": [[5, 10, null], [5, 10, null]]
+  },
+  {
+    "nome": "tempo com peso",
+    "unidade": "kg",
+    "tipo": "tempo",
+    "series": [
+      { "ordem": 0, "cargaKg": null, "reps": null, "segundos": 30 },
+      { "ordem": 1, "cargaKg": null, "reps": null, "segundos": 30 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 10, "reps": null, "segundos": 45, "feitaEm": "2026-12-07T21:00:00.000Z" },
+    "esperado": [[10, null, 45], [10, null, 45]]
+  },
+  {
+    "nome": "corrigir a primeira quando a segunda já foi feita não muda as outras",
+    "unidade": "kg",
+    "series": [
+      { "ordem": 0, "cargaKg": 35, "reps": 6, "feitaEm": "2026-12-07T21:00:00.000Z" },
+      { "ordem": 1, "cargaKg": 35, "reps": 5, "feitaEm": "2026-12-07T21:03:00.000Z" },
+      { "ordem": 2, "cargaKg": 35, "reps": 5 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 50, "reps": 2, "feitaEm": "2026-12-07T21:00:00.000Z" },
+    "esperado": [[50, 2, null], [35, 5, null], [35, 5, null]]
+  },
+  {
+    "nome": "no mesmo segundo vale a de ordem maior",
+    "unidade": "kg",
+    "series": [
+      { "ordem": 0, "cargaKg": 30, "reps": 7 },
+      { "ordem": 1, "cargaKg": 32, "reps": 6, "feitaEm": "2026-12-07T21:00:00.200Z" },
+      { "ordem": 2, "cargaKg": 32, "reps": 6 }
+    ],
+    "marcada": { "ordem": 0, "cargaKg": 50, "reps": 2, "feitaEm": "2026-12-07T21:00:00.900Z" },
+    "esperado": [[50, 2, null], [32, 6, null], [32, 6, null]]
+  },
+  {
+    "nome": "marcar a segunda antes da primeira também vale para a primeira",
+    "unidade": "kg",
+    "series": [
+      { "ordem": 0, "cargaKg": 30, "reps": 7 },
+      { "ordem": 1, "cargaKg": 30, "reps": 7 }
+    ],
+    "marcada": { "ordem": 1, "cargaKg": 35, "reps": 6, "feitaEm": "2026-12-07T18:00:00-03:00" },
+    "esperado": [[35, 6, null], [35, 6, null]]
+  }
+]

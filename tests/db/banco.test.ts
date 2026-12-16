@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { apagarTudo, exportarBackup, importarBackup } from '@/db/backup'
 import { db, novoId } from '@/db/banco'
 import {
+  ajustarSerie,
   apagarFicha,
   ativarFicha,
   cancelarSessao,
@@ -156,15 +157,23 @@ describe('banco', () => {
     expect(series.every((s) => s.cargaKg === 40)).toBe(true)
   })
 
-  it('marcar uma série com carga passa a carga para as próximas que estão sem', async () => {
+  it('marcar uma série passa os valores dela para as próximas', async () => {
     const a = await criar(true)
     const s = await iniciarSessao(a.treino, [a.ex], '2026-02-01')
     const [primeira, segunda, terceira] = await seriesDaSessao(s.id)
-    await db.series.update(primeira.id, { cargaKg: 35 })
+    await ajustarSerie(primeira.id, { cargaKg: 35 })
+    await ajustarSerie(primeira.id, { reps: 6 })
     await db.series.update(segunda.id, { cargaKg: null })
-    await db.series.update(terceira.id, { cargaKg: 37.5 })
+    await ajustarSerie(terceira.id, { cargaKg: 37.5 })
     await marcarSerie(primeira.id, true)
+    expect(await db.series.get(segunda.id)).toMatchObject({ cargaKg: 35, reps: 6, feita: false })
+    expect(await db.series.get(terceira.id)).toMatchObject({ cargaKg: 37.5, editada: true })
+    await ajustarSerie(primeira.id, { reps: 8 })
+    expect((await db.series.get(segunda.id))?.reps).toBe(8)
+    await marcarSerie(segunda.id, true)
+    await ajustarSerie(primeira.id, { cargaKg: 20 })
     expect((await db.series.get(segunda.id))?.cargaKg).toBe(35)
+    await marcarSerie(segunda.id, false)
     expect((await db.series.get(terceira.id))?.cargaKg).toBe(37.5)
   })
 

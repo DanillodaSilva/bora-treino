@@ -29,8 +29,9 @@ import {
 import { anteciparTroca, unirTrocas } from '@/dominio/trocas'
 import { semanaLeveEm } from '@/dominio/estagnacao'
 import { metasAtivas, serieBateMeta } from '@/dominio/metas'
-import { prepararSeries, seriesDoPlano } from '@/dominio/prepararSeries'
+import { prepararSeries, seriesDoPlano, type SeriePreparada } from '@/dominio/prepararSeries'
 import type { ContextoDaChave } from '@/dominio/registroRapido'
+import { repetirUltima } from '@/dominio/repetirUltima'
 import { SEM_FORMATO } from '@/dominio/valoresSerie'
 import type {
   ConfigUnidade,
@@ -39,6 +40,7 @@ import type {
   Encaixe,
   ExercicioPlano,
   Ficha,
+  Grupo,
   Id,
   MetaSeries,
   MinutosPressa,
@@ -555,11 +557,6 @@ export async function cancelarSessao(id: Id): Promise<boolean> {
   })
 }
 
-function temCarga(s: Serie): boolean {
-  if (formatoDaSerie(s) === 'corpo') return !!valorNaUnidade(s, 'corpo')
-  return (s.placas ?? 0) > 0 || (s.cargaKg ?? 0) > 0
-}
-
 async function corpoDeHoje(s: Serie): Promise<number | null> {
   const sessao = await db.sessoes.get(s.sessaoId)
   const { pctCorpo } = configDaChave(await obterPerfil(), s.chave)
@@ -577,24 +574,29 @@ export async function marcarSerie(id: Id, feita: boolean): Promise<void> {
         : {}
     await db.series.update(id, { ...corpo, feita, feitaEm: feita ? agora().toISOString() : null })
     const serie = await db.series.get(id)
-    if (!feita || !serie || !temCarga(serie)) return
-    const seguintes = (await db.series.where('sessaoId').equals(serie.sessaoId).toArray()).filter(
-      (s) =>
-        !s.feita &&
-        s.chave === serie.chave &&
-        s.ordemExercicio === serie.ordemExercicio &&
-        s.ordem > serie.ordem &&
-        formatoDaSerie(s) === formatoDaSerie(serie) &&
-        !temCarga(s),
+    if (serie) await copiarParaPendentes(serie)
+  })
+}
+
+export async function copiarParaPendentes(marcada: Serie): Promise<void> {
+  const daSessao = await db.series.where('sessaoId').equals(marcada.sessaoId).toArray()
+  for (const { id, valores } of repetirUltima(marcada, daSessao)) {
+    await db.series.update(id, valores)
+  }
+}
+
+const AJUSTAVEIS = ['cargaKg', 'placas', 'ajusteKg', 'reps', 'segundos'] as const
+
+export async function ajustarSerie(id: Id, parcial: Partial<Omit<Serie, 'id'>>): Promise<void> {
+  await db.transaction('rw', db.series, async () => {
+    const antes = await db.series.get(id)
+    if (!antes) return
+    const mudou = AJUSTAVEIS.some(
+      (c) => c in parcial && (parcial[c] ?? null) !== (antes[c] ?? null),
     )
-    for (const s of seguintes) {
-      await db.series.update(
-        s.id,
-        ajusteKg === null
-          ? { cargaKg: serie.cargaKg, placas: serie.placas ?? null }
-          : comAjuste(s, serie.corpoKg ?? null, ajusteKg),
-      )
-    }
+    await db.series.update(id, { ...parcial, ...(mudou && !antes.feita && { editada: true }) })
+    const serie = await db.series.get(id)
+    if (mudou && serie) await copiarParaPendentes(serie)
   })
 }
 
@@ -616,6 +618,7 @@ export async function adicionarSerie(sessaoId: Id, base: Serie): Promise<Serie> 
       ajusteKg: ultima.ajusteKg,
       segundos: ultima.segundos,
       quedas: undefined,
+      editada: undefined,
       feita: false,
       feitaEm: null,
     }
@@ -757,6 +760,36 @@ export interface TrocaFeita {
   plano: ExercicioPlano | null
 }
 
+interface NovoExercicio {
+  nome: string
+  chave: string
+  grupo: Grupo
+  tempo: boolean
+}
+
+export async function trocarPendentes(
+  pendentes: Serie[],
+  { nome, chave, grupo, tempo }: NovoExercicio,
+  valores: SeriePreparada[],
+  naFicha = false,
+): Promise<void> {
+  for (const [i, s] of pendentes.entries()) {
+    const original = s.trocadoDe ?? s.chave
+    await db.series.update(s.id, {
+      nomeExercicio: nome,
+      chave,
+      grupo,
+      trocadoDe: original === chave ? null : original,
+      exercicioId: naFicha ? s.exercicioId : null,
+      ...SEM_FORMATO,
+      leve: undefined,
+      editada: undefined,
+      ...valores[i],
+      reps: tempo ? null : (valores[i].reps ?? s.reps),
+    })
+  }
+}
+
 export async function trocarExercicio(
   sessaoId: Id,
   ordemExercicio: number,
@@ -787,20 +820,7 @@ export async function trocarExercicio(
         quantidade: pendentes.length,
       },
     )
-    for (const [i, s] of pendentes.entries()) {
-      const original = s.trocadoDe ?? s.chave
-      await db.series.update(s.id, {
-        nomeExercicio: nomeLimpo,
-        chave,
-        grupo,
-        trocadoDe: original === chave ? null : original,
-        exercicioId: naFicha ? s.exercicioId : null,
-        ...SEM_FORMATO,
-        leve: undefined,
-        ...valores[i],
-        reps: tempo ? null : (valores[i].reps ?? s.reps),
-      })
-    }
+    await trocarPendentes(pendentes, { nome: nomeLimpo, chave, grupo, tempo }, valores, naFicha)
     let plano: ExercicioPlano | null = null
     const exercicioId = doExercicio.find((s) => s.exercicioId)?.exercicioId
     if (naFicha && exercicioId) {
