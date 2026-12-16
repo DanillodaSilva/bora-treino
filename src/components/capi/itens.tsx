@@ -15,10 +15,13 @@ const I = {
   pelo: 'var(--capi-pelo)',
 }
 
+const FESTA = { roxo: '#8b4fd1', roxoEscuro: '#4a2a80', palha: '#ecc976', palhaEscura: '#b98a3a' }
+
 export const MANGAS: Record<string, string> = {
   'camiseta-azul': I.azul,
   'camiseta-bora': I.preto,
   jaqueta: I.laranja,
+  'camisa-xadrez': I.vermelho,
 }
 
 function Estrela({ x, y, r, cor }: { x: number; y: number; r: number; cor: string }) {
@@ -41,6 +44,20 @@ export function ItemCostas({ id }: { id?: string }) {
           strokeWidth="2"
           opacity="0.45"
           strokeLinecap="round"
+        />
+      </g>
+    )
+  }
+  if (id === 'capa-vampiro') {
+    return (
+      <g>
+        <path
+          d="M64 102 Q100 94 136 102 Q150 140 174 176 Q160 172 150 182 Q136 174 124 186 Q112 177 100 187 Q88 177 76 186 Q64 174 50 182 Q40 172 26 176 Q50 140 64 102 Z"
+          fill={FESTA.roxoEscuro}
+        />
+        <path
+          d="M68 104 Q100 98 132 104 Q144 138 160 168 Q154 168 147 174 Q136 167 124 177 Q112 169 100 178 Q88 169 76 177 Q64 167 53 174 Q46 168 40 168 Q56 138 68 104 Z"
+          fill={I.vermelho}
         />
       </g>
     )
@@ -71,6 +88,23 @@ export function ItemAlcas({ id }: { id?: string }) {
             <circle cx={x} cy="106" r="2" fill={I.ouroEscuro} opacity="0.5" />
           </g>
         ))}
+      </g>
+    )
+  }
+  if (id === 'capa-vampiro') {
+    return (
+      <g strokeLinejoin="round" strokeWidth="3">
+        <path
+          d="M94 114 Q62 108 44 78 Q42 106 66 122 Z"
+          fill={I.vermelho}
+          stroke={FESTA.roxoEscuro}
+        />
+        <path
+          d="M106 114 Q138 108 156 78 Q158 106 134 122 Z"
+          fill={I.vermelho}
+          stroke={FESTA.roxoEscuro}
+        />
+        <circle cx="100" cy="114" r="5.5" fill={I.ouro} stroke={I.ouroEscuro} strokeWidth="1.4" />
       </g>
     )
   }
@@ -130,6 +164,32 @@ export function ItemCorpo({ id }: { id?: string }) {
               strokeLinecap="round"
             />
             <rect x="98" y="118" width="4" height="7" rx="1.5" fill={I.cinza} />
+          </g>
+        </g>
+      )
+    case 'camisa-xadrez':
+      return (
+        <g>
+          <Camiseta cor={I.vermelho} gola={I.vermelhoEscuro} />
+          <g clipPath="url(#capi-corpo)">
+            <path
+              d="M62 106 V146 M78 112 V148 M122 112 V148 M138 106 V146 M48 119 Q100 127 152 119 M48 133 Q100 141 152 133"
+              stroke={I.vermelhoEscuro}
+              strokeWidth="5"
+              opacity="0.55"
+              fill="none"
+            />
+            <path
+              d="M70 108 V146 M130 108 V146 M48 126 Q100 134 152 126"
+              stroke={I.ouro}
+              strokeWidth="1.4"
+              opacity="0.8"
+              fill="none"
+            />
+            <rect x="95" y="112" width="10" height="36" fill={I.vermelho} />
+            {[121, 131, 140].map((y) => (
+              <circle key={y} cx="100" cy={y} r="1.8" fill={I.branco} />
+            ))}
           </g>
         </g>
       )
@@ -203,6 +263,51 @@ export function ItemPescoco({ id }: { id?: string }) {
       </g>
     )
   }
+  if (id === 'serpentina') {
+    const cores = [I.vermelho, I.ouro, I.azul, I.verdeClaro, FESTA.roxo]
+    return (
+      <g>
+        <path
+          d="M74 112 q-7 6 -1 12 q6 6 -1 12 M126 112 q7 6 1 12 q-6 6 1 12"
+          stroke={I.ouro}
+          strokeWidth="3.4"
+          fill="none"
+          strokeLinecap="round"
+        />
+        {Array.from({ length: 11 }, (_, i) => {
+          const a = i / 10
+          const x = 66 + 68 * a
+          const y = 104 + 84 * a * (1 - a)
+          return <circle key={i} cx={x} cy={y} r="5.2" fill={cores[i % 5]} />
+        })}
+      </g>
+    )
+  }
+  if (id === 'cachecol') {
+    return (
+      <g strokeLinecap="round" fill="none">
+        <path d="M114 114 L120 144" stroke={I.verde} strokeWidth="15" strokeLinecap="butt" />
+        <path
+          d="M110.500 135 L125.500 132"
+          stroke={I.branco}
+          strokeWidth="4"
+          strokeLinecap="butt"
+        />
+        <path
+          d="M114 145 l1 5 M119 144 l1 5 M124.500 143 l1 5"
+          stroke={I.verde}
+          strokeWidth="2.6"
+        />
+        <path d="M68 105 Q100 124 132 105" stroke={I.verde} strokeWidth="14" />
+        <path
+          d="M80 106 l-3 12 M100 108 v14 M120 106 l3 12"
+          stroke={I.branco}
+          strokeWidth="4"
+          strokeLinecap="butt"
+        />
+      </g>
+    )
+  }
   if (id !== 'fone') return null
   return (
     <g>
@@ -262,6 +367,71 @@ export function ItemCabeca({ id }: { id?: string }) {
             <rect x="50" y="42.5" width="100" height="2" fill={I.branco} />
           </g>
           <path d="M142 42 l13 -5 l-2 9 z M142 45 l12 6 l-9 3 z" fill={I.verde} />
+        </g>
+      )
+    case 'chapeu-palha':
+      return (
+        <g>
+          <ellipse cx="100" cy="41" rx="60" ry="11" fill={FESTA.palhaEscura} />
+          <ellipse cx="100" cy="39" rx="60" ry="10" fill={FESTA.palha} />
+          <path d="M68 38 Q66 8 100 8 Q134 8 132 38 Q100 46 68 38 Z" fill={FESTA.palha} />
+          <path
+            d="M76 14 Q100 20 124 14 M70 23 Q100 30 130 23 M46 40 l-5 3 M154 40 l5 3 M54 45 l-4 4 M146 45 l4 4"
+            stroke={FESTA.palhaEscura}
+            strokeWidth="1.8"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path d="M68 29 Q100 37 132 29 V38 Q100 46 68 38 Z" fill={I.vermelho} />
+        </g>
+      )
+    case 'chapeu-bruxa':
+      return (
+        <g>
+          <path
+            d="M66 38 Q84 22 88 0 Q94 -10 114 -4 Q106 0 110 8 Q116 26 134 38 Z"
+            fill={FESTA.roxoEscuro}
+          />
+          <ellipse cx="100" cy="41" rx="60" ry="10" fill={FESTA.roxoEscuro} />
+          <path d="M71 33 Q100 41 129 33 L135 40 Q100 49 65 40 Z" fill={I.laranja} />
+          <rect
+            x="92"
+            y="33"
+            width="16"
+            height="12"
+            rx="2.5"
+            fill="none"
+            stroke={I.ouro}
+            strokeWidth="3"
+          />
+        </g>
+      )
+    case 'gorro-noel':
+      return (
+        <g>
+          <path
+            d="M60 42 Q62 8 102 8 Q142 8 154 40 Q146 44 138 34 Q140 40 140 42 Z"
+            fill={I.vermelho}
+          />
+          <path
+            d="M112 12 Q128 18 134 32"
+            stroke={I.vermelhoEscuro}
+            strokeWidth="2.4"
+            fill="none"
+            strokeLinecap="round"
+            opacity="0.6"
+          />
+          <circle cx="152" cy="44" r="8.5" fill={I.branco} stroke={I.cinza} strokeWidth="1.2" />
+          <rect
+            x="54"
+            y="34"
+            width="92"
+            height="14"
+            rx="7"
+            fill={I.branco}
+            stroke={I.cinza}
+            strokeWidth="1.2"
+          />
         </g>
       )
     case 'capacete-viking':
@@ -325,6 +495,25 @@ export function ItemCabeca({ id }: { id?: string }) {
 
 export function ItemRosto({ id }: { id?: string }) {
   switch (id) {
+    case 'mascara-carnaval':
+      return (
+        <g>
+          <g strokeLinecap="round" strokeWidth="7" fill="none">
+            <path d="M138 46 Q146 30 142 16" stroke={I.verdeClaro} />
+            <path d="M139 47 Q154 34 156 20" stroke={I.ouro} />
+            <path d="M140 49 Q158 44 166 32" stroke={I.vermelho} />
+          </g>
+          <path
+            d="M57 48 Q68 38 84 43 Q100 49 116 43 Q132 38 143 48 Q143 69 122 69 Q108 69 100 61 Q92 69 78 69 Q57 69 57 48 Z M89.500 55.500 a9.500 9.500 0 1 0 -19 0 a9.500 9.500 0 1 0 19 0 Z M129.500 55.500 a9.500 9.500 0 1 0 -19 0 a9.500 9.500 0 1 0 19 0 Z"
+            fill={FESTA.roxo}
+            fillRule="evenodd"
+            stroke={I.ouro}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <circle cx="100" cy="51" r="2.6" fill={I.ouro} />
+        </g>
+      )
     case 'oculos-escuros':
       return (
         <g>
