@@ -157,6 +157,7 @@ describe('combinado', () => {
     await user.click(within(folha).getByRole('button', { name: 'Chamar Juliana' }))
     expect(await within(folha).findByText('Use só letras, números e espaço.')).toBeVisible()
     expect(onde).toHaveAttribute('aria-invalid', 'true')
+    expect(onde).toHaveFocus()
     expect(nuvem.estado.combinados).toEqual([])
   })
 

@@ -1,5 +1,5 @@
 import { CalendarCheck, X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { type DadosJuntos, useAcaoJuntos } from '@/app/useJuntos'
 import { useVisualCapi } from '@/app/useMissoes'
@@ -279,6 +279,7 @@ function NovoCombinado({ amigo, dados, aoFechar }: PropsFolha) {
     ondeSugerido(academiaDeAgora(dados.perfil, dados.sessoes)?.nome),
   )
   const [erro, setErro] = useState<string | null>(null)
+  const campoOnde = useRef<HTMLInputElement>(null)
   const horas = horasPara(data, abertaEm)
   const hora = horaSugerida(escolhida, horas)!
 
@@ -286,7 +287,7 @@ function NovoCombinado({ amigo, dados, aoFechar }: PropsFolha) {
     e.preventDefault()
     const problema = erroDoOnde(onde)
     setErro(problema)
-    if (problema) return
+    if (problema) return campoOnde.current?.focus()
     const deu = await fazer(async () => {
       if (!horasPara(data, agora()).includes(hora)) throw new ErroAmigos('tarde')
       await nuvemAmigos().combinar(amigo.uid, { data, hora, onde: onde.trim() || null }, hojeISO())
@@ -320,6 +321,7 @@ function NovoCombinado({ amigo, dados, aoFechar }: PropsFolha) {
       </Campo>
       <Campo rotulo="Onde (opcional)" erro={erro ?? undefined}>
         <input
+          ref={campoOnde}
           className={SELETOR}
           name="onde"
           value={onde}

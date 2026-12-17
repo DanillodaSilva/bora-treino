@@ -18,8 +18,8 @@ import { ErroAmigos, nuvemAmigos } from '@/nuvem/amigos'
 import { EmAndamento, Terminado } from './DesafioEmCurso'
 import { CapiParada } from './PecasAmigo'
 
-const semanas = (n: number) => `${n} ${n === 1 ? 'semana' : 'semanas'}`
-const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
+const semanas = (n: number) => `${n}\u00a0${n === 1 ? 'semana' : 'semanas'}`
+const dias = (n: number) => `${n}\u00a0${n === 1 ? 'dia' : 'dias'}`
 
 interface PropsDesafio {
   desafio: Desafio
