@@ -23,6 +23,8 @@ Importe a ficha do personal em PDF, registre cada série com carga e repetiçõe
 - **Cardio:** tipo, distância, ritmo, recordes e gráficos. Dá para registrar só o cardio.
 - **Descanso muscular:** mapa do corpo com uma estimativa do que já descansou. Informa e nunca bloqueia.
 - **Retrospectiva:** até 11 telas com os números do ano e uma imagem para compartilhar.
+- **Desafio entre dois:** de 1 a 4 semanas, cada um com a própria meta em dias treinados. Cumprir libera itens da dupla na Loja.
+- **Combinar treino:** dia, hora e lugar com um amigo, com lembrete 1 hora antes. Se os dois treinarem, são 20 moedas para cada um.
 - **Progresso:** 1RM estimado, volume, peso corporal com média de 7 dias, frequência semanal, mapa de constância e séries por grupo muscular.
 - **Relatório para o treinador:** PDF da semana ou do mês com treinos, evolução, séries por músculo, faltas e trocas, peso e anotações. Você escolhe as partes e manda.
 - **Fotos de evolução:** opcionais e guardadas só no celular, com comparação lado a lado ou deslizando. Ficam fora da nuvem, do backup e da galeria.
@@ -98,13 +100,13 @@ Requisitos: Node 24, **JDK 21** e o Android SDK (plataforma 36 e build-tools).
    npm run apk
    ```
 
-   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.3.0-debug.apk`**.
+   O script faz o build, roda `npx cap sync android`, compila com `gradlew.bat assembleDebug` e copia o resultado para **`apk/Bora-2.4.0-debug.apk`**.
 
 3. Para conferir:
 
    ```bash
-   aapt2 dump badging apk/Bora-2.3.0-debug.apk
-   apksigner verify apk/Bora-2.3.0-debug.apk
+   aapt2 dump badging apk/Bora-2.4.0-debug.apk
+   apksigner verify apk/Bora-2.4.0-debug.apk
    ```
 
 ### APK assinado como Dnap
@@ -115,7 +117,7 @@ O APK para usar no celular é o de release, assinado com a chave **Dnap** (CN=Dn
 cd android && gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.mjs --release
 ```
 
-Isso gera **`apk/Bora-2.3.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
+Isso gera **`apk/Bora-2.4.0.apk`**. Sem a pasta `android/assinatura/`, o release sai sem assinatura.
 
 - **Guarde uma cópia da pasta `android/assinatura/`** fora do computador. Sem ela, nenhuma versão nova consegue atualizar o app instalado, e é preciso desinstalar (o que apaga os dados).
 - A mesma chave serve para assinar os outros apps.
@@ -140,7 +142,7 @@ O login e o banco são do [Supabase](https://supabase.com), no plano grátis.
 
 1. Crie o `.env.local` na raiz (ignorado pelo Git) com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_GOOGLE_WEB_CLIENT_ID`. Use a chave **publicável** (`sb_publishable_`). A chave secreta, a senha do banco e o secret do Google nunca entram no app.
 2. Cole `supabase/esquema.sql` no SQL Editor do Supabase. Ele cria a tabela `registros`, as regras que só deixam cada conta ler e gravar as próprias linhas e a função `excluir_conta`. Pode rodar de novo.
-   Depois cole `supabase/amigos.sql`, que cria a parte de Amigos e também pode rodar de novo. Sem ele, só a aba Amigos não funciona. Por fim, cole `supabase/fichas.sql`, que cria os links de ficha; sem ele, só "Mandar ficha" e "Tenho um código" não funcionam.
+   Depois cole `supabase/amigos.sql`, que cria a parte de Amigos e também pode rodar de novo. Sem ele, só a aba Amigos não funciona. Cole também `supabase/fichas.sql`, que cria os links de ficha; sem ele, só "Mandar ficha" e "Tenho um código" não funcionam. Por fim, cole `supabase/juntos.sql`, que cria os desafios e os treinos combinados; sem ele, o app só esconde essa parte.
 3. Em Authentication → URL Configuration, coloque o endereço do site e as páginas `/excluir-conta` e `/redefinir-senha`.
 
 Como a sincronização funciona:
