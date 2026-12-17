@@ -202,7 +202,7 @@ A entrada de cada humor toca uma vez por dia (`exibicoesHumor`). Com movimento r
 
 ### Itens de medalha
 
-A loja tem 16 itens à venda (50 a 400 moedas), 8 de temporada, 8 cenários e 6 roupas exclusivas de medalha, sem preço:
+A loja tem 16 itens à venda (50 a 400 moedas), 8 de temporada, 8 cenários, 3 itens da dupla (ver "Itens da dupla") e 6 roupas exclusivas de medalha, sem preço:
 
 | Item            | Encaixe | Medalha                  |
 | --------------- | ------- | ------------------------ |
@@ -455,6 +455,34 @@ Tela cheia `/resumo/:mes`, sem abas, igual nos dois temas. Fundo `--p-laranja-50
 - **Ordem:** quem treinou hoje, depois quem está mais perto da meta, depois o apelido.
 - **Sem internet:** a última lista continua na tela, com uma faixa em `--card-2` e "Atualizado há 2 horas".
 - **Ações delicadas:** remover, bloquear e denunciar ficam no fim do perfil do amigo, sempre com confirmação e sem avisar a pessoa.
+
+## Desafio entre dois
+
+- **Regra na tela:** de 1 a 4 semanas, sempre a partir da próxima segunda. Cada um cumpre a própria meta em dias treinados. A folha mostra as duas metas antes de mandar.
+- **Onde fica:** cartão "Desafios" no topo de Amigos, com uma linha por desafio. O perfil do amigo traz "Desafiar", que vira "Ver desafio".
+- **Em andamento:** as duas Capis paradas, "Semana 2 de 4" e um traço por dia da meta para cada um. Nunca lado a lado como placar.
+- **No fim:** quatro textos, todos sem vencedor nem perdedor. "Pegar item" só aparece para quem cumpriu.
+- **Sair e recusar:** botão discreto, sem bronca e sem perda. Sair pede confirmação e diz "Ele acaba para os dois."
+- **Sem promessa de aviso:** toda folha de convite diz "Juliana só vê quando abrir o Bora."
+
+## Combinar treino
+
+- **Folha:** dia (hoje até 14 dias), hora de 15 em 15 minutos e "Onde (opcional)", com a academia de agora já escrita. Os três campos têm 48 px e a mesma forma.
+- **Privacidade à vista:** "Se os dois treinarem, o Bora conta para os dois. Se só um treinar, ninguém fica sabendo por aqui." O combinado que não deu certo some, sem dizer quem faltou.
+- **Quando os dois treinam:** as duas Capis, "Vocês dois treinaram! +20 moedas" e × para fechar. Fica em Amigos e em Hoje até ser fechado.
+- **Em Hoje:** cartão acima do treino com uma linha por combinado do dia e por desafio, ícone em `--accent-text`. Sem nada marcado, não ocupa espaço.
+- **Lembrete:** no canal Lembretes, 1 hora antes: "Bora com Juliana às 19h?" e "Vocês combinaram na Smart Fit. Veja se está de pé."
+
+## Itens da dupla
+
+| Item              | Encaixe | Desafios cumpridos |
+| ----------------- | ------- | ------------------ |
+| Luvas da dupla    | mão     | 1                  |
+| Bandeira da dupla | costas  | 3                  |
+| Pódio             | cenário | 5                  |
+
+- **Cores:** sempre o par laranja e azul, uma cor para cada pessoa da dupla.
+- **Loja:** seção própria, sem preço, com "1 de 3 desafios". Sobe para antes de "Itens" quando há algo para pegar.
 
 ## Fichas prontas
 
