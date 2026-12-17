@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { apagarTudo, exportarBackup, importarBackup } from '@/db/backup'
 import { db } from '@/db/banco'
-import { comprarItem, equiparItem, usarItemDeMedalha } from '@/db/repositorios'
+import { recompensasDoBanco } from '@/db/missoes'
+import { comprarItem, equiparItem, pegarItem, usarItemDeMedalha } from '@/db/repositorios'
 import type { Perfil } from '@/tipos'
 
 const perfil: Perfil = {
@@ -94,5 +95,39 @@ describe('compras da loja', () => {
     const p = await db.perfil.get('perfil')
     expect(p?.missoesDesde).toBe('2026-12-07')
     expect(p?.medalhasVistas).toEqual(['treino-1', 'forte'])
+  })
+})
+
+describe('itens e moedas da dupla', () => {
+  const bonus = (id: string, data: string) => ({ id, data, moedas: 20 as const })
+
+  it('as moedas do combinado pagam a compra, uma vez por dia', async () => {
+    const mesmoDia = [bonus('c1', '2026-12-01'), bonus('c2', '2026-12-01')]
+    await db.perfil.update('perfil', { bonusJuntos: mesmoDia })
+    const saldo = async () => (await recompensasDoBanco()).reduce((soma, r) => soma + r.moedas, 0)
+    expect(await saldo()).toBe(20)
+    await db.perfil.update('perfil', {
+      bonusJuntos: [...mesmoDia, bonus('c3', '2026-12-03'), bonus('c4', '2026-12-04')],
+    })
+    expect(await saldo()).toBe(40)
+  })
+
+  it('só pega a bandeira com 3 desafios diferentes cumpridos', async () => {
+    await db.perfil.update('perfil', { desafiosCumpridos: ['d1', 'd2', 'd2'] })
+    await pegarItem('bandeira-dupla')
+    expect((await db.perfil.get('perfil'))?.compras ?? []).toEqual([])
+    await db.perfil.update('perfil', { desafiosCumpridos: ['d1', 'd2', 'd3'] })
+    await pegarItem('bandeira-dupla')
+    expect((await db.perfil.get('perfil'))?.compras).toEqual(['bandeira-dupla'])
+    expect(await comprarItem('cenario-podio')).not.toBe('comprado')
+  })
+
+  it('desafios cumpridos e bônus vão e voltam iguais no backup', async () => {
+    const extra = { desafiosCumpridos: ['d1', 'd2'], bonusJuntos: [bonus('c1', '2026-12-01')] }
+    await db.perfil.update('perfil', extra)
+    const copia = JSON.parse(JSON.stringify(await exportarBackup()))
+    await apagarTudo()
+    await importarBackup(copia)
+    expect(await db.perfil.get('perfil')).toMatchObject(extra)
   })
 })
